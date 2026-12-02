@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readWelcomePreference, writeWelcomePreference, WELCOME_MUTE_KEY } from "@/lib/welcome-preferences";
+import { readWelcomePreference, WELCOME_MUTE_KEY } from "@/lib/welcome-preferences";
+import { setMuted as setSiteMuted } from "@/lib/sfx";
 
 export function useIntroSound() {
   const [muted, setMuted] = useState(false);
@@ -41,7 +42,7 @@ export function useIntroSound() {
     unlock();
     mutedRef.current = !mutedRef.current;
     setMuted(mutedRef.current);
-    writeWelcomePreference(WELCOME_MUTE_KEY, String(mutedRef.current));
+    setSiteMuted(mutedRef.current);
   };
   return { muted, unlock, play, toggleMute };
 }

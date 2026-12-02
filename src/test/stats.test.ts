@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { accuracy, currentStreak, estimateComposite, daysUntil } from "@/lib/stats";
+import { accuracy, currentStreak, estimateComposite, daysUntil, stillMissed } from "@/lib/stats";
 import { choiceLetters } from "@/config/app";
 
 describe("stats", () => {
@@ -26,5 +26,18 @@ describe("stats", () => {
     expect(choiceLetters("math", 1, 5)).toEqual(["A", "B", "C", "D", "E"]);
     expect(choiceLetters("math", 2, 5)).toEqual(["F", "G", "H", "J", "K"]);
     expect(choiceLetters("english", 2, 4)).toEqual(["F", "G", "H", "J"]);
+  });
+});
+
+describe("stillMissed", () => {
+  it("keeps only questions whose latest attempt was wrong, in any input order", () => {
+    const rows = [
+      { question_id: "fixed", correct: true, created_at: "2026-01-02" },
+      { question_id: "fixed", correct: false, created_at: "2026-01-01" },
+      { question_id: "relapsed", correct: true, created_at: "2026-01-01" },
+      { question_id: "relapsed", correct: false, created_at: "2026-01-03" },
+      { question_id: "never", correct: false, created_at: "2026-01-01" },
+    ];
+    expect(stillMissed(rows).sort()).toEqual(["never", "relapsed"]);
   });
 });

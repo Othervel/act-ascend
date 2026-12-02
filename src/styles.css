@@ -305,13 +305,30 @@
 .animate-ring { animation: ring-fill 900ms cubic-bezier(.22,1,.36,1) both; }
 .animate-pop { animation: pop 350ms ease-out; }
 .animate-shake { animation: shake 400ms ease-in-out; }
-.lift { transition: transform 200ms cubic-bezier(.22,1,.36,1), background-color 150ms; }
-.lift:hover { transform: translateY(-3px); } .lift:active { transform: scale(.98); }
+.lift { transition: transform 200ms cubic-bezier(.22,1,.36,1), background-color 150ms, box-shadow 200ms; }
+.lift:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .18); } .lift:active { transform: scale(.98); }
 .flip-card-inner { transform-style: preserve-3d; transition: transform 500ms cubic-bezier(.22,1,.36,1); }
 .flip-card-inner.is-flipped { transform: rotateY(180deg); }
 .flip-face { backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); }
+@keyframes road-dash { to { stroke-dashoffset: -32; } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pop-in { 0% { opacity: 0; transform: scale(.5) rotate(-8deg); } 60% { opacity: 1; transform: scale(1.15) rotate(3deg); } 100% { transform: none; } }
+.road-dash { animation: road-dash 1.2s linear infinite; }
+.animate-float { animation: float 3.2s ease-in-out infinite; }
+.animate-pop-in { animation: pop-in 600ms cubic-bezier(.34,1.56,.64,1) both; }
+[data-slot="skeleton"] { background-image: linear-gradient(90deg, transparent 0%, color-mix(in oklab, var(--foreground) 6%, transparent) 50%, transparent 100%); background-size: 200% 100%; animation: shimmer 1.6s ease-in-out infinite; }
+/* Every button presses in a little. */
+[data-slot="button"] { transition: transform 120ms ease-out, background-color 150ms, color 150ms, box-shadow 150ms; }
+[data-slot="button"]:active:not(:disabled) { transform: scale(.96); }
+/* Reading comfort: text size and distraction-free practice, set from Settings. */
+html[data-text="lg"] { font-size: 18px; } html[data-text="xl"] { font-size: 20px; }
+html[data-focus] .app-nav { display: none; }
+html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 @media (prefers-reduced-motion: reduce) {
+  .road-dash, .animate-float, .animate-pop-in, [data-slot="skeleton"] { animation: none; }
+  [data-slot="button"], [data-slot="button"]:active { transition: none; transform: none; }
   .intro-modal *, .intro-modal, .intro-overlay { animation: none; transition: none; }
   .animate-rise, .animate-grow-x, .animate-grow-y, .animate-ring, .animate-pop, .animate-shake { animation: none; }
   .lift, .lift:hover, .lift:active { transition: none; transform: none; }
@@ -321,4 +338,16 @@
   .landing-page [data-slot="button"]:hover, .landing-page [data-slot="button"]:active, .landing-page section .bg-card:hover, .landing-page section .bg-card:active, .intro-modal [data-slot="button"]:active { transform: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   .intro-answer-selected { background: var(--intro-success-wash); border-color: var(--intro-success); color: var(--intro-success); }
+}
+
+/* Landing practice preview: one 5s loop of pick → correct → streak. */
+@keyframes preview-pick { 0%, 20% { background: rgb(255 255 255 / .6); color: inherit; transform: none; } 28%, 40% { background: var(--primary); color: var(--primary-foreground); } 48%, 88% { background: var(--success, #16a34a); color: #fff; transform: scale(1.03); } 100% { background: rgb(255 255 255 / .6); } }
+@keyframes preview-check { 0%, 44% { opacity: 0; transform: scale(.4); } 52%, 88% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes preview-streak { 0%, 50% { opacity: 0; transform: translateY(6px) scale(.8); } 58%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.preview-pick { animation: preview-pick 5s ease-in-out infinite; }
+.preview-check { animation: preview-check 5s ease-in-out infinite; }
+.preview-streak { animation: preview-streak 5s cubic-bezier(.34,1.56,.64,1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .preview-pick, .preview-check, .preview-streak { animation: none; }
+  .preview-check, .preview-streak { opacity: 1; }
 }

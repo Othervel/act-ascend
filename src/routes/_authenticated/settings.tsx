@@ -3,6 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Download, Settings, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { TEXT_SIZES, setFocusPractice, setTextSize, useFocusPractice, useTextSize } from "@/lib/comfort";
+import { play, useMuted } from "@/lib/sfx";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { PageTitle, Panel, PillTabs } from "@/components/act/ui";
@@ -65,6 +69,7 @@ function SettingsPage() {
         )}
       </Panel>
       <ThemePanel />
+      <ComfortPanel />
       <Panel className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Signed in</p><p className="text-sm text-muted-foreground">{user.email}</p></div>
         <Button className="rounded-full" onClick={() => supabase.auth.signOut()}>Sign out</Button>
@@ -99,6 +104,28 @@ function ThemePanel() {
     <Panel className="flex flex-wrap items-center justify-between gap-4">
       <div><p className="font-semibold">Appearance</p><p className="text-sm text-muted-foreground">Saved on this device.</p></div>
       <PillTabs label="Theme" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
+    </Panel>
+  );
+}
+
+function ComfortPanel() {
+  const size = useTextSize();
+  const focus = useFocusPractice();
+  const [muted, setMuted] = useMuted();
+  return (
+    <Panel className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><p className="font-semibold">Text size</p><p className="text-sm text-muted-foreground">Bigger text everywhere, on this device.</p></div>
+        <PillTabs label="Text size" value={size} onChange={setTextSize} options={TEXT_SIZES} />
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="focus-mode" className="grid gap-0.5"><span className="font-semibold">Distraction-free practice</span><span className="text-sm font-normal text-muted-foreground">Hide the menus while you answer questions.</span></Label>
+        <Switch id="focus-mode" checked={focus} onCheckedChange={setFocusPractice} />
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="sounds" className="grid gap-0.5"><span className="font-semibold">Sounds and vibration</span><span className="text-sm font-normal text-muted-foreground">Dings for right answers, chimes for finished weeks.</span></Label>
+        <Switch id="sounds" checked={!muted} onCheckedChange={(on) => { setMuted(!on); if (on) play("pop"); }} />
+      </div>
     </Panel>
   );
 }

@@ -82,9 +82,16 @@ export function StatCard({ label, value, badge, icon: Icon, children, highlight 
 
 export function EmptyState({ icon: Icon, title, body, action }: { icon: LucideIcon; title: string; body: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border px-6 py-10 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-accent-foreground">
-        <Icon className="h-5 w-5" />
+    <div className="animate-rise flex flex-col items-center justify-center gap-3 rounded-3xl bg-card px-6 py-10 text-center">
+      <span aria-hidden="true" className="relative mb-2 flex h-28 w-28 items-center justify-center">
+        <span className="absolute inset-0 rounded-full bg-lime/25" />
+        <span className="absolute inset-4 rounded-full bg-lime/45" />
+        <span className="absolute left-1 top-3 h-2.5 w-2.5 rounded-full bg-lime-strong animate-float [animation-delay:.6s]" />
+        <span className="absolute bottom-4 right-0 h-2 w-2 rounded-full bg-primary/40 animate-float [animation-delay:1.4s]" />
+        <span className="absolute right-3 top-1 h-1.5 w-1.5 rounded-full bg-primary/30 animate-float" />
+        <span className="animate-float relative flex h-14 w-14 items-center justify-center rounded-2xl bg-lime text-accent-foreground shadow-md">
+          <Icon className="h-6 w-6" />
+        </span>
       </span>
       <h3 className="text-lg font-semibold">{title}</h3>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>

@@ -15,7 +15,15 @@ const DESCRIPTION = "Math formulas, English grammar rules and flashcards.";
 
 export const Route = createFileRoute("/_authenticated/tools")({
   head: () => ({ meta: [{ title: `Study tools — ${APP_NAME}` }, { name: "description", content: DESCRIPTION }, { property: "og:title", content: `Study tools — ${APP_NAME}` }, { property: "og:description", content: DESCRIPTION }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
-  component: Tools,
+  validateSearch: (s: Record<string, unknown>): { tool?: Tool; topic?: string } => ({
+    ...(typeof s["tool"] === "string" && TOOLS.some((t) => t.id === s["tool"]) ? { tool: s["tool"] as Tool } : {}),
+    ...(typeof s["topic"] === "string" ? { topic: s["topic"] } : {}),
+  }),
+  // Re-mount on a new link (e.g. from quick search) so the right sheet and topic open.
+  component: function ToolsPage() {
+    const search = Route.useSearch();
+    return <Tools key={`${search.tool}:${search.topic}`} initial={search.tool ?? null} topic={search.topic} />;
+  },
 });
 
 type Tool = "math" | "grammar" | "cards" | "lessons";
@@ -26,8 +34,8 @@ const TOOLS: { id: Tool; title: string; blurb: string; icon: LucideIcon }[] = [
   { id: "lessons", title: "Lessons", blurb: "Videos with summaries", icon: PlayCircle },
 ];
 
-function Tools() {
-  const [open, setOpen] = useState<Tool | null>(null);
+function Tools({ initial, topic }: { initial: Tool | null; topic?: string | undefined }) {
+  const [open, setOpen] = useState<Tool | null>(initial);
   return (
     <div>
       <PageTitle title="Study tools" icon={BookOpen} />
@@ -52,8 +60,8 @@ function Tools() {
       </div>
       {open && (
         <div id={`tool-${open}`} className="mt-4 grid grid-cols-1 gap-4">
-          {open === "math" && <MathSheet />}
-          {open === "grammar" && <GrammarSheet />}
+          {open === "math" && <MathSheet initial={topic} />}
+          {open === "grammar" && <GrammarSheet initial={topic} />}
           {open === "cards" && <Flashcards />}
           {open === "lessons" && LESSONS.map((l) => <Panel key={l.youtubeId}><LessonCard lesson={l} /></Panel>)}
         </div>
@@ -64,8 +72,8 @@ function Tools() {
 
 const tabs = (names: string[]) => names.map((n) => ({ value: n, label: n }));
 
-function MathSheet() {
-  const [topic, setTopic] = useState(TOPICS.math[0] ?? "");
+function MathSheet({ initial }: { initial?: string | undefined }) {
+  const [topic, setTopic] = useState(initial && TOPICS.math.includes(initial) ? initial : TOPICS.math[0] ?? "");
   const formulas = MATH_FORMULAS[topic] ?? [];
   return (
     <>
@@ -85,8 +93,8 @@ function MathSheet() {
   );
 }
 
-function GrammarSheet() {
-  const [topic, setTopic] = useState(TOPICS.english[0] ?? "");
+function GrammarSheet({ initial }: { initial?: string | undefined }) {
+  const [topic, setTopic] = useState(initial && TOPICS.english.includes(initial) ? initial : TOPICS.english[0] ?? "");
   return (
     <>
       <PillTabs label="English topic" value={topic} onChange={setTopic} options={tabs(TOPICS.english)} />

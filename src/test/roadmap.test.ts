@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRoadmap, planWeeks, rankTopics, topicSubject } from "@/lib/roadmap";
+import { buildRoadmap, planWeeks, rankTopics, roadPath, roadStops, topicSubject } from "@/lib/roadmap";
 import { lastWeeks } from "@/lib/stats";
 
 describe("roadmap", () => {
@@ -29,5 +29,18 @@ describe("roadmap", () => {
     const weeks = lastWeeks([{ correct: true, created_at: at(28) }, { correct: false, created_at: at(20) }], 2, now);
     expect(weeks.map((w) => w.count)).toEqual([1, 1]);
     expect(weeks[1]?.accuracy).toBe(100);
+  });
+});
+
+describe("road layout", () => {
+  it("zig-zags stops and joins every one with a curve", () => {
+    const stops = roadStops(3);
+    expect(stops.map((s) => s.x)).toEqual([110, 290, 110]);
+    expect(stops[2]?.y).toBe(370);
+    const d = roadPath(stops);
+    expect(d.startsWith("M 110 70")).toBe(true);
+    expect(d.match(/ C /g)).toHaveLength(2);
+    expect(d.endsWith("110 370")).toBe(true);
+    expect(roadPath([])).toBe("");
   });
 });

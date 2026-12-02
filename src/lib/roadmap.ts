@@ -39,3 +39,21 @@ export function buildRoadmap(weeks: number, topics: string[]): PlanTask[] {
   }
   return tasks;
 }
+
+/** Road layout for the roadmap: stops zig-zag down a 400-wide canvas, `gap` apart, joined by smooth S-curves. */
+export const ROAD_W = 400;
+export function roadStops(count: number, gap = 150, top = 70) {
+  return Array.from({ length: count }, (_, k) => ({ x: k % 2 === 0 ? 110 : 290, y: top + k * gap }));
+}
+export function roadPath(stops: { x: number; y: number }[]) {
+  const [first, ...rest] = stops;
+  if (!first) return "";
+  let d = `M ${first.x} ${first.y}`;
+  let prev = first;
+  for (const p of rest) {
+    const mid = (p.y - prev.y) / 2;
+    d += ` C ${prev.x} ${prev.y + mid}, ${p.x} ${p.y - mid}, ${p.x} ${p.y}`;
+    prev = p;
+  }
+  return d;
+}

@@ -60,3 +60,21 @@ export function lastWeeks(list: AttemptLite[], weeks: number, now = new Date()) 
   }
   return out;
 }
+
+/** Questions whose most recent attempt was wrong, so a mistake drops out of review once it's answered right. */
+export function stillMissed(attempts: { question_id: string; correct: boolean; created_at: string }[]) {
+  const latest = new Map<string, { correct: boolean; at: number }>();
+  for (const a of attempts) {
+    const at = new Date(a.created_at).getTime();
+    const prev = latest.get(a.question_id);
+    if (!prev || at > prev.at) latest.set(a.question_id, { correct: a.correct, at });
+  }
+  return [...latest].filter(([, v]) => !v.correct).map(([id]) => id);
+}
+
+/** Same question for everyone on a given day: a stable hash of the date picks the row. */
+export function dayIndex(day: string, count: number) {
+  let h = 0;
+  for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return count > 0 ? h % count : 0;
+}

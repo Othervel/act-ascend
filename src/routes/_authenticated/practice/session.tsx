@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Flag, Keyboard, Map as MapIcon, Timer, X } from "lucide-react";
+import { useReducedMotion } from "motion/react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Clock, Database, Flag, Flame, Keyboard, Map as MapIcon, PartyPopper, RotateCcw, Target, Timer, Trophy, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, Panel } from "@/components/act/ui";
+import { CountUp, EmptyState, Panel, ProgressRing } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
 import { LessonCard } from "@/components/act/LessonCard";
 import { lessonFor } from "@/config/lessons";
@@ -15,6 +16,11 @@ import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search"
 import { DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
 import { APP_NAME, SUBJECTS, choiceLetters, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
+import { play } from "@/lib/sfx";
+import { confetti } from "@/lib/confetti";
+import { stillMissed } from "@/lib/stats";
+import { useFocusPractice } from "@/lib/comfort";
+import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
 
 export const Route = createFileRoute("/_authenticated/practice/session")({
   validateSearch: parsePracticeSearch,
@@ -25,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/practice/session")({
 const SELECT = "*, passages(title, body)";
 const shuffle = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 const SESSION_TYPE: Record<string, string> = { diagnostic: "diagnostic", full_test: "full_test" };
-const EMPTY: Record<string, string> = { missed: "No missed questions to review.", bookmarks: "You haven't bookmarked any questions yet." };
+const EMPTY: Record<string, string> = { missed: "No mistakes left to review. Every question you missed, you've since gotten right.", bookmarks: "You haven't bookmarked any questions yet." };
 
 async function loadQuestions(s: PracticeSearch, userId: string) {
   if (s.mode === "diagnostic" || s.mode === "full_test") {
@@ -48,10 +54,10 @@ async function loadQuestions(s: PracticeSearch, userId: string) {
   if (s.mode === "missed" || s.mode === "bookmarks") {
     const { data: rows, error: idsError } =
       s.mode === "missed"
-        ? await supabase.from("attempts").select("question_id").eq("user_id", userId).eq("correct", false).limit(500)
+        ? await supabase.from("attempts").select("question_id, correct, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(2000)
         : await supabase.from("bookmarks").select("question_id").eq("user_id", userId);
     if (idsError) throw idsError;
-    const ids = [...new Set((rows ?? []).map((m) => m.question_id))];
+    const ids = s.mode === "missed" ? stillMissed(rows as { question_id: string; correct: boolean; created_at: string }[]) : [...new Set((rows ?? []).map((m) => m.question_id))];
     if (ids.length === 0) return [];
     query = query.in("id", ids);
   }
@@ -68,7 +74,9 @@ function Session() {
   const [sel, setSel] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const [crossed, setCrossed] = useState<number[]>([]);
-  const [results, setResults] = useState<{ subject: string; correct: boolean }[]>([]);
+  const [results, setResults] = useState<Result[]>([]);
+  const [combo, setCombo] = useState(0);
+  const focus = useFocusPractice();
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const calc = useDesmosCalculator();
@@ -143,6 +151,12 @@ function Session() {
     return () => window.removeEventListener("keydown", f);
   }, []);
 
+  useEffect(() => {
+    if (!focus) return;
+    document.documentElement.dataset["focus"] = "";
+    return () => { delete document.documentElement.dataset["focus"]; };
+  }, [focus]);
+
   const getSessionId = () =>
     (sessionId.current ??= supabase
       .from("sessions")
@@ -169,8 +183,12 @@ function Session() {
   async function answer(selected: number | null) {
     if (!cur || done) return;
     const correct = selected === cur.correct_index;
+    const seconds = Math.round((Date.now() - start.current) / 1000);
     setDone(true);
-    setResults((r) => [...r, { subject: cur.subject, correct }]);
+    setResults((r) => [...r, { subject: cur.subject, topic: cur.topic, correct, seconds }]);
+    if (!reveal) play("tick");
+    else if (!correct) { play("wrong"); setCombo(0); }
+    else { const n = combo + 1; setCombo(n); play(n >= 3 && (n === 3 || n % 5 === 0) ? "combo" : "correct"); }
     if (!reveal) goNext();
     await save([{ id: cur.id, selected, correct }]);
   }
@@ -181,7 +199,7 @@ function Session() {
     const stop = next === -1 ? list.length : next;
     const skipped = list.slice(i, stop);
     toast.info(`Time's up for ${subjectLabel(cur.subject)}.`);
-    setResults((r) => [...r, ...skipped.map((x) => ({ subject: x.subject, correct: false }))]);
+    setResults((r) => [...r, ...skipped.map((x) => ({ subject: x.subject, topic: x.topic, correct: false, seconds: 0 }))]);
     setI(stop);
     await save(skipped.map((x) => ({ id: x.id, selected: null, correct: false })));
   }
@@ -202,8 +220,8 @@ function Session() {
   if (q.isPending) return <Skeleton className="h-96 rounded-3xl" />;
   if (q.isError) return <Panel><p className="text-destructive">Couldn't load questions.</p></Panel>;
   if (list.length === 0)
-    return <EmptyState icon={Database} title="No questions yet" body={EMPTY[s.mode] ?? "The question bank is still being built."} action={<Button asChild className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>} />;
-  if (!cur) return <Results mode={s.mode} results={results} />;
+    return <EmptyState icon={s.mode === "missed" ? PartyPopper : Database} title={s.mode === "missed" ? "All caught up!" : "No questions yet"} body={EMPTY[s.mode] ?? "The question bank is still being built."} action={<Button asChild className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>} />;
+  if (!cur) return <Results search={s} results={results} />;
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(cur.subject, i + 1, choices.length);
@@ -220,6 +238,7 @@ function Session() {
               <Timer className="h-4 w-4" />{formatClock(remaining)}
             </span>
           )}
+          {reveal && combo >= 2 && <span key={combo} aria-live="polite" className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-sm font-bold text-accent-foreground"><Flame className="h-4 w-4" />{combo} in a row</span>}
           <span className="text-sm font-medium">{subjectLabel(cur.subject)} · {i + 1} / {list.length}</span>
           <button type="button" aria-label="Keyboard shortcuts" aria-expanded={showKeys} title="Keyboard shortcuts (?)" onClick={() => setShowKeys((v) => !v)} className="hidden h-9 w-9 items-center justify-center rounded-full bg-card sm:inline-flex"><Keyboard className="h-4 w-4" /></button>
         </div>
@@ -279,34 +298,100 @@ function Session() {
   );
 }
 
-function Results({ mode, results }: { mode: string; results: { subject: string; correct: boolean }[] }) {
+type Result = { subject: string; topic: string; correct: boolean; seconds: number };
+const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
+
+function Results({ search, results }: { search: PracticeSearch; results: Result[] }) {
+  const { mode } = search;
   const right = results.filter((r) => r.correct).length;
+  const pct = results.length ? Math.round((right / results.length) * 100) : 0;
+  const avg = results.length ? Math.round(results.reduce((n, r) => n + r.seconds, 0) / results.length) : null;
+  const missedTopics = [...new Set(results.filter((r) => !r.correct).map((r) => r.topic))];
   const { sections, composite } = sectionScores(results);
   const sectioned = mode === "diagnostic" || mode === "full_test";
+  const reduced = useReducedMotion() === true;
+  const [best, setBest] = useState<"new" | number | null>(null);
+
+  // Personal best is per device and per kind of set; sets under 5 questions don't count.
+  useEffect(() => {
+    if (results.length < 5) return;
+    const key = BEST_KEY(mode, search.subject);
+    const prev = Number(readWelcomePreference(key) ?? -1);
+    if (pct > prev) {
+      writeWelcomePreference(key, String(pct));
+      setBest(prev >= 0 ? "new" : null);
+      if (prev >= 0 || pct >= 80) { play("fanfare"); confetti({ count: 180 }); }
+    } else {
+      setBest(prev);
+      play(pct >= 70 ? "chime" : "pop");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- celebrate once when the set ends
+  }, []);
+
   return (
-    <Panel className="text-center">
-      <h1 className="text-3xl font-bold">{mode === "diagnostic" ? "Diagnostic complete" : mode === "full_test" ? "Practice test complete" : "Set complete"}</h1>
-      <p className="mt-2 text-muted-foreground">{right} of {results.length} correct</p>
-      {sectioned && composite !== null && (
-        <>
-          <p className="mt-6 text-sm font-medium text-muted-foreground">Estimated composite</p>
-          <p className="text-6xl font-extrabold tracking-tight">{composite}</p>
-          <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left">
-            {sections.map((x) => (
-              <li key={x.subject} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
-                <span className="font-medium">{x.label}</span>
-                <span className="text-sm text-muted-foreground">{x.correct}/{x.total}</span>
-                <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{x.score}</span>
-              </li>
-            ))}
+    <div className="grid gap-4">
+      <Panel className="text-center">
+        {best === "new" && <p className="animate-pop-in mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-1.5 text-sm font-bold text-accent-foreground"><Trophy className="h-4 w-4" />New personal best!</p>}
+        <h1 className="text-3xl font-bold">{mode === "diagnostic" ? "Diagnostic complete" : mode === "full_test" ? "Practice test complete" : mode === "missed" ? "Review complete" : "Set complete"}</h1>
+        <div className="mt-6 flex justify-center"><ProgressRing value={pct} size={160} label="Accuracy" /></div>
+        <p className="mt-2 text-muted-foreground">{right} of {results.length} correct</p>
+        <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2">
+          <Stat icon={Target} label="Accuracy" value={`${pct}%`} />
+          <Stat icon={Clock} label="Avg / question" value={avg === null ? "—" : `${avg}s`} />
+          <Stat icon={Trophy} label="Best" value={best === "new" ? `${pct}%` : typeof best === "number" ? `${best}%` : `${pct}%`} />
+        </div>
+        {sectioned && composite !== null && (
+          <>
+            <p className="mt-6 text-sm font-medium text-muted-foreground">Estimated composite</p>
+            <p className="text-6xl font-extrabold tracking-tight"><CountUp value={reduced ? String(composite) : composite} /></p>
+            <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left">
+              {sections.map((x) => (
+                <li key={x.subject} className="animate-rise grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
+                  <span className="font-medium">{x.label}</span>
+                  <span className="text-sm text-muted-foreground">{x.correct}/{x.total}</span>
+                  <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{x.score}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted-foreground">A rough estimate from your accuracy, not an official ACT score.</p>
+          </>
+        )}
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {mode === "diagnostic" && <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>}
+          {right < results.length && mode !== "full_test" && <Button asChild variant="secondary" className="rounded-full"><Link to="/practice/session" search={{ ...search, mode: "missed", topic: "all", difficulty: "mixed" }}><RotateCcw />Review my mistakes</Link></Button>}
+          <Button asChild variant={mode === "diagnostic" ? "outline" : "default"} className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
+        </div>
+      </Panel>
+      {missedTopics.length > 0 && !sectioned && (
+        <Panel>
+          <h2 className="text-lg font-semibold">Topics to work on</h2>
+          <p className="mt-1 text-sm text-muted-foreground">You missed questions in these. One tap starts 10 more.</p>
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+            {missedTopics.map((t) => {
+              const subject = results.find((r) => r.topic === t)?.subject ?? "all";
+              const n = results.filter((r) => r.topic === t && !r.correct).length;
+              return (
+                <li key={t}>
+                  <Link to="/practice/session" search={{ subject, topic: t, difficulty: "mixed", count: 10, mode: "untimed" }} className="lift flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
+                    <span className="min-w-0"><span className="block truncate font-medium">{t}</span><span className="text-xs text-muted-foreground">{n} missed · {subjectLabel(subject)}</span></span>
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
-          <p className="mt-3 text-xs text-muted-foreground">A rough estimate from your accuracy, not an official ACT score.</p>
-        </>
+        </Panel>
       )}
-      <div className="mt-6 flex flex-wrap justify-center gap-2">
-        {mode === "diagnostic" && <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>}
-        <Button asChild variant={mode === "diagnostic" ? "outline" : "default"} className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
-      </div>
-    </Panel>
+    </div>
+  );
+}
+
+function Stat({ icon: Icon, label, value }: { icon: typeof Target; label: string; value: string }) {
+  return (
+    <div className="rounded-2xl bg-secondary px-2 py-3">
+      <Icon className="mx-auto h-4 w-4 text-muted-foreground" />
+      <p className="mt-1 text-xl font-bold tabular-nums"><CountUp value={value} /></p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+    </div>
   );
 }

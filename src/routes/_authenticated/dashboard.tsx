@@ -6,7 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
-import { attemptsQuery, profileQuery } from "@/lib/queries";
+import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
+import { badges } from "@/lib/badges";
+import { Badges } from "@/components/act/Badges";
+import { DailyQuestion } from "@/components/act/DailyQuestion";
 import { accuracy, currentStreak, daysUntil, estimateComposite, lastSevenDays } from "@/lib/stats";
 import { APP_NAME, SUBJECTS, subjectLabel, type Subject } from "@/config/app";
 import { cn } from "@/lib/utils";
@@ -25,7 +28,7 @@ function Dashboard() {
   const [tab, setTab] = useState<Tab>("all");
 
   const all = useMemo(
-    () => (attemptsQ.data ?? []).map((a) => ({ correct: a.correct, created_at: a.created_at, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null })),
+    () => (attemptsQ.data ?? []).map((a) => ({ correct: a.correct, created_at: a.created_at, mode: a.mode, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null })),
     [attemptsQ.data],
   );
   const list = tab === "all" ? all : all.filter((a) => a.subject === tab);
@@ -53,11 +56,16 @@ function Dashboard() {
   const weakest = topics[0];
 
   const firstName = profile.data?.name?.split(" ")[0];
+  const roadmap = useQuery(roadmapQuery(user.id));
+  const nextTask = roadmap.data?.find((t) => !t.completed);
+  const roadDone = roadmap.data?.filter((t) => t.completed).length ?? 0;
+  const goalPct = Math.round(Math.min(100, (todayCount / goal) * 100));
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
     <div>
-      <PageTitle title="Your Progress and Goals" icon={TrendingUp} subtitle={`${firstName ? `Welcome back, ${firstName}. ` : ""}Let's keep climbing.`} />
-      <div className="mb-6"><PillTabs label="Filter by section" value={tab} onChange={setTab} options={[{ value: "all", label: "All" }, ...SUBJECTS.map((s) => ({ value: s.id, label: s.label }))]} /></div>
+      <PageTitle title={`${greeting}${firstName ? `, ${firstName}` : ""}`} icon={TrendingUp} subtitle={todayCount >= goal ? "Daily goal done. Anything more is a bonus!" : `${goal - todayCount} question${goal - todayCount === 1 ? "" : "s"} to hit today's goal.`} />
 
       {attemptsQ.isPending ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40 rounded-3xl" />)}</div>
@@ -65,6 +73,40 @@ function Dashboard() {
         <Panel><p className="text-destructive">Couldn't load your progress. Refresh to try again.</p></Panel>
       ) : (
         <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
+            <section className="animate-rise relative overflow-hidden rounded-3xl bg-lime p-6 text-accent-foreground sm:p-8">
+              <span aria-hidden="true" className="animate-float absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/25" />
+              <span aria-hidden="true" className="animate-float absolute -bottom-14 right-24 h-28 w-28 rounded-full bg-white/15 [animation-delay:1.2s]" />
+              <div className="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold uppercase tracking-wide opacity-70">Up next</p>
+                  <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{weakest ? weakest.topic : hasData ? "Mixed review" : "Take your diagnostic"}</h2>
+                  <p className="mt-2 max-w-md">{weakest ? `Your accuracy here is ${weakest.acc}%. A focused set of 10 will help most.` : "15 minutes, all four sections. It shows exactly where to focus."}</p>
+                  <Button asChild size="lg" className="mt-5 rounded-full">
+                    {weakest ? (
+                      <Link to="/practice/session" search={{ subject: weakest.subject, topic: weakest.topic, difficulty: "mixed", count: 10, mode: "untimed" }}>Continue practicing <ArrowRight /></Link>
+                    ) : (
+                      <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: hasData ? "untimed" : "diagnostic" }}>{hasData ? "Start practice" : "Start diagnostic"} <ArrowRight /></Link>
+                    )}
+                  </Button>
+                  <div className="mt-5 flex flex-wrap gap-2 text-sm">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><CalendarDays className="h-4 w-4" />{days === null ? "No test date set" : days < 0 ? "Test date passed" : <><CountUp value={days} /> days to test day</>}</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><Flame className="h-4 w-4" />{streak}-day streak</span>
+                    {nextTask && <Link to="/roadmap" className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium hover:bg-white/70"><MapIcon className="h-4 w-4 shrink-0" /><span className="truncate">Roadmap: {roadDone}/{roadmap.data?.length} done</span></Link>}
+                  </div>
+                </div>
+                <div className="flex flex-col items-center gap-1 justify-self-center rounded-3xl bg-white/50 p-4">
+                  <ProgressRing value={goalPct} size={112} label="Daily goal" />
+                  <p className="text-sm font-semibold">{todayCount} / {goal} today</p>
+                </div>
+              </div>
+            </section>
+            <DailyQuestion userId={user.id} />
+          </div>
+
+          <Badges list={badges(all)} />
+
+          <div className="mt-2"><PillTabs label="Filter by section" value={tab} onChange={setTab} options={[{ value: "all", label: "All" }, ...SUBJECTS.map((s) => ({ value: s.id, label: s.label }))]} /></div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Questions done" value={list.length} icon={ClipboardCheck}>
               <p className="text-sm text-muted-foreground">{todayCount} today</p>
@@ -88,25 +130,6 @@ function Dashboard() {
               </div>
               <PillBarChart data={week} />
             </Panel>
-            <div className="grid grid-cols-1 gap-4">
-              <Panel className="flex items-center gap-5">
-                <ProgressRing value={Math.round(Math.min(100, (todayCount / goal) * 100))} label="Daily goal" />
-                <div>
-                  <h2 className="font-semibold">Daily goal</h2>
-                  <p className="text-sm text-muted-foreground">{todayCount} of {goal} questions today</p>
-                </div>
-              </Panel>
-              <Panel className="flex items-center gap-4">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary"><CalendarDays className="h-5 w-5" /></span>
-                <div>
-                  <p className="text-3xl font-bold"><CountUp value={days === null ? "—" : days < 0 ? "Done" : days} /></p>
-                  <p className="text-sm text-muted-foreground">{days === null ? "Set your test date in Settings" : days < 0 ? "Your test date has passed" : "days until test day"}</p>
-                </div>
-              </Panel>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
             <Panel>
               <h2 className="mb-4 text-lg font-semibold">Accuracy by topic</h2>
               {topics.length === 0 ? (
@@ -125,18 +148,6 @@ function Dashboard() {
                 </ul>
               )}
             </Panel>
-            <div className="rounded-3xl bg-lime p-6 text-accent-foreground">
-              <p className="text-sm font-medium">Recommended next practice</p>
-              <h2 className="mt-2 text-2xl font-bold">{weakest ? weakest.topic : hasData ? "Mixed review" : "Take your diagnostic"}</h2>
-              <p className="mt-2 text-sm">{weakest ? `Your accuracy here is ${weakest.acc}%. A focused set will help most.` : "Find out where you stand across all four sections."}</p>
-              <Button asChild className="mt-5 rounded-full">
-                {weakest ? (
-                  <Link to="/practice/session" search={{ subject: weakest.subject, topic: weakest.topic, difficulty: "mixed", count: 10, mode: "untimed" }}>Start practice <ArrowRight /></Link>
-                ) : (
-                  <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: hasData ? "untimed" : "diagnostic" }}>{hasData ? "Start practice" : "Start diagnostic"} <ArrowRight /></Link>
-                )}
-              </Button>
-            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

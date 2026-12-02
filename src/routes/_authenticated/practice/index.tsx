@@ -21,7 +21,7 @@ const TOTAL_MINUTES = SUBJECTS.reduce((sum, s) => sum + s.minutes, 0);
 const MODES = [
   { id: "untimed", label: "Untimed", body: "Take your time, see explanations" },
   { id: "timed", label: "Timed", body: "ACT pace per question" },
-  { id: "missed", label: "Review missed", body: "Retry questions you got wrong" },
+  { id: "missed", label: "Review my mistakes", body: "Questions you got wrong and haven't fixed yet" },
 ];
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

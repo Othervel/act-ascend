@@ -1,0 +1,89 @@
+import { useEffect } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { BarChart3, BookOpen, Bookmark, ClipboardCheck, LayoutGrid, Map, Moon, PenLine, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2 } from "lucide-react";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
+import { MATH_FORMULAS } from "@/config/formulas";
+import { GRAMMAR_RULES } from "@/config/grammar";
+import { THEMES, useTheme } from "@/lib/theme";
+import { play, useMuted } from "@/lib/sfx";
+
+const PAGES = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutGrid },
+  { to: "/practice", label: "Practice", icon: Target },
+  { to: "/roadmap", label: "Roadmap", icon: Map },
+  { to: "/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/tools", label: "Study tools", icon: BookOpen },
+  { to: "/bookmarks", label: "Bookmarks", icon: Bookmark },
+  { to: "/settings", label: "Settings", icon: Settings },
+] as const;
+const SET = { subject: "all", topic: "all", difficulty: "mixed", count: 10 };
+// Formula text is LaTeX; strip the markup so it can still be matched by words like "pi" or "sqrt".
+const plain = (s: string) => s.replace(/[\\${}^_]/g, " ");
+
+export function QuickSearch({ open, onOpenChange, isAdmin, onTimer }: { open: boolean; onOpenChange: (o: boolean) => void; isAdmin: boolean; onTimer: () => void }) {
+  const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
+  const [muted, setMuted] = useMuted();
+
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onOpenChange(!open); }
+    };
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [open, onOpenChange]);
+
+  const run = (fn: () => void) => () => { onOpenChange(false); play("tick"); fn(); };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="top-[12vh] w-[calc(100%-2rem)] translate-y-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl">
+        <DialogTitle className="sr-only">Quick search</DialogTitle>
+        <DialogDescription className="sr-only">Jump to a page, topic, formula or grammar rule.</DialogDescription>
+        <Command className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-input]]:h-14 [&_[cmdk-item]]:rounded-xl [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5">
+          <CommandInput placeholder="Search pages, topics, formulas, grammar…" />
+          <CommandList className="max-h-[60vh] px-2 pb-2">
+            <CommandEmpty>Nothing found. Try a topic like "Geometry" or a word like "slope".</CommandEmpty>
+            <CommandGroup heading="Go to">
+              {PAGES.map((p) => <CommandItem key={p.to} value={`page ${p.label}`} onSelect={run(() => navigate({ to: p.to }))}><p.icon />{p.label}</CommandItem>)}
+              {isAdmin && <CommandItem value="page admin" onSelect={run(() => navigate({ to: "/admin" }))}><Shield />Admin</CommandItem>}
+            </CommandGroup>
+            <CommandGroup heading="Start">
+              <CommandItem value="start diagnostic" onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, mode: "diagnostic" } }))}><ClipboardCheck />Diagnostic</CommandItem>
+              <CommandItem value="start full length practice test" onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, mode: "full_test" } }))}><Timer />Full-length test</CommandItem>
+              <CommandItem value="start review my mistakes missed" onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, mode: "missed" } }))}><RotateCcw />Review my mistakes</CommandItem>
+            </CommandGroup>
+            <CommandGroup heading="Practice a topic">
+              {SUBJECTS.flatMap((s) => TOPICS[s.id].map((t) => (
+                <CommandItem key={s.id + t} value={`practice ${t} ${s.label}`} onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, subject: s.id, topic: t, mode: "untimed" } }))}>
+                  <Target />{t}<span className="ml-auto text-xs text-muted-foreground">{s.label}</span>
+                </CommandItem>
+              )))}
+            </CommandGroup>
+            <CommandGroup heading="Formulas">
+              {Object.entries(MATH_FORMULAS).flatMap(([topic, fs]) => fs.map((f) => (
+                <CommandItem key={topic + f.name} value={`formula ${f.name} ${topic} ${plain(f.formula)}`} onSelect={run(() => navigate({ to: "/tools", search: { tool: "math", topic } }))}>
+                  <Sigma />{f.name}<span className="ml-auto text-xs text-muted-foreground">{topic}</span>
+                </CommandItem>
+              )))}
+            </CommandGroup>
+            <CommandGroup heading="Grammar rules">
+              {Object.entries(GRAMMAR_RULES).flatMap(([topic, rs]) => rs.map((r) => (
+                <CommandItem key={topic + r.name} value={`grammar ${r.name} ${topic}`} onSelect={run(() => navigate({ to: "/tools", search: { tool: "grammar", topic } }))}>
+                  <PenLine />{r.name}<span className="ml-auto text-xs text-muted-foreground">{subjectLabel("english")}</span>
+                </CommandItem>
+              )))}
+            </CommandGroup>
+            <CommandGroup heading="Actions">
+              <CommandItem value="action study timer focus pomodoro" onSelect={run(onTimer)}><Timer />Open study timer</CommandItem>
+              <CommandItem value="action theme dark light mode" onSelect={run(() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? "system"))}><Moon />Switch theme (now {theme})</CommandItem>
+              <CommandItem value="action sound mute unmute" onSelect={run(() => setMuted(!muted))}><Volume2 />{muted ? "Turn sounds on" : "Turn sounds off"}</CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
+  );
+}
