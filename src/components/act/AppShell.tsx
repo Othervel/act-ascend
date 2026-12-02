@@ -75,8 +75,8 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-3xl bg-sidebar px-1 py-2 md:hidden">
-        {NAV.map((n) => (
-          <Link key={n.to} to={n.to} aria-label={n.label} className={cn("flex h-12 w-11 items-center justify-center rounded-2xl text-sidebar-foreground transition-transform active:scale-90 motion-reduce:active:scale-100", active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+        {[...NAV, ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: Shield } as const] : [])].map((n) => (
+          <Link key={n.to} to={n.to} aria-label={n.label} className={cn("flex h-12 min-w-0 max-w-11 flex-1 items-center justify-center rounded-2xl text-sidebar-foreground transition-transform active:scale-90 motion-reduce:active:scale-100", active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
             <n.icon className="h-5 w-5" />
           </Link>
         ))}
