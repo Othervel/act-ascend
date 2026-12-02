@@ -2,6 +2,9 @@
 export const APP_NAME = "ACT Ascend";
 export const APP_TAGLINE = "Aim higher. Climb your ACT score.";
 
+/** Cash App accounts that donations go to, without the "$". */
+export const DONATION_CASHTAGS = ["UTXV", "ZurielPerales"];
+
 export type Subject = "english" | "math" | "reading" | "science";
 export const SUBJECTS: { id: Subject; label: string; minutes: number; questions: number }[] = [
   { id: "english", label: "English", minutes: 35, questions: 50 },

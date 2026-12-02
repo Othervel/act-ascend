@@ -8,23 +8,23 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { APP_NAME } from "@/config/app";
+import { APP_NAME, DONATION_CASHTAGS } from "@/config/app";
 import { cn } from "@/lib/utils";
 
 const AMOUNTS = [5, 10, 25, 50];
 const pill = (on: boolean) => cn("h-11 rounded-full px-5 text-sm font-semibold transition-colors", on ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border");
 
-/** Donation picker. shortcut: no payment provider yet, so "Donate" only thanks the user; wire it to Stripe or similar when ready. */
+/** Sends donors to Cash App with the amount filled in. Cash App has no recurring payments, so donations are one-time. */
 export function DonateDialog({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  const [monthly, setMonthly] = useState(false);
+  const [tag, setTag] = useState(DONATION_CASHTAGS[0] ?? "");
   const [amount, setAmount] = useState<number | null>(10);
   const [custom, setCustom] = useState("");
   const value = amount ?? Number(custom);
   const valid = Number.isFinite(value) && value >= 1 && value <= 10000;
 
   function donate() {
-    toast.success("Thank you! Online donations are coming soon.");
+    toast.success("Thank you! Finish your donation in Cash App.");
     setOpen(false);
   }
 
@@ -36,9 +36,10 @@ export function DonateDialog({ children }: { children: ReactNode }) {
           <DialogTitle className="flex items-center gap-2"><Heart className="h-5 w-5" />Support {APP_NAME}</DialogTitle>
           <DialogDescription>{APP_NAME} is free for every student. Donations help keep it that way.</DialogDescription>
         </DialogHeader>
-        <div role="group" aria-label="Frequency" className="grid grid-cols-2 gap-2">
-          <button type="button" aria-pressed={!monthly} onClick={() => setMonthly(false)} className={pill(!monthly)}>One time</button>
-          <button type="button" aria-pressed={monthly} onClick={() => setMonthly(true)} className={pill(monthly)}>Monthly</button>
+        <div role="group" aria-label="Send to" className="grid grid-cols-2 gap-2">
+          {DONATION_CASHTAGS.map((t) => (
+            <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(t)} className={cn(pill(tag === t), "truncate px-3")}>${t}</button>
+          ))}
         </div>
         <div role="group" aria-label="Amount" className="grid grid-cols-4 gap-2">
           {AMOUNTS.map((a) => (
@@ -50,11 +51,15 @@ export function DonateDialog({ children }: { children: ReactNode }) {
           <Input id="donate-custom" type="number" min={1} max={10000} inputMode="decimal" placeholder="Enter an amount" className="h-11 rounded-2xl" value={custom} onFocus={() => setAmount(null)} onChange={(e) => { setAmount(null); setCustom(e.target.value); }} />
         </div>
         <DialogFooter>
-          <Button className="h-12 w-full rounded-full text-base" disabled={!valid} onClick={donate}>
-            <Heart />Donate {valid ? `$${value}` : ""}{monthly && valid ? " / month" : ""}
-          </Button>
+          {valid ? (
+            <Button asChild className="h-12 w-full rounded-full text-base">
+              <a href={`https://cash.app/$${tag}/${value}`} target="_blank" rel="noopener noreferrer" onClick={donate}><Heart />Donate ${value} with Cash App</a>
+            </Button>
+          ) : (
+            <Button className="h-12 w-full rounded-full text-base" disabled><Heart />Donate</Button>
+          )}
         </DialogFooter>
-        <p className="text-center text-xs text-muted-foreground">Payments aren't set up yet. Nothing will be charged.</p>
+        <p className="text-center text-xs text-muted-foreground">Opens Cash App to send to ${tag}. You confirm the payment there.</p>
       </DialogContent>
     </Dialog>
   );
