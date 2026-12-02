@@ -1,0 +1,30 @@
+import { describe, it, expect } from "vitest";
+import { accuracy, currentStreak, estimateComposite, daysUntil } from "@/lib/stats";
+import { choiceLetters } from "@/config/app";
+
+describe("stats", () => {
+  it("accuracy rounds percent", () => {
+    expect(accuracy([{ correct: true }, { correct: false }, { correct: true }])).toBe(67);
+    expect(accuracy([])).toBe(0);
+  });
+  it("streak counts consecutive days ending today", () => {
+    const now = new Date(2026, 10, 28, 12);
+    const d = (n: number) => new Date(2026, 10, 28 - n, 10).toISOString();
+    expect(currentStreak([d(0), d(1), d(2), d(4)], now)).toBe(3);
+    expect(currentStreak([d(1), d(2)], now)).toBe(2);
+    expect(currentStreak([d(3)], now)).toBe(0);
+  });
+  it("composite needs 10 attempts and stays in 1-36", () => {
+    expect(estimateComposite(Array(9).fill({ correct: true }))).toBeNull();
+    expect(estimateComposite(Array(10).fill({ correct: true }))).toBe(36);
+    expect(estimateComposite(Array(10).fill({ correct: false }))).toBe(1);
+  });
+  it("days until test date", () => {
+    expect(daysUntil("2026-12-05", new Date(2026, 10, 28))).toBe(7);
+  });
+  it("math lettering alternates A-E / F-K", () => {
+    expect(choiceLetters("math", 1, 5)).toEqual(["A", "B", "C", "D", "E"]);
+    expect(choiceLetters("math", 2, 5)).toEqual(["F", "G", "H", "J", "K"]);
+    expect(choiceLetters("english", 2, 4)).toEqual(["F", "G", "H", "J"]);
+  });
+});

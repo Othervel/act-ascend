@@ -1,0 +1,62 @@
+import type { ReactNode } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { LayoutGrid, Target, Map, BarChart3, BookOpen, Settings, Shield } from "lucide-react";
+import { LogoMark } from "./Logo";
+import { cn } from "@/lib/utils";
+
+const NAV = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutGrid },
+  { to: "/practice", label: "Practice", icon: Target },
+  { to: "/roadmap", label: "Roadmap", icon: Map },
+  { to: "/analytics", label: "Analytics", icon: BarChart3 },
+  { to: "/tools", label: "Study tools", icon: BookOpen },
+  { to: "/settings", label: "Settings", icon: Settings },
+] as const;
+
+export function AppShell({ children, initials, isAdmin }: { children: ReactNode; initials: string; isAdmin: boolean }) {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const active = (to: string) => path === to || path.startsWith(to + "/");
+  return (
+    <div className="min-h-screen bg-background">
+      <aside className="fixed inset-y-3 left-3 z-30 hidden w-20 flex-col items-center rounded-3xl bg-sidebar py-5 md:flex">
+        <Link to="/dashboard" aria-label="Home"><LogoMark className="h-10 w-10" /></Link>
+        <nav aria-label="Main" className="mt-8 flex flex-1 flex-col items-center gap-2">
+          {NAV.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              aria-label={n.label}
+              title={n.label}
+              className={cn(
+                "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground",
+              )}
+            >
+              <n.icon className="h-5 w-5" />
+            </Link>
+          ))}
+          {isAdmin && (
+            <Link to="/admin" aria-label="Admin" title="Admin" className={cn("flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground hover:bg-sidebar-accent", active("/admin") && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+              <Shield className="h-5 w-5" />
+            </Link>
+          )}
+        </nav>
+        <Link to="/settings" aria-label="Your profile" className="flex h-11 w-11 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
+          {initials}
+        </Link>
+      </aside>
+
+      <main className="px-4 pb-28 pt-6 sm:px-6 md:pb-10 md:pl-32 md:pr-8 md:pt-8">
+        <div className="mx-auto max-w-7xl">{children}</div>
+      </main>
+
+      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-3xl bg-sidebar px-2 py-2 md:hidden">
+        {NAV.slice(0, 5).map((n) => (
+          <Link key={n.to} to={n.to} aria-label={n.label} className={cn("flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground", active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+            <n.icon className="h-5 w-5" />
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,46 @@
+export type AttemptLite = { correct: boolean; created_at: string; subject?: string | null; topic?: string | null };
+
+export function accuracy(list: { correct: boolean }[]) {
+  if (list.length === 0) return 0;
+  return Math.round((list.filter((a) => a.correct).length / list.length) * 100);
+}
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+/** Consecutive days with at least one attempt, ending today or yesterday. */
+export function currentStreak(dates: string[], now = new Date()) {
+  const days = new Set(dates.map((d) => dayKey(new Date(d))));
+  const cursor = new Date(now);
+  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (days.has(dayKey(cursor))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+/** Rough composite estimate from accuracy: 1 + 35 * accuracy. Null with too little data. */
+export function estimateComposite(list: { correct: boolean }[]) {
+  if (list.length < 10) return null;
+  return Math.max(1, Math.min(36, Math.round(1 + 35 * (accuracy(list) / 100))));
+}
+
+export function lastSevenDays(list: AttemptLite[], now = new Date()) {
+  const out: { label: string; count: number; accuracy: number }[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const k = dayKey(d);
+    const items = list.filter((a) => dayKey(new Date(a.created_at)) === k);
+    out.push({ label: d.toLocaleDateString("en-US", { weekday: "short" }), count: items.length, accuracy: accuracy(items) });
+  }
+  return out;
+}
+
+export function daysUntil(date: string | null | undefined, now = new Date()) {
+  if (!date) return null;
+  const t = new Date(date + "T00:00:00");
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((t.getTime() - today.getTime()) / 86400000);
+}

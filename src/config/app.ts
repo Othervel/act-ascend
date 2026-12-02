@@ -1,0 +1,30 @@
+// Rename the app here.
+export const APP_NAME = "ACT Ascend";
+export const APP_TAGLINE = "Aim higher. Climb your ACT score.";
+
+export type Subject = "english" | "math" | "reading" | "science";
+export const SUBJECTS: { id: Subject; label: string; minutes: number; questions: number }[] = [
+  { id: "english", label: "English", minutes: 35, questions: 50 },
+  { id: "math", label: "Math", minutes: 50, questions: 45 },
+  { id: "reading", label: "Reading", minutes: 40, questions: 36 },
+  { id: "science", label: "Science", minutes: 40, questions: 40 },
+];
+
+export const TOPICS: Record<Subject, string[]> = {
+  math: ["Algebra", "Functions", "Geometry", "Trigonometry", "Statistics and Probability", "Number and Quantity"],
+  english: ["Grammar and Usage", "Punctuation", "Sentence Structure", "Organization", "Rhetorical Skills"],
+  reading: ["Main Ideas", "Supporting Details", "Inferences", "Author's Purpose", "Vocabulary in Context"],
+  science: ["Data Interpretation", "Research Summaries", "Conflicting Viewpoints", "Scientific Reasoning"],
+};
+
+export const subjectLabel = (s: string) => SUBJECTS.find((x) => x.id === s)?.label ?? s;
+
+/** ACT lettering: A-D for English/Reading/Science; Math alternates A-E (odd) / F-K (even). */
+export function choiceLetters(subject: string, questionNumber: number, count: number): string[] {
+  if (subject === "math") {
+    const set = questionNumber % 2 === 1 ? ["A", "B", "C", "D", "E"] : ["F", "G", "H", "J", "K"];
+    return set.slice(0, count);
+  }
+  const set = questionNumber % 2 === 1 ? ["A", "B", "C", "D"] : ["F", "G", "H", "J"];
+  return set.slice(0, count).concat(["E", "K"].slice(0, Math.max(0, count - 4)));
+}

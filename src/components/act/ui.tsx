@@ -1,0 +1,106 @@
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export function Panel({ className, children }: { className?: string; children: ReactNode }) {
+  return <section className={cn("rounded-3xl bg-card p-5 sm:p-6", className)}>{children}</section>;
+}
+
+export function PageTitle({ title, icon: Icon, subtitle, children }: { title: string; icon?: LucideIcon; subtitle?: string; children?: ReactNode }) {
+  return (
+    <header className="mb-6">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0">
+          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            {title}
+            {Icon && (
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground">
+                <Icon className="h-5 w-5" />
+              </span>
+            )}
+          </h1>
+          {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
+        </div>
+        {children}
+      </div>
+    </header>
+  );
+}
+
+export function PillTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-2 overflow-x-auto pb-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="tab"
+          aria-selected={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "h-10 shrink-0 rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            value === o.value ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-secondary",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SegmentedBar({ value, segments = 10 }: { value: number; segments?: number }) {
+  const filled = Math.round((value / 100) * segments);
+  return (
+    <div className="flex gap-1" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+      {Array.from({ length: segments }, (_, i) => (
+        <span key={i} className={cn("h-2.5 flex-1 rounded-full", i < filled ? "bg-primary dark:bg-lime" : "bg-secondary")} />
+      ))}
+    </div>
+  );
+}
+
+export function StatCard({ label, value, badge, icon: Icon, children, highlight }: { label: string; value: ReactNode; badge?: string | undefined; icon?: LucideIcon; children?: ReactNode; highlight?: boolean }) {
+  return (
+    <div className={cn("flex flex-col gap-3 rounded-3xl p-5", highlight ? "bg-lime text-accent-foreground" : "bg-card")}>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <span className={cn("truncate text-sm font-medium", highlight ? "" : "text-muted-foreground")}>{label}</span>
+        {Icon && (
+          <span className={cn("flex h-9 w-9 items-center justify-center rounded-full", highlight ? "bg-primary text-primary-foreground" : "bg-secondary")}>
+            <Icon className="h-4 w-4" />
+          </span>
+        )}
+      </div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-4xl font-bold tracking-tight">{value}</span>
+        {badge && <span className="rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-accent-foreground">{badge}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function EmptyState({ icon: Icon, title, body, action }: { icon: LucideIcon; title: string; body: string; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border px-6 py-10 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-accent-foreground">
+        <Icon className="h-5 w-5" />
+      </span>
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
+      {action}
+    </div>
+  );
+}
+
+export function ProgressRing({ value, size = 96, label }: { value: number; size?: number; label: string }) {
+  const r = (size - 12) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(100, value));
+  return (
+    <svg width={size} height={size} role="img" aria-label={`${label}: ${v}%`}>
+      <circle cx={size / 2} cy={size / 2} r={r} strokeWidth="10" fill="none" className="stroke-secondary" />
+      <circle cx={size / 2} cy={size / 2} r={r} strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} className="stroke-lime-strong" />
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-foreground text-lg font-bold">{v}%</text>
+    </svg>
+  );
+}

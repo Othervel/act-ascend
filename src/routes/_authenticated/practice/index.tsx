@@ -1,0 +1,96 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { ArrowRight, Database, Target } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
+import { questionCountsQuery } from "@/lib/queries";
+import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/practice/")({
+  head: () => ({ meta: [{ title: `Practice — ${APP_NAME}` }, { name: "description", content: "Build a focused ACT practice set." }, { property: "og:title", content: `Practice — ${APP_NAME}` }, { property: "og:description", content: "Build a focused ACT practice set." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  component: Practice,
+});
+
+const DIFFS = ["easy", "medium", "hard", "mixed"] as const;
+const COUNTS = [5, 10, 20, 30];
+const MODES = [
+  { id: "untimed", label: "Untimed", body: "Take your time, see explanations" },
+  { id: "timed", label: "Timed", body: "ACT pace per question" },
+  { id: "missed", label: "Review missed", body: "Retry questions you got wrong" },
+];
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <Panel>
+      <h2 className="mb-4 flex items-center gap-3 font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">{n}</span>{title}</h2>
+      {children}
+    </Panel>
+  );
+}
+
+function Practice() {
+  const counts = useQuery(questionCountsQuery());
+  const [subject, setSubject] = useState<Subject>("math");
+  const [topic, setTopic] = useState("all");
+  const [difficulty, setDifficulty] = useState<string>("mixed");
+  const [count, setCount] = useState(10);
+  const [mode, setMode] = useState("untimed");
+
+  const rows = counts.data ?? [];
+  const inSubject = rows.filter((r) => r.subject === subject);
+  const available = inSubject.filter((r) => (topic === "all" || r.topic === topic) && (difficulty === "mixed" || r.difficulty === difficulty)).length;
+
+  return (
+    <div>
+      <PageTitle title="Practice Center" icon={Target} subtitle="Pick a section, topic and difficulty to build your set." />
+      <div className="mb-6"><PillTabs label="Section" value={subject} onChange={(v) => { setSubject(v); setTopic("all"); }} options={SUBJECTS.map((s) => ({ value: s.id, label: s.label }))} /></div>
+
+      {counts.isPending ? (
+        <Skeleton className="h-96 rounded-3xl" />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <div className="grid gap-4">
+            <Step n={1} title="Topic">
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {["all", ...TOPICS[subject]].map((t) => {
+                  const n = t === "all" ? inSubject.length : inSubject.filter((r) => r.topic === t).length;
+                  return (
+                    <li key={t}>
+                      <button aria-pressed={topic === t} onClick={() => setTopic(t)} className={cn("grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl px-4 py-3 text-left transition-colors", topic === t ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
+                        <span className="truncate font-medium">{t === "all" ? "All topics" : t}</span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", topic === t ? "bg-lime text-accent-foreground" : "bg-card")}>{n}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Step>
+            <Step n={2} title="Difficulty">
+              <div className="flex flex-wrap gap-2">{DIFFS.map((d) => <button key={d} aria-pressed={difficulty === d} onClick={() => setDifficulty(d)} className={cn("h-11 rounded-full px-5 text-sm font-medium capitalize", difficulty === d ? "bg-primary text-primary-foreground" : "bg-secondary")}>{d}</button>)}</div>
+            </Step>
+          </div>
+          <div className="grid content-start gap-4">
+            <Step n={3} title="Number of questions">
+              <div className="flex flex-wrap gap-2">{COUNTS.map((c) => <button key={c} aria-pressed={count === c} onClick={() => setCount(c)} className={cn("h-11 w-14 rounded-full text-sm font-semibold", count === c ? "bg-primary text-primary-foreground" : "bg-secondary")}>{c}</button>)}</div>
+            </Step>
+            <Step n={4} title="Mode">
+              <div className="grid gap-2">{MODES.map((m) => <button key={m.id} aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={cn("rounded-2xl px-4 py-3 text-left", mode === m.id ? "bg-lime text-accent-foreground" : "bg-secondary")}><p className="font-semibold">{m.label}</p><p className="text-sm opacity-75">{m.body}</p></button>)}</div>
+            </Step>
+            {available === 0 && mode !== "missed" ? (
+              <EmptyState icon={Database} title="No questions yet" body="The question bank is still being built. Check back soon." />
+            ) : (
+              <Button asChild size="lg" className="h-14 rounded-full text-base">
+                <Link to="/practice/session" search={{ subject, topic, difficulty, count, mode }}>
+                  Start {mode === "missed" ? "review" : `${Math.min(count, available)} questions`} <ArrowRight />
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
