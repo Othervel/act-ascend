@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME } from "@/config/app";
+import { friendlyAuthError } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -31,7 +32,7 @@ function Reset() {
     e.preventDefault();
     if (pw.length < 8) return setErr("At least 8 characters");
     const { error } = await supabase.auth.updateUser({ password: pw });
-    if (error) return setErr(error.message);
+    if (error) return setErr(friendlyAuthError(error.message));
     toast.success("Password updated");
     navigate({ to: "/dashboard" });
   }

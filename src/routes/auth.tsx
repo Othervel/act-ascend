@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME, GOOGLE_SIGN_IN } from "@/config/app";
+import { friendlyAuthError } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => (s["mode"] === "signup" ? { mode: "signup" } : {}),
@@ -57,7 +58,7 @@ function AuthPage() {
       setBusy(true);
       const { error: err } = await supabase.auth.resetPasswordForEmail(r.data, { redirectTo: `${window.location.origin}/reset-password` });
       setBusy(false);
-      if (err) return setError(err.message);
+      if (err) return setError(friendlyAuthError(err.message));
       return setSent("Check your email for a reset link.");
     }
     const parsed = schema.safeParse({ email, password });
@@ -66,12 +67,12 @@ function AuthPage() {
     if (mode === "signup") {
       const { data, error: err } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo: window.location.origin } });
       setBusy(false);
-      if (err) return setError(err.message);
+      if (err) return setError(friendlyAuthError(err.message));
       if (!data.session) setSent("Check your email to confirm your account, then sign in.");
     } else {
       const { error: err } = await supabase.auth.signInWithPassword(parsed.data);
       setBusy(false);
-      if (err) return setError(err.message);
+      if (err) return setError(friendlyAuthError(err.message));
     }
   }
 
