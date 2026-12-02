@@ -9,7 +9,7 @@ import { LogoMark } from "./Logo";
 import { DonateDialog, FeedbackDialog } from "./SupportDialogs";
 import { cn } from "@/lib/utils";
 
-const SIDE_BUTTON = "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent active:scale-90 motion-reduce:active:scale-100 hover:text-sidebar-accent-foreground";
+const SIDE_BUTTON = "flex h-12 w-12 [@media(max-height:56rem)]:h-10 [@media(max-height:56rem)]:w-10 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent active:scale-90 motion-reduce:active:scale-100 hover:text-sidebar-accent-foreground";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutGrid },
@@ -46,9 +46,10 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
   const active = (to: string) => path === to || path.startsWith(to + "/");
   return (
     <div className="min-h-screen bg-background">
-      <aside className="app-nav fixed inset-y-3 left-3 z-30 hidden w-20 flex-col items-center rounded-3xl bg-sidebar py-5 md:flex">
-        <Link to="/dashboard" aria-label="Home"><LogoMark className="h-10 w-10" /></Link>
-        <nav aria-label="Main" className="mt-8 flex flex-1 flex-col items-center gap-2">
+      <aside className="app-nav fixed inset-y-3 left-3 z-30 hidden w-20 flex-col items-center rounded-3xl bg-sidebar py-5 [scrollbar-width:none] md:flex overflow-y-auto [@media(max-height:56rem)]:py-3">
+        {/* Short laptop screens can't fit every button at full size, so they shrink and the bar scrolls as a last resort. */}
+        <Link to="/dashboard" aria-label="Home" className="shrink-0"><LogoMark className="h-10 w-10" /></Link>
+        <nav aria-label="Main" className="mt-8 flex flex-1 flex-col items-center gap-2 [@media(max-height:56rem)]:mt-4 [@media(max-height:56rem)]:gap-1">
           {NAV.map((n) => (
             <Link
               key={n.to}
@@ -56,7 +57,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
               aria-label={n.label}
               title={n.label}
               className={cn(
-                "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent active:scale-90 motion-reduce:active:scale-100 hover:text-sidebar-accent-foreground",
+                SIDE_BUTTON,
                 active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground",
               )}
             >
@@ -64,12 +65,12 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
             </Link>
           ))}
           {isAdmin && (
-            <Link to="/admin" aria-label="Admin" title="Admin" className={cn("flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground hover:bg-sidebar-accent", active("/admin") && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+            <Link to="/admin" aria-label="Admin" title="Admin" className={cn(SIDE_BUTTON, active("/admin") && "bg-sidebar-primary text-sidebar-primary-foreground")}>
               <Shield className="h-5 w-5" />
             </Link>
           )}
         </nav>
-        <div className="mb-3 flex flex-col items-center gap-2">
+        <div className="mb-3 mt-2 flex flex-col items-center gap-2 [@media(max-height:56rem)]:gap-1">
           <button type="button" aria-label="Quick search (Ctrl+K)" title="Quick search (Ctrl+K)" onClick={() => setSearch(true)} className={SIDE_BUTTON}><Search className="h-5 w-5" /></button>
           <button type="button" aria-label="Study timer" title="Study timer" aria-pressed={timer} onClick={() => setTimer(!timer)} className={SIDE_BUTTON}><Timer className="h-5 w-5" /></button>
           <SoundButton className={SIDE_BUTTON} />
@@ -77,7 +78,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
           <FeedbackDialog><button type="button" aria-label="Send feedback" title="Send feedback" className={SIDE_BUTTON}><MessageSquare className="h-5 w-5" /></button></FeedbackDialog>
           <DonateDialog><button type="button" aria-label="Donate" title="Donate" className={SIDE_BUTTON}><Heart className="h-5 w-5" /></button></DonateDialog>
         </div>
-        <Link to="/settings" aria-label="Your profile" className="flex h-11 w-11 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
+        <Link to="/settings" aria-label="Your profile" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
           {initials}
         </Link>
       </aside>
