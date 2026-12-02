@@ -2,6 +2,18 @@
 export const APP_NAME = "ACT Ascend";
 export const APP_TAGLINE = "Aim higher. Climb your ACT score.";
 
+/** Public address of the site, used for link previews. Change it (and public/sitemap.xml, public/robots.txt) when the custom domain is live. */
+export const SITE_URL = "https://othervel-act-ascend.zpmclaude.workers.dev";
+
+/** Link-preview tags for pages that should show the branded card when shared. */
+export const SHARE_IMAGE_META = [
+  { property: "og:image", content: `${SITE_URL}/og.png` },
+  { property: "og:image:width", content: "1200" },
+  { property: "og:image:height", content: "630" },
+  { property: "og:image:alt", content: "ACT Ascend: free ACT prep that feels like a game" },
+  { name: "twitter:image", content: `${SITE_URL}/og.png` },
+];
+
 /** Turn on once the Google provider is enabled in Supabase (Authentication → Providers). */
 export const GOOGLE_SIGN_IN = false;
 

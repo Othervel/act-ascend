@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME, GOOGLE_SIGN_IN } from "@/config/app";
+import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META } from "@/config/app";
 import { friendlyAuthError } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/auth")({
@@ -19,7 +19,8 @@ export const Route = createFileRoute("/auth")({
       { property: "og:title", content: `Sign in — ${APP_NAME}` },
       { property: "og:description", content: `Sign in or create your ${APP_NAME} account.` },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
+      ...SHARE_IMAGE_META,
     ],
   }),
   component: AuthPage,

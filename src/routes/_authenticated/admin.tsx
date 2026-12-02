@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, ChevronLeft, ChevronRight, FileUp, Inbox, ListChecks, Mail, MessageSquare, Pencil, Plus, Search, Shield, Star, Trash2, Users, X } from "lucide-react";
+import { BarChart3, Radio, ChevronLeft, ChevronRight, FileUp, Inbox, ListChecks, Mail, MessageSquare, Pencil, Plus, Search, Shield, Star, Trash2, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { EmptyState, PageTitle, Panel, PillTabs, StatCard } from "@/components/act/ui";
@@ -54,7 +54,7 @@ function Admin() {
 
 /* ---------- Stats ---------- */
 
-type SiteStats = { students: number; new_students_week: number; answers_total: number; answers_week: number; active_week: number; open_reports: number };
+type SiteStats = { students: number; new_students_week: number; answers_total: number; answers_week: number; active_week: number; open_reports: number; online_now?: number };
 
 function Stats() {
   const site = useQuery({
@@ -65,6 +65,7 @@ function Stats() {
       return data as SiteStats;
     },
     retry: false,
+    refetchInterval: 60_000,
   });
   const counts = useQuery(questionCountsQuery());
   const bySubject = SUBJECTS.map((s) => ({ ...s, n: counts.data?.filter((q) => q.subject === s.id).length ?? 0 }));
@@ -73,8 +74,11 @@ function Stats() {
       {site.isError ? (
         <Panel><p className="font-semibold">Student stats aren't set up yet</p><p className="mt-1 text-sm text-muted-foreground">Run <code>drizzle/migrations/0002_admin_stats.sql</code> in the Supabase SQL editor, then refresh.</p></Panel>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="Students" value={site.data?.students ?? "…"} badge={site.data ? `+${site.data.new_students_week} this week` : undefined} icon={Users} highlight />
+          <StatCard label="Online now" value={site.data ? (site.data.online_now ?? "—") : "…"} icon={Radio}>
+            <p className="text-sm text-muted-foreground">{site.data?.online_now === undefined && site.data ? "Run 0004_visits.sql to turn this on" : "Signed in, active in the last 5 minutes"}</p>
+          </StatCard>
           <StatCard label="Active this week" value={site.data?.active_week ?? "…"} icon={BarChart3} />
           <StatCard label="Answers this week" value={site.data?.answers_week ?? "…"} badge={site.data ? `${site.data.answers_total} total` : undefined} icon={ListChecks} />
         </div>
@@ -116,7 +120,7 @@ function DailyActive() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Students online per day</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Students who answered at least one question, last 30 days</p>
+          <p className="mt-1 text-sm text-muted-foreground">Students who opened the site or answered a question, last 30 days</p>
         </div>
         {daily.data && (
           <div className="flex gap-2 text-sm">

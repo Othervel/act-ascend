@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabase } from "@/integrations/supabase/client";
 
 // These tables have no foreign key to auth.users, so deleting the user doesn't cascade to them.
-const USER_TABLES = ["attempts", "sessions", "bookmarks", "roadmap_tasks", "question_reports"] as const;
+const USER_TABLES = ["attempts", "sessions", "bookmarks", "roadmap_tasks", "question_reports", "visit_hours"] as const;
 
 /** Deletes the signed-in user's rows and auth account. Needs SUPABASE_SERVICE_ROLE_KEY on the server. */
 export const deleteAccount = createServerFn({ method: "POST" })

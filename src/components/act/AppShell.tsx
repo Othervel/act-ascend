@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutGrid, Target, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, Sun, Moon, Monitor, Search, Timer, Volume2, VolumeX } from "lucide-react";
 import { useMuted, play } from "@/lib/sfx";
@@ -7,6 +7,7 @@ import { StudyTimer } from "./StudyTimer";
 import { THEMES, useTheme } from "@/lib/theme";
 import { LogoMark } from "./Logo";
 import { DonateDialog, FeedbackDialog } from "./SupportDialogs";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 const SIDE_BUTTON = "flex h-12 w-12 [@media(max-height:56rem)]:h-10 [@media(max-height:56rem)]:w-10 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent active:scale-90 motion-reduce:active:scale-100 hover:text-sidebar-accent-foreground";
@@ -39,7 +40,22 @@ function SoundButton({ className, label }: { className: string; label?: boolean 
 
 const PILL = "inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium";
 
+/** Tells the server this student has the site open, for the admin's "online now" and daily counts. */
+function usePresence() {
+  useEffect(() => {
+    const ping = () => {
+      // Errors are ignored: if the visits migration isn't applied yet, the app works the same without it.
+      if (document.visibilityState === "visible") void supabase.rpc("touch_presence").then(() => undefined, () => undefined);
+    };
+    ping();
+    const id = window.setInterval(ping, 2 * 60 * 1000);
+    document.addEventListener("visibilitychange", ping);
+    return () => { window.clearInterval(id); document.removeEventListener("visibilitychange", ping); };
+  }, []);
+}
+
 export function AppShell({ children, initials, isAdmin }: { children: ReactNode; initials: string; isAdmin: boolean }) {
+  usePresence();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [search, setSearch] = useState(false);
   const [timer, setTimer] = useState(false);

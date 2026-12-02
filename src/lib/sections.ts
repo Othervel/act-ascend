@@ -15,7 +15,10 @@ export const sectionSeconds = (subject: string) => (section(subject)?.minutes ??
 /** Same rough 1–36 scale as estimateComposite. */
 export const scaleScore = (correct: number, total: number) => Math.max(1, Math.min(36, Math.round(1 + 35 * (correct / total))));
 
-/** Per-section scale scores, and a composite averaged over the sections taken. */
+/** Since 2025 the ACT composite averages English, Math and Reading; Science is scored on its own. */
+export const COMPOSITE_SECTIONS: readonly string[] = ["english", "math", "reading"];
+
+/** Per-section scale scores, and a composite averaged over the core sections taken. */
 export function sectionScores(results: { subject: string; correct: boolean }[]) {
   const sections = SUBJECTS.flatMap((s) => {
     const r = results.filter((x) => x.subject === s.id);
@@ -23,7 +26,8 @@ export function sectionScores(results: { subject: string; correct: boolean }[]) 
     const correct = r.filter((x) => x.correct).length;
     return [{ subject: s.id, label: s.label, correct, total: r.length, score: scaleScore(correct, r.length) }];
   });
-  const composite = sections.length ? Math.round(sections.reduce((sum, s) => sum + s.score, 0) / sections.length) : null;
+  const core = sections.filter((s) => COMPOSITE_SECTIONS.includes(s.subject));
+  const composite = core.length ? Math.round(core.reduce((sum, s) => sum + s.score, 0) / core.length) : null;
   return { sections, composite };
 }
 

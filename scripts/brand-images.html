@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Source for public/og.png and the app icons. Rebuild with: node scripts/brand-images.cjs -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Inter", sans-serif; background: transparent; }
+  .og { width: 1200px; height: 630px; position: relative; overflow: hidden; background: #0d0e0b; color: #fff; padding: 72px 80px; }
+  .og .glow { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(234,242,122,.32), rgba(234,242,122,0) 70%); }
+  .og .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.09) 1.6px, transparent 1.6px); background-size: 36px 36px; }
+  .brand { position: relative; display: flex; align-items: center; gap: 20px; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+  h1 { position: relative; margin-top: 56px; font-size: 84px; line-height: 1.02; font-weight: 800; letter-spacing: -0.045em; max-width: 720px; }
+  h1 em { font-style: normal; background: #eaf27a; color: #11120e; padding: 0 .16em; border-radius: .16em; }
+  .pills { position: relative; display: flex; gap: 12px; margin-top: 40px; }
+  .pill { border-radius: 999px; background: rgba(255,255,255,.1); padding: 12px 24px; font-size: 26px; font-weight: 600; }
+  .card { position: absolute; width: 300px; border-radius: 32px; background: #f4f4f1; padding: 28px; box-shadow: 0 40px 80px rgba(0,0,0,.5); }
+  .bar { height: 22px; border-radius: 12px; background: #e3e4de; margin-top: 16px; }
+  .bar.on { background: #eaf27a; }
+  .ring { width: 150px; height: 150px; border-radius: 50%; margin: 0 auto; background: conic-gradient(#c9df3c 0 82%, #e3e4de 82% 100%); display: grid; place-items: center; }
+  .ring span { width: 112px; height: 112px; border-radius: 50%; background: #f4f4f1; display: grid; place-items: center; color: #11120e; font-weight: 800; font-size: 34px; }
+  .icon { width: 512px; height: 512px; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+  <div class="og" id="og">
+    <div class="dots"></div>
+    <div class="glow" style="width:900px;height:900px;left:520px;top:-300px"></div>
+    <div class="brand"><svg viewBox="0 0 32 32" width="64" height="64"><rect width="32" height="32" rx="10" fill="#eaf27a"/><path d="M8 22 L16 10 L24 22" fill="none" stroke="#11120e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 23 L16 17 L20 23" fill="none" stroke="#11120e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>ACT Ascend</div>
+    <h1>Free ACT prep that feels like a <em>game</em></h1>
+    <div class="pills"><span class="pill">Diagnostic</span><span class="pill">Study roadmap</span><span class="pill">Daily questions</span></div>
+    <div class="card" style="left:830px;top:70px;transform:rotate(6deg)">
+      <div class="ring"><span>82%</span></div>
+      <div class="bar on" style="width:70%;margin:22px auto 0"></div>
+    </div>
+    <div class="card" style="left:760px;top:330px;transform:rotate(-5deg)">
+      <div class="bar" style="width:80%;margin-top:0"></div>
+      <div class="bar"></div><div class="bar on"></div><div class="bar"></div>
+    </div>
+  </div>
+  <!-- Square app icon: full-bleed lime so it also works as a maskable icon (logo inside the safe circle). -->
+  <div class="icon" id="icon" style="background:#eaf27a">
+    <svg viewBox="0 0 32 32" width="300" height="300"><path d="M8 22 L16 10 L24 22" fill="none" stroke="#11120e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 23 L16 17 L20 23" fill="none" stroke="#11120e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+</body>
+</html>

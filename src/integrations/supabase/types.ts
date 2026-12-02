@@ -153,6 +153,7 @@ export type Database = {
           created_at: string
           daily_goal: number
           id: string
+          last_seen_at: string | null
           name: string | null
           onboarded: boolean
           target_score: number | null
@@ -163,6 +164,7 @@ export type Database = {
           created_at?: string
           daily_goal?: number
           id: string
+          last_seen_at?: string | null
           name?: string | null
           onboarded?: boolean
           target_score?: number | null
@@ -173,6 +175,7 @@ export type Database = {
           created_at?: string
           daily_goal?: number
           id?: string
+          last_seen_at?: string | null
           name?: string | null
           onboarded?: boolean
           target_score?: number | null
@@ -350,6 +353,21 @@ export type Database = {
         }
         Relationships: []
       }
+      visit_hours: {
+        Row: {
+          hour: string
+          user_id: string
+        }
+        Insert: {
+          hour: string
+          user_id: string
+        }
+        Update: {
+          hour?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -360,6 +378,7 @@ export type Database = {
         Returns: { day: string; students: number }[]
       }
       admin_stats: { Args: never; Returns: Json }
+      touch_presence: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

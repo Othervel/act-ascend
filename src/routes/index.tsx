@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Award, Check, Flame, Heart, BookText, Calculator, BookOpen, FlaskConical, ClipboardCheck, Layers, Lightbulb, Map, Sparkles, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME } from "@/config/app";
+import { APP_NAME, SHARE_IMAGE_META } from "@/config/app";
 import { useEffect, useState } from "react";
 import { WelcomeIntro } from "@/components/act/WelcomeIntro";
 import { DonateDialog, FeedbackDialog } from "@/components/act/SupportDialogs";
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Diagnostic, personal roadmap and focused ACT practice." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      ...SHARE_IMAGE_META,
     ],
   }),
   component: Landing,

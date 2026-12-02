@@ -13,7 +13,7 @@ import { LessonCard } from "@/components/act/LessonCard";
 import { lessonFor } from "@/config/lessons";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
 import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
-import { DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
+import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
 import { APP_NAME, SUBJECTS, choiceLetters, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
 import { play } from "@/lib/sfx";
@@ -347,13 +347,13 @@ function Results({ search, results }: { search: PracticeSearch; results: Result[
             <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left">
               {sections.map((x) => (
                 <li key={x.subject} className="animate-rise grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
-                  <span className="font-medium">{x.label}</span>
+                  <span className="font-medium">{x.label}{!COMPOSITE_SECTIONS.includes(x.subject) && <span className="block text-xs font-normal text-muted-foreground">Scored separately</span>}</span>
                   <span className="text-sm text-muted-foreground">{x.correct}/{x.total}</span>
                   <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{x.score}</span>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-muted-foreground">A rough estimate from your accuracy, not an official ACT score.</p>
+            <p className="mt-3 text-xs text-muted-foreground">A rough estimate from your accuracy, not an official ACT score. The composite averages English, Math and Reading, like the real ACT.</p>
           </>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">

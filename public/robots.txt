@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://othervel-act-ascend.zpmclaude.workers.dev/sitemap.xml
