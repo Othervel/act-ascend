@@ -53,7 +53,7 @@ function Practice() {
           { mode: "diagnostic", icon: ClipboardCheck, title: "Diagnostic", body: `${DIAGNOSTIC_PER_SECTION} questions from each section, untimed. Shows where to focus.` },
           { mode: "full_test", icon: Timer, title: "Full-length test", body: `All four sections, timed like the real ACT (${Math.floor(TOTAL_MINUTES / 60)}h ${TOTAL_MINUTES % 60}m).` },
         ].map((t) => (
-          <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 rounded-3xl bg-card p-5 transition-colors hover:bg-secondary">
+          <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1"><p className="font-semibold">{t.title}</p><p className="text-sm text-muted-foreground">{t.body}</p></div>
             <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />

@@ -5,7 +5,8 @@ import { Download, Settings, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { PageTitle, Panel } from "@/components/act/ui";
+import { PageTitle, Panel, PillTabs } from "@/components/act/ui";
+import { useTheme } from "@/lib/theme";
 import { ProfileForm } from "@/components/act/ProfileForm";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery } from "@/lib/queries";
@@ -63,6 +64,7 @@ function SettingsPage() {
           />
         )}
       </Panel>
+      <ThemePanel />
       <Panel className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Signed in</p><p className="text-sm text-muted-foreground">{user.email}</p></div>
         <Button className="rounded-full" onClick={() => supabase.auth.signOut()}>Sign out</Button>
@@ -88,5 +90,15 @@ function SettingsPage() {
         </AlertDialog>
       </Panel>
     </div>
+  );
+}
+
+function ThemePanel() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <Panel className="flex flex-wrap items-center justify-between gap-4">
+      <div><p className="font-semibold">Appearance</p><p className="text-sm text-muted-foreground">Saved on this device.</p></div>
+      <PillTabs label="Theme" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
+    </Panel>
   );
 }

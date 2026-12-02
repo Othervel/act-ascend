@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, BarChart3, BookOpen, Bookmark, CalendarDays, CheckCircle2, ClipboardCheck, Flame, Map as MapIcon, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard } from "@/components/act/ui";
+import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
 import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { accuracy, currentStreak, daysUntil, estimateComposite, lastSevenDays } from "@/lib/stats";
@@ -64,7 +64,7 @@ function Dashboard() {
       ) : attemptsQ.isError ? (
         <Panel><p className="text-destructive">Couldn't load your progress. Refresh to try again.</p></Panel>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Questions done" value={list.length} icon={ClipboardCheck}>
               <p className="text-sm text-muted-foreground">{todayCount} today</p>
@@ -80,7 +80,7 @@ function Dashboard() {
             </StatCard>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
             <Panel>
               <div className="mb-6 flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Weekly activity</h2>
@@ -88,7 +88,7 @@ function Dashboard() {
               </div>
               <PillBarChart data={week} />
             </Panel>
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <Panel className="flex items-center gap-5">
                 <ProgressRing value={Math.round(Math.min(100, (todayCount / goal) * 100))} label="Daily goal" />
                 <div>
@@ -99,14 +99,14 @@ function Dashboard() {
               <Panel className="flex items-center gap-4">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary"><CalendarDays className="h-5 w-5" /></span>
                 <div>
-                  <p className="text-3xl font-bold">{days === null ? "—" : days < 0 ? "Done" : days}</p>
+                  <p className="text-3xl font-bold"><CountUp value={days === null ? "—" : days < 0 ? "Done" : days} /></p>
                   <p className="text-sm text-muted-foreground">{days === null ? "Set your test date in Settings" : days < 0 ? "Your test date has passed" : "days until test day"}</p>
                 </div>
               </Panel>
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
             <Panel>
               <h2 className="mb-4 text-lg font-semibold">Accuracy by topic</h2>
               {topics.length === 0 ? (
@@ -139,13 +139,13 @@ function Dashboard() {
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
               { to: "/tools" as const, icon: BookOpen, title: "Study tools", body: "Formula sheet, grammar rules, flashcards" },
               { to: "/roadmap" as const, icon: MapIcon, title: "Roadmap", body: "Your week-by-week plan" },
               { to: "/bookmarks" as const, icon: Bookmark, title: "Bookmarks", body: "Questions you saved" },
             ].map((c) => (
-              <Link key={c.title} to={c.to} className="group flex items-center gap-4 rounded-3xl bg-card p-5 transition-colors hover:bg-secondary">
+              <Link key={c.title} to={c.to} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><c.icon className="h-5 w-5" /></span>
                 <div className="min-w-0 flex-1"><p className="font-semibold">{c.title}</p><p className="truncate text-sm text-muted-foreground">{c.body}</p></div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />

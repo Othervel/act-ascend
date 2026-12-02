@@ -1,14 +1,15 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { animate, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("rounded-3xl bg-card p-5 sm:p-6", className)}>{children}</section>;
+  return <section className={cn("animate-rise rounded-3xl bg-card p-5 sm:p-6", className)}>{children}</section>;
 }
 
 export function PageTitle({ title, icon: Icon, subtitle, children }: { title: string; icon?: LucideIcon; subtitle?: string; children?: ReactNode }) {
   return (
-    <header className="mb-6">
+    <header className="animate-rise mb-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -53,7 +54,7 @@ export function SegmentedBar({ value, segments = 10 }: { value: number; segments
   return (
     <div className="flex gap-1" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       {Array.from({ length: segments }, (_, i) => (
-        <span key={i} className={cn("h-2.5 flex-1 rounded-full", i < filled ? "bg-primary dark:bg-lime" : "bg-secondary")} />
+        <span key={i} style={i < filled ? { animationDelay: `${i * 50}ms` } : undefined} className={cn("h-2.5 flex-1 rounded-full", i < filled ? "animate-grow-x bg-primary dark:bg-lime" : "bg-secondary")} />
       ))}
     </div>
   );
@@ -61,7 +62,7 @@ export function SegmentedBar({ value, segments = 10 }: { value: number; segments
 
 export function StatCard({ label, value, badge, icon: Icon, children, highlight }: { label: string; value: ReactNode; badge?: string | undefined; icon?: LucideIcon; children?: ReactNode; highlight?: boolean }) {
   return (
-    <div className={cn("flex flex-col gap-3 rounded-3xl p-5", highlight ? "bg-lime text-accent-foreground" : "bg-card")}>
+    <div className={cn("animate-rise flex flex-col gap-3 rounded-3xl p-5", highlight ? "bg-lime text-accent-foreground" : "bg-card")}>
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <span className={cn("truncate text-sm font-medium", highlight ? "" : "text-muted-foreground")}>{label}</span>
         {Icon && (
@@ -71,7 +72,7 @@ export function StatCard({ label, value, badge, icon: Icon, children, highlight 
         )}
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="text-4xl font-bold tracking-tight">{value}</span>
+        <span className="text-4xl font-bold tracking-tight"><CountUp value={value} /></span>
         {badge && <span className="rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-accent-foreground">{badge}</span>}
       </div>
       {children}
@@ -99,8 +100,22 @@ export function ProgressRing({ value, size = 96, label }: { value: number; size?
   return (
     <svg width={size} height={size} role="img" aria-label={`${label}: ${v}%`}>
       <circle cx={size / 2} cy={size / 2} r={r} strokeWidth="10" fill="none" className="stroke-secondary" />
-      <circle cx={size / 2} cy={size / 2} r={r} strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} className="stroke-lime-strong" />
-      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-foreground text-lg font-bold">{v}%</text>
+      <circle cx={size / 2} cy={size / 2} r={r} strokeWidth="10" fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} style={{ "--ring-c": c } as CSSProperties} transform={`rotate(-90 ${size / 2} ${size / 2})`} className="animate-ring stroke-lime-strong" />
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="fill-foreground text-lg font-bold"><CountUp value={`${v}%`} /></text>
     </svg>
   );
+}
+
+/** Counts the leading number of a value up from 0 on mount, e.g. 42 or "87%". Anything else renders as is. */
+export function CountUp({ value }: { value: ReactNode }) {
+  const match = typeof value === "number" || typeof value === "string" ? /^(\d+)(.*)$/s.exec(String(value)) : null;
+  const target = match ? Number(match[1]) : 0;
+  const reduced = useReducedMotion() === true;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!match || reduced) { setN(target); return; }
+    const controls = animate(0, target, { duration: 0.9, ease: [0.22, 1, 0.36, 1], onUpdate: (x) => setN(Math.round(x)) });
+    return () => controls.stop();
+  }, [target, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
+  return match ? <>{n}{match[2]}</> : <>{value}</>;
 }

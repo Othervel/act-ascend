@@ -4,7 +4,7 @@ import { BarChart3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, PageTitle, Panel, SegmentedBar } from "@/components/act/ui";
+import { CountUp, EmptyState, PageTitle, Panel, SegmentedBar } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
 import { attemptsQuery } from "@/lib/queries";
 import { accuracy, lastWeeks } from "@/lib/stats";
@@ -63,7 +63,7 @@ function Analytics() {
           return (
             <Panel key={s.id}>
               <p className="text-sm text-muted-foreground">{s.label}</p>
-              <p className="mt-1 text-3xl font-bold">{list.length ? `${accuracy(list)}%` : "—"}</p>
+              <p className="mt-1 text-3xl font-bold"><CountUp value={list.length ? `${accuracy(list)}%` : "—"} /></p>
               <div className="my-3"><SegmentedBar value={accuracy(list)} /></div>
               <p className="text-sm text-muted-foreground">{list.length} answered · {avg === null ? "no pace yet" : `${avg}s per question`}</p>
               <p className="text-xs text-muted-foreground">ACT pace: {Math.round((s.minutes * 60) / s.questions)}s</p>

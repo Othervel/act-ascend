@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bookmark, Database, Flag, Map as MapIcon, Timer } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Flag, Keyboard, Map as MapIcon, Timer, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,8 @@ function Session() {
   const start = useRef(Date.now());
   const sessionId = useRef<PromiseLike<string | null> | null>(null);
   const finished = useRef(false);
+  const [showKeys, setShowKeys] = useState(false);
+  const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
 
   const list = q.data ?? [];
   const cur = list[i];
@@ -117,6 +119,28 @@ function Session() {
     })();
   }, [i, list.length, results]);
 
+  // Read through a ref so the single listener always sees this render's state.
+  onKey.current = (e) => {
+    const t = e.target as HTMLElement | null;
+    if (e.ctrlKey || e.metaKey || e.altKey || !cur || t?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+    if (e.key === "?") { setShowKeys((v) => !v); return; }
+    const count = Array.isArray(cur.choices) ? cur.choices.length : 0;
+    const key = e.key.toUpperCase();
+    const k = /^[1-9]$/.test(key) ? Number(key) - 1 : choiceLetters(cur.subject, i + 1, count).indexOf(key);
+    if (!done && k >= 0 && k < count) { e.preventDefault(); setSel(k); return; }
+    if (key === "X" && !done && sel !== null) { const x = sel; setCrossed((c) => (c.includes(x) ? c.filter((y) => y !== x) : [...c, x])); return; }
+    // Enter on a focused button already clicks it.
+    if (e.key === "Enter" && !t?.closest("button, a")) {
+      e.preventDefault();
+      if (done) goNext(); else if (sel !== null) void answer(sel);
+    }
+  };
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => onKey.current(e);
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, []);
+
   const getSessionId = () =>
     (sessionId.current ??= supabase
       .from("sessions")
@@ -132,12 +156,20 @@ function Session() {
     if (error) toast.error("Couldn't save your answer.");
   }
 
+  // Reset in the same render as the move so a fast keypress never sees the last question's state.
+  function goNext() {
+    setSel(null);
+    setDone(false);
+    setCrossed([]);
+    setI(i + 1);
+  }
+
   async function answer(selected: number | null) {
     if (!cur || done) return;
     const correct = selected === cur.correct_index;
     setDone(true);
     setResults((r) => [...r, { subject: cur.subject, correct }]);
-    if (!reveal) setI(i + 1);
+    if (!reveal) goNext();
     await save([{ id: cur.id, selected, correct }]);
   }
 
@@ -186,12 +218,24 @@ function Session() {
             </span>
           )}
           <span className="text-sm font-medium">{subjectLabel(cur.subject)} · {i + 1} / {list.length}</span>
+          <button type="button" aria-label="Keyboard shortcuts" aria-expanded={showKeys} title="Keyboard shortcuts (?)" onClick={() => setShowKeys((v) => !v)} className="hidden h-9 w-9 items-center justify-center rounded-full bg-card sm:inline-flex"><Keyboard className="h-4 w-4" /></button>
         </div>
       </div>
-      <div className="h-2 rounded-full bg-card"><div className="h-2 rounded-full bg-lime-strong" style={{ width: `${((i + (done ? 1 : 0)) / list.length) * 100}%` }} /></div>
+      <div className="h-2 rounded-full bg-card"><div className="h-2 rounded-full bg-lime-strong transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${((i + (done ? 1 : 0)) / list.length) * 100}%` }} /></div>
+      {showKeys && (
+        <Panel className="text-sm">
+          <p className="mb-2 font-semibold">Keyboard shortcuts</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt className="font-mono font-semibold">{letters.join(" ")} or 1–{choices.length}</dt><dd>Pick an answer</dd>
+            <dt className="font-mono font-semibold">Enter</dt><dd>{reveal ? "Submit, then go to the next question" : "Next question"}</dd>
+            <dt className="font-mono font-semibold">X</dt><dd>Cross out the picked answer</dd>
+            <dt className="font-mono font-semibold">?</dt><dd>Show or hide this list</dd>
+          </dl>
+        </Panel>
+      )}
       <div className={cn("grid gap-4", cur.passages && "lg:grid-cols-2")}>
         {cur.passages && <Panel className="max-h-[70vh] overflow-auto"><h2 className="mb-3 font-semibold">{cur.passages.title}</h2><MathText text={cur.passages.body} className="leading-relaxed" /></Panel>}
-        <Panel>
+        <Panel key={cur.id}>
           <div className="mb-4 flex justify-end gap-2">
             <Button variant="ghost" size="icon" aria-label="Bookmark" onClick={bookmark}><Bookmark /></Button>
             <Button variant="ghost" size="icon" aria-label="Report a problem" onClick={report}><Flag /></Button>
@@ -200,11 +244,15 @@ function Session() {
           <ul className="mt-5 grid gap-2">
             {choices.map((c, k) => {
               const isX = crossed.includes(k);
+              const right = done && k === cur.correct_index;
+              const wrong = done && k === sel && !right;
               const state = done ? (k === cur.correct_index ? "bg-lime text-accent-foreground" : k === sel ? "bg-destructive/15" : "bg-secondary") : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary";
               return (
                 <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <button disabled={done} onClick={() => setSel(k)} className={cn("flex items-center gap-3 rounded-2xl px-4 py-3 text-left", state, isX && !done && "opacity-40 line-through")}>
+                  <button disabled={done} onClick={() => setSel(k)} className={cn("flex items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors", state, isX && !done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
                     <span className="font-bold">{letters[k]}</span><MathText text={c} />
+                    {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
+                    {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
                   </button>
                   {!done && <button aria-label={`Cross out ${letters[k]}`} onClick={() => setCrossed(isX ? crossed.filter((x) => x !== k) : [...crossed, k])} className="rounded-2xl bg-secondary px-3 text-sm">✕</button>}
                 </li>
@@ -212,13 +260,13 @@ function Session() {
             })}
           </ul>
           {done && (
-            <div className="mt-5 rounded-2xl bg-secondary p-4">
+            <div className="animate-rise mt-5 rounded-2xl bg-secondary p-4">
               <p className="mb-1 font-semibold">{sel === null ? "Time's up." : sel === cur.correct_index ? "Correct!" : "Not quite."}</p>
               {cur.explanation && <MathText text={cur.explanation} />}
             </div>
           )}
           <div className="mt-5 flex justify-end">
-            {done ? <Button className="rounded-full" onClick={() => setI(i + 1)}>Next <ArrowRight /></Button> : <Button className="rounded-full" disabled={sel === null} onClick={() => answer(sel)}>{reveal ? "Submit" : "Next"}</Button>}
+            {done ? <Button className="rounded-full" onClick={goNext}>Next <ArrowRight /></Button> : <Button className="rounded-full" disabled={sel === null} onClick={() => answer(sel)}>{reveal ? "Submit" : "Next"}</Button>}
           </div>
         </Panel>
       </div>

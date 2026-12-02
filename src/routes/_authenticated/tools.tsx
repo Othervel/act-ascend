@@ -1,73 +1,153 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookOpen, ChevronDown, Sigma } from "lucide-react";
-import { EmptyState, PageTitle, Panel } from "@/components/act/ui";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Layers, PenLine, Shuffle, Sigma, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
 import { APP_NAME, TOPICS } from "@/config/app";
 import { MATH_FORMULAS } from "@/config/formulas";
+import { GRAMMAR_RULES } from "@/config/grammar";
 import { cn } from "@/lib/utils";
 
-const DESCRIPTION = "Math formulas by topic, with more study tools on the way.";
+const DESCRIPTION = "Math formulas, English grammar rules and flashcards.";
 
 export const Route = createFileRoute("/_authenticated/tools")({
   head: () => ({ meta: [{ title: `Study tools — ${APP_NAME}` }, { name: "description", content: DESCRIPTION }, { property: "og:title", content: `Study tools — ${APP_NAME}` }, { property: "og:description", content: DESCRIPTION }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Tools,
 });
 
-function Tools() {
-  const [open, setOpen] = useState(false);
-  const [topic, setTopic] = useState("Algebra");
-  const formulas = MATH_FORMULAS[topic] ?? [];
+type Tool = "math" | "grammar" | "cards";
+const TOOLS: { id: Tool; title: string; blurb: string; icon: LucideIcon }[] = [
+  { id: "math", title: "Math", blurb: "Formulas by topic", icon: Sigma },
+  { id: "grammar", title: "Grammar", blurb: "English rules by topic", icon: PenLine },
+  { id: "cards", title: "Flashcards", blurb: "Flip to test yourself", icon: Layers },
+];
 
+function Tools() {
+  const [open, setOpen] = useState<Tool | null>(null);
   return (
     <div>
       <PageTitle title="Study tools" icon={BookOpen} />
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="math-tool"
-        onClick={() => setOpen(!open)}
-        className={cn(
-          "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-3xl p-5 text-left transition-transform active:scale-[0.99] sm:max-w-sm",
-          open ? "bg-primary text-primary-foreground" : "bg-card hover:bg-secondary",
-        )}
-      >
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-accent-foreground"><Sigma className="h-5 w-5" /></span>
-        <span className="min-w-0">
-          <span className="block text-lg font-semibold">Math</span>
-          <span className="block truncate text-sm opacity-75">Formulas by topic</span>
-        </span>
-        <ChevronDown className={cn("h-5 w-5 transition-transform", open && "rotate-180")} />
-      </button>
-
+      <div className="grid gap-3 sm:grid-cols-3">
+        {TOOLS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-expanded={open === t.id}
+            aria-controls={`tool-${t.id}`}
+            onClick={() => setOpen(open === t.id ? null : t.id)}
+            className={cn("lift animate-rise grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-3xl p-5 text-left", open === t.id ? "bg-primary text-primary-foreground" : "bg-card hover:bg-secondary")}
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
+            <span className="min-w-0">
+              <span className="block text-lg font-semibold">{t.title}</span>
+              <span className="block truncate text-sm opacity-75">{t.blurb}</span>
+            </span>
+            <ChevronDown className={cn("h-5 w-5 transition-transform", open === t.id && "rotate-180")} />
+          </button>
+        ))}
+      </div>
       {open && (
-        <div id="math-tool" className="mt-4 grid gap-4">
-          <div role="tablist" aria-label="Math topic" className="flex gap-2 overflow-x-auto pb-1">
-            {TOPICS.math.map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={topic === t}
-                onClick={() => setTopic(t)}
-                className={cn("h-10 shrink-0 rounded-full px-5 text-sm font-medium transition-colors", topic === t ? "bg-primary text-primary-foreground" : "bg-card hover:bg-secondary")}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          {formulas.length === 0 ? (
-            <EmptyState icon={Sigma} title="Nothing here yet" body={`${topic} formulas haven't been added yet.`} />
-          ) : (
-            formulas.map((f) => (
-              <Panel key={f.name}>
-                <h2 className="font-semibold">{f.name}</h2>
-                <div className="my-3 overflow-x-auto rounded-2xl bg-lime px-4 py-2 text-lg text-accent-foreground"><MathText text={f.formula} /></div>
-                <p className="text-sm text-muted-foreground"><MathText text={f.note} /></p>
-              </Panel>
-            ))
-          )}
+        <div id={`tool-${open}`} className="mt-4 grid gap-4">
+          {open === "math" && <MathSheet />}
+          {open === "grammar" && <GrammarSheet />}
+          {open === "cards" && <Flashcards />}
         </div>
       )}
     </div>
+  );
+}
+
+const tabs = (names: string[]) => names.map((n) => ({ value: n, label: n }));
+
+function MathSheet() {
+  const [topic, setTopic] = useState(TOPICS.math[0] ?? "");
+  const formulas = MATH_FORMULAS[topic] ?? [];
+  return (
+    <>
+      <PillTabs label="Math topic" value={topic} onChange={setTopic} options={tabs(TOPICS.math)} />
+      {formulas.length === 0 ? (
+        <EmptyState icon={Sigma} title="Nothing here yet" body={`${topic} formulas haven't been added yet.`} />
+      ) : (
+        formulas.map((f) => (
+          <Panel key={f.name}>
+            <h2 className="font-semibold">{f.name}</h2>
+            <div className="my-3 overflow-x-auto rounded-2xl bg-lime px-4 py-2 text-lg text-accent-foreground"><MathText text={f.formula} /></div>
+            <p className="text-sm text-muted-foreground"><MathText text={f.note} /></p>
+          </Panel>
+        ))
+      )}
+    </>
+  );
+}
+
+function GrammarSheet() {
+  const [topic, setTopic] = useState(TOPICS.english[0] ?? "");
+  return (
+    <>
+      <PillTabs label="English topic" value={topic} onChange={setTopic} options={tabs(TOPICS.english)} />
+      {(GRAMMAR_RULES[topic] ?? []).map((r) => (
+        <Panel key={r.name}>
+          <h2 className="font-semibold">{r.name}</h2>
+          <p className="mt-2">{r.rule}</p>
+          <p className="mt-3 rounded-2xl bg-lime px-4 py-2 text-sm text-accent-foreground"><span className="font-semibold">Example: </span>{r.example}</p>
+        </Panel>
+      ))}
+    </>
+  );
+}
+
+type Card = { topic: string; front: string; back: string; note: string };
+const DECKS: Record<"Math" | "English", Card[]> = {
+  Math: Object.entries(MATH_FORMULAS).flatMap(([topic, fs]) => fs.map((f) => ({ topic, front: f.name, back: f.formula, note: f.note }))),
+  English: Object.entries(GRAMMAR_RULES).flatMap(([topic, rs]) => rs.map((r) => ({ topic, front: r.name, back: r.rule, note: `Example: ${r.example}` }))),
+};
+
+function Flashcards() {
+  const [deck, setDeck] = useState<"Math" | "English">("Math");
+  const [order, setOrder] = useState<number[] | null>(null);
+  const [k, setK] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const cards = DECKS[deck];
+  const card = cards[order?.[k] ?? k];
+  const go = (next: number) => { setK((next + cards.length) % cards.length); setFlipped(false); };
+  const pickDeck = (d: "Math" | "English") => { setDeck(d); setOrder(null); setK(0); setFlipped(false); };
+  const shuffle = () => {
+    const o = cards.map((_, n) => n);
+    for (let n = o.length - 1; n > 0; n--) { const m = Math.floor(Math.random() * (n + 1)); [o[n], o[m]] = [o[m] as number, o[n] as number]; }
+    setOrder(o); setK(0); setFlipped(false);
+  };
+
+  return (
+    <>
+      <PillTabs label="Deck" value={deck} onChange={pickDeck} options={[{ value: "Math", label: "Math formulas" }, { value: "English", label: "Grammar rules" }]} />
+      {!card ? (
+        <EmptyState icon={Layers} title="No cards yet" body="This deck fills in as study notes are added." />
+      ) : (
+        <>
+          <button type="button" aria-pressed={flipped} aria-label={flipped ? "Show the name" : "Show the answer"} onClick={() => setFlipped(!flipped)} className="flip-card block h-64 w-full text-left [perspective:1200px]">
+            <span className={cn("flip-card-inner relative block h-full w-full", flipped && "is-flipped")}>
+              <span aria-hidden={flipped} className="flip-face absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-3xl bg-card p-6 text-center">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.topic}</span>
+                <span className="text-2xl font-bold">{card.front}</span>
+                <span className="text-sm text-muted-foreground">Tap to flip</span>
+              </span>
+              <span aria-hidden={!flipped} className="flip-face flip-back absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-auto rounded-3xl bg-lime p-6 text-center text-accent-foreground">
+                <span className="text-lg"><MathText text={card.back} /></span>
+                <span className="text-sm opacity-80"><MathText text={card.note} /></span>
+              </span>
+            </span>
+          </button>
+          <div className="flex items-center justify-between gap-2">
+            <Button variant="secondary" className="rounded-full" onClick={() => go(k - 1)} aria-label="Previous card"><ChevronLeft /></Button>
+            <span className="text-sm font-medium tabular-nums">{k + 1} / {cards.length}</span>
+            <div className="flex gap-2">
+              <Button variant="secondary" className="rounded-full" onClick={shuffle}><Shuffle />Shuffle</Button>
+              <Button variant="secondary" className="rounded-full" onClick={() => go(k + 1)} aria-label="Next card"><ChevronRight /></Button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   );
 }

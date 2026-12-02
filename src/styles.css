@@ -288,8 +288,34 @@
   .intro-finish-mark { width: 72px; height: 72px; } .intro-finish-mark svg { width: 56px; height: 56px; }
   .intro-finish-scene > p { font-size: 24px; margin-top: 14px; } .intro-finish-scene > div:last-child { margin-top: 14px; }
 }
+
+/* App animations. Every one is switched off under prefers-reduced-motion below. */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes ring-fill { from { stroke-dashoffset: var(--ring-c); } }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes shake { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.animate-rise { animation: rise 500ms cubic-bezier(.22,1,.36,1) both; }
+.animate-rise:nth-child(2) { animation-delay: 60ms; } .animate-rise:nth-child(3) { animation-delay: 120ms; }
+.animate-rise:nth-child(4) { animation-delay: 180ms; } .animate-rise:nth-child(5) { animation-delay: 240ms; }
+.animate-rise:nth-child(n+6) { animation-delay: 300ms; }
+.animate-grow-x { animation: grow-x 600ms cubic-bezier(.22,1,.36,1) both; transform-origin: left; }
+.animate-grow-y { animation: grow-y 700ms cubic-bezier(.22,1,.36,1) both; transform-origin: bottom; }
+.animate-ring { animation: ring-fill 900ms cubic-bezier(.22,1,.36,1) both; }
+.animate-pop { animation: pop 350ms ease-out; }
+.animate-shake { animation: shake 400ms ease-in-out; }
+.lift { transition: transform 200ms cubic-bezier(.22,1,.36,1), background-color 150ms; }
+.lift:hover { transform: translateY(-3px); } .lift:active { transform: scale(.98); }
+.flip-card-inner { transform-style: preserve-3d; transition: transform 500ms cubic-bezier(.22,1,.36,1); }
+.flip-card-inner.is-flipped { transform: rotateY(180deg); }
+.flip-face { backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
 @media (prefers-reduced-motion: reduce) {
   .intro-modal *, .intro-modal, .intro-overlay { animation: none; transition: none; }
+  .animate-rise, .animate-grow-x, .animate-grow-y, .animate-ring, .animate-pop, .animate-shake { animation: none; }
+  .lift, .lift:hover, .lift:active { transition: none; transform: none; }
+  .flip-card-inner { transition: none; }
   .landing-reveal { opacity: 1; transform: none; transition: none; }
   .landing-page [data-slot="button"], .landing-page section .bg-card { transition: none; }
   .landing-page [data-slot="button"]:hover, .landing-page [data-slot="button"]:active, .landing-page section .bg-card:hover, .landing-page section .bg-card:active, .intro-modal [data-slot="button"]:active { transform: none; }

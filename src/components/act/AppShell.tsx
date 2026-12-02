@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Target, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare } from "lucide-react";
+import { LayoutGrid, Target, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, Sun, Moon, Monitor } from "lucide-react";
+import { THEMES, useTheme } from "@/lib/theme";
 import { LogoMark } from "./Logo";
 import { DonateDialog, FeedbackDialog } from "./SupportDialogs";
 import { cn } from "@/lib/utils";
 
-const SIDE_BUTTON = "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+const SIDE_BUTTON = "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent active:scale-90 motion-reduce:active:scale-100 hover:text-sidebar-accent-foreground";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutGrid },
@@ -15,6 +16,16 @@ const NAV = [
   { to: "/tools", label: "Study tools", icon: BookOpen },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
+
+const THEME_ICON = { light: Sun, dark: Moon, system: Monitor };
+
+function ThemeButton({ className }: { className: string }) {
+  const { theme, setTheme } = useTheme();
+  const Icon = THEME_ICON[theme];
+  const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length] ?? "system";
+  const label = `Theme: ${theme}. Switch to ${next}`;
+  return <button type="button" aria-label={label} title={label} onClick={() => setTheme(next)} className={className}><Icon className="h-5 w-5" /></button>;
+}
 
 export function AppShell({ children, initials, isAdmin }: { children: ReactNode; initials: string; isAdmin: boolean }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -31,7 +42,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
               aria-label={n.label}
               title={n.label}
               className={cn(
-                "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent active:scale-90 motion-reduce:active:scale-100 hover:text-sidebar-accent-foreground",
                 active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground",
               )}
             >
@@ -45,6 +56,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
           )}
         </nav>
         <div className="mb-3 flex flex-col items-center gap-2">
+          <ThemeButton className={SIDE_BUTTON} />
           <FeedbackDialog><button type="button" aria-label="Send feedback" title="Send feedback" className={SIDE_BUTTON}><MessageSquare className="h-5 w-5" /></button></FeedbackDialog>
           <DonateDialog><button type="button" aria-label="Donate" title="Donate" className={SIDE_BUTTON}><Heart className="h-5 w-5" /></button></DonateDialog>
         </div>
@@ -62,9 +74,9 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
         </div>
       </main>
 
-      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-3xl bg-sidebar px-2 py-2 md:hidden">
-        {NAV.slice(0, 5).map((n) => (
-          <Link key={n.to} to={n.to} aria-label={n.label} className={cn("flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground", active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+      <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-3xl bg-sidebar px-1 py-2 md:hidden">
+        {NAV.map((n) => (
+          <Link key={n.to} to={n.to} aria-label={n.label} className={cn("flex h-12 w-11 items-center justify-center rounded-2xl text-sidebar-foreground transition-transform active:scale-90 motion-reduce:active:scale-100", active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
             <n.icon className="h-5 w-5" />
           </Link>
         ))}

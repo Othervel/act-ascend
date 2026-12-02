@@ -20,7 +20,7 @@ export function PillBarChart({ data }: { data: { label: string; count: number; a
                 aria-label={`${d.label}: ${d.count} questions, ${d.accuracy}% accuracy`}
                 style={{ height: `${h}%` }}
                 className={cn(
-                  "relative w-full overflow-hidden rounded-full outline-ring focus-visible:outline-2",
+                  "animate-grow-y relative w-full overflow-hidden rounded-full outline-ring focus-visible:outline-2",
                   d.count === 0 ? "border-2 border-dashed border-muted-foreground/40" : "bg-primary dark:bg-secondary",
                 )}
               >
