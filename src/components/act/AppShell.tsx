@@ -1,8 +1,11 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Target, Map, BarChart3, BookOpen, Settings, Shield } from "lucide-react";
+import { LayoutGrid, Target, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare } from "lucide-react";
 import { LogoMark } from "./Logo";
+import { DonateDialog, FeedbackDialog } from "./SupportDialogs";
 import { cn } from "@/lib/utils";
+
+const SIDE_BUTTON = "flex h-12 w-12 items-center justify-center rounded-2xl text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutGrid },
@@ -41,6 +44,10 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
             </Link>
           )}
         </nav>
+        <div className="mb-3 flex flex-col items-center gap-2">
+          <FeedbackDialog><button type="button" aria-label="Send feedback" title="Send feedback" className={SIDE_BUTTON}><MessageSquare className="h-5 w-5" /></button></FeedbackDialog>
+          <DonateDialog><button type="button" aria-label="Donate" title="Donate" className={SIDE_BUTTON}><Heart className="h-5 w-5" /></button></DonateDialog>
+        </div>
         <Link to="/settings" aria-label="Your profile" className="flex h-11 w-11 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
           {initials}
         </Link>
@@ -48,6 +55,11 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
 
       <main className="px-4 pb-28 pt-6 sm:px-6 md:pb-10 md:pl-32 md:pr-8 md:pt-8">
         <div className="mx-auto max-w-7xl">{children}</div>
+        {/* The mobile bottom nav has no room, so phones get these under the page instead. */}
+        <div className="mt-8 flex justify-center gap-2 md:hidden">
+          <FeedbackDialog><button type="button" className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium"><MessageSquare className="h-4 w-4" />Feedback</button></FeedbackDialog>
+          <DonateDialog><button type="button" className="inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium"><Heart className="h-4 w-4" />Donate</button></DonateDialog>
+        </div>
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-around rounded-3xl bg-sidebar px-2 py-2 md:hidden">

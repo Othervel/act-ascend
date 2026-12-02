@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookText, Calculator, BookOpen, FlaskConical, ClipboardCheck, Map, Target } from "lucide-react";
+import { ArrowRight, Heart, BookText, Calculator, BookOpen, FlaskConical, ClipboardCheck, Map, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME } from "@/config/app";
 import { useEffect, useState } from "react";
 import { WelcomeIntro } from "@/components/act/WelcomeIntro";
+import { DonateDialog, FeedbackDialog } from "@/components/act/SupportDialogs";
 import { shouldShowIntro } from "@/lib/intro-visit";
 
 export const Route = createFileRoute("/")({
@@ -52,6 +53,8 @@ function Landing() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo className="text-lg" />
         <div className="flex items-center gap-2">
+          {/* Phones get Donate in the footer; the header has no room. */}
+          <DonateDialog><Button variant="ghost" className="hidden rounded-full sm:inline-flex"><Heart />Donate</Button></DonateDialog>
           <Button asChild variant="ghost" className="rounded-full"><Link to="/auth">Sign in</Link></Button>
           <Button asChild className="rounded-full"><Link to="/auth" search={{ mode: "signup" }}>Get started <span className="rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-accent-foreground">Free</span></Link></Button>
         </div>
@@ -128,7 +131,7 @@ function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted-foreground">
           <span>© {new Date().getFullYear()} {APP_NAME}. Not affiliated with ACT, Inc.</span>
-          <nav className="flex flex-wrap items-center gap-5"><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Replay intro</Button><Link to="/terms" className="hover:text-foreground">Terms</Link><Link to="/privacy" className="hover:text-foreground">Privacy</Link></nav>
+          <nav className="flex flex-wrap items-center gap-5"><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Replay intro</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="hover:text-foreground">Terms</Link><Link to="/privacy" className="hover:text-foreground">Privacy</Link></nav>
         </div>
       </footer>
     </div>

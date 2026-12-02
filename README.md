@@ -31,10 +31,12 @@ SUPABASE_PROJECT_ID=<project-ref>
 
 ## Database
 
-The schema is `drizzle/migrations/0000_act_core_schema.sql`. To set up a new Supabase
-project, paste it into the Supabase SQL editor and run it once. It creates the tables,
-row-level security policies, the `has_role` function and the trigger that creates a
-profile for each new user.
+The schema is the numbered SQL files in `drizzle/migrations/`. To set up a new Supabase
+project, paste each one into the Supabase SQL editor in order and run it once.
+`0000_act_core_schema.sql` creates the tables, row-level security policies, the `has_role`
+function and the trigger that creates a profile for each new user. `0001_feedback.sql`
+adds the `feedback` table behind the Feedback button; read entries in the Supabase
+table editor.
 
 To make someone an admin:
 
