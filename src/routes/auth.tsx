@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME } from "@/config/app";
+import { APP_NAME, GOOGLE_SIGN_IN } from "@/config/app";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { mode?: "signup" } => (s["mode"] === "signup" ? { mode: "signup" } : {}),
@@ -92,7 +92,7 @@ function AuthPage() {
             <p className="mt-4 rounded-2xl bg-lime p-4 text-sm text-accent-foreground">{sent}</p>
           ) : (
             <>
-              {mode !== "forgot" && (
+              {mode !== "forgot" && GOOGLE_SIGN_IN && (
                 <div className="mt-6 grid gap-3">
                   <Button type="button" variant="outline" className="h-12 rounded-full border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#F7F7F7] hover:text-[#1F1F1F]" onClick={google}>
                     <GoogleG /> Continue with Google
@@ -100,7 +100,7 @@ function AuthPage() {
                   <div className="my-2 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or with email<span className="h-px flex-1 bg-border" /></div>
                 </div>
               )}
-              <form onSubmit={submit} className="grid gap-4" noValidate>
+              <form onSubmit={submit} className={GOOGLE_SIGN_IN && mode !== "forgot" ? "grid gap-4" : "mt-6 grid gap-4"} noValidate>
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" autoComplete="email" className="h-12 rounded-2xl" value={email} onChange={(e) => setEmail(e.target.value)} />

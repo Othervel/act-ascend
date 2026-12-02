@@ -2,6 +2,9 @@
 export const APP_NAME = "ACT Ascend";
 export const APP_TAGLINE = "Aim higher. Climb your ACT score.";
 
+/** Turn on once the Google provider is enabled in Supabase (Authentication → Providers). */
+export const GOOGLE_SIGN_IN = false;
+
 /** Cash App accounts that donations go to, without the "$". */
 export const DONATION_CASHTAGS = ["UTXV", "ZurielPerales"];
 
