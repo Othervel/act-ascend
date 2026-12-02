@@ -11,6 +11,8 @@ import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { buildRoadmap, planWeeks, rankTopics, topicSubject } from "@/lib/roadmap";
 import { APP_NAME } from "@/config/app";
 import { cn } from "@/lib/utils";
+import { LESSONS } from "@/config/lessons";
+import { LessonCard } from "@/components/act/LessonCard";
 
 export const Route = createFileRoute("/_authenticated/roadmap")({
   head: () => ({ meta: [{ title: `Roadmap — ${APP_NAME}` }, { name: "description", content: "Your week-by-week ACT study plan." }, { property: "og:title", content: `Roadmap — ${APP_NAME}` }, { property: "og:description", content: "Your week-by-week ACT study plan." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -79,6 +81,7 @@ function Roadmap() {
             {!hasAnswers && <Button asChild variant="outline" className="rounded-full"><Link to="/practice/session" search={{ ...SEARCH, subject: "all", mode: "diagnostic" }}>Take the diagnostic</Link></Button>}
           </div>
         </Panel>
+        <Lessons />
       </div>
     );
   }
@@ -121,6 +124,17 @@ function Roadmap() {
           </Panel>
         ))}
       </div>
+      <Lessons />
     </div>
+  );
+}
+
+function Lessons() {
+  if (LESSONS.length === 0) return null;
+  return (
+    <Panel className="mt-4 max-w-2xl">
+      <h2 className="mb-3 text-lg font-semibold">Lessons</h2>
+      <div className="grid gap-2">{LESSONS.map((l) => <LessonCard key={l.youtubeId} lesson={l} compact />)}</div>
+    </Panel>
   );
 }

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Layers, PenLine, Shuffle, Sigma, type LucideIcon } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Layers, PenLine, PlayCircle, Shuffle, Sigma, type LucideIcon } from "lucide-react";
+import { LessonCard } from "@/components/act/LessonCard";
+import { LESSONS } from "@/config/lessons";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
@@ -16,11 +18,12 @@ export const Route = createFileRoute("/_authenticated/tools")({
   component: Tools,
 });
 
-type Tool = "math" | "grammar" | "cards";
+type Tool = "math" | "grammar" | "cards" | "lessons";
 const TOOLS: { id: Tool; title: string; blurb: string; icon: LucideIcon }[] = [
   { id: "math", title: "Math", blurb: "Formulas by topic", icon: Sigma },
   { id: "grammar", title: "Grammar", blurb: "English rules by topic", icon: PenLine },
   { id: "cards", title: "Flashcards", blurb: "Flip to test yourself", icon: Layers },
+  { id: "lessons", title: "Lessons", blurb: "Videos with summaries", icon: PlayCircle },
 ];
 
 function Tools() {
@@ -28,7 +31,7 @@ function Tools() {
   return (
     <div>
       <PageTitle title="Study tools" icon={BookOpen} />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {TOOLS.map((t) => (
           <button
             key={t.id}
@@ -52,6 +55,7 @@ function Tools() {
           {open === "math" && <MathSheet />}
           {open === "grammar" && <GrammarSheet />}
           {open === "cards" && <Flashcards />}
+          {open === "lessons" && LESSONS.map((l) => <Panel key={l.youtubeId}><LessonCard lesson={l} /></Panel>)}
         </div>
       )}
     </div>

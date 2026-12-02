@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, Panel } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
+import { LessonCard } from "@/components/act/LessonCard";
+import { lessonFor } from "@/config/lessons";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
 import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
 import { DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
@@ -205,6 +207,7 @@ function Session() {
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(cur.subject, i + 1, choices.length);
+  const lesson = lessonFor(cur.subject, cur.topic);
 
   return (
     <div className="grid gap-4">
@@ -265,6 +268,7 @@ function Session() {
               {cur.explanation && <MathText text={cur.explanation} />}
             </div>
           )}
+          {done && lesson && <div className="mt-3"><LessonCard key={cur.id} lesson={lesson} compact /></div>}
           <div className="mt-5 flex justify-end">
             {done ? <Button className="rounded-full" onClick={goNext}>Next <ArrowRight /></Button> : <Button className="rounded-full" disabled={sel === null} onClick={() => answer(sel)}>{reveal ? "Submit" : "Next"}</Button>}
           </div>
