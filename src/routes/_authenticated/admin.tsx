@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
@@ -77,6 +79,7 @@ function Stats() {
           <StatCard label="Answers this week" value={site.data?.answers_week ?? "…"} badge={site.data ? `${site.data.answers_total} total` : undefined} icon={ListChecks} />
         </div>
       )}
+      {!site.isError && <DailyActive />}
       <Panel>
         <h2 className="text-lg font-semibold">Questions by subject</h2>
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -87,6 +90,57 @@ function Stats() {
         {site.data && site.data.open_reports > 0 && <p className="mt-4 text-sm text-muted-foreground">{site.data.open_reports} open question report{site.data.open_reports === 1 ? "" : "s"} from students.</p>}
       </Panel>
     </>
+  );
+}
+
+const DAILY_CHART = { students: { label: "Students", color: "var(--primary)" } } satisfies ChartConfig;
+const dayLabel = (day: string, opts: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, opts);
+
+/** Students who answered at least one question each day, last 30 days, in the admin's time zone. */
+function DailyActive() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const daily = useQuery({
+    queryKey: ["admin-daily-active", tz],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_daily_active", { days: 30, tz });
+      if (error) throw error;
+      return data.map((r) => ({ day: r.day, students: Number(r.students) }));
+    },
+    retry: false,
+  });
+  const rows = daily.data ?? [];
+  const today = rows.at(-1)?.students ?? 0;
+  const peak = rows.reduce((best, r) => (r.students > best.students ? r : best), { day: "", students: 0 });
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Students online per day</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Students who answered at least one question, last 30 days</p>
+        </div>
+        {daily.data && (
+          <div className="flex gap-2 text-sm">
+            <span className="rounded-full bg-lime px-3 py-1 font-semibold text-accent-foreground">{today} today</span>
+            {peak.students > 0 && <span className="rounded-full bg-secondary px-3 py-1">Best: {peak.students} on {dayLabel(peak.day, { month: "short", day: "numeric" })}</span>}
+          </div>
+        )}
+      </div>
+      {daily.isPending ? (
+        <Skeleton className="mt-4 h-56 rounded-2xl" />
+      ) : daily.isError ? (
+        <p className="mt-4 text-sm text-muted-foreground">Run <code>drizzle/migrations/0003_admin_daily_active.sql</code> in the Supabase SQL editor, then refresh.</p>
+      ) : (
+        <ChartContainer config={DAILY_CHART} className="mt-4 aspect-auto h-56 w-full">
+          <BarChart data={rows} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={20} tickFormatter={(d: string) => dayLabel(d, { month: "short", day: "numeric" })} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={40} />
+            <ChartTooltip cursor={false} content={<ChartTooltipContent labelFormatter={(d) => dayLabel(String(d), { weekday: "short", month: "short", day: "numeric" })} />} />
+            <Bar dataKey="students" fill="var(--color-students)" radius={6} />
+          </BarChart>
+        </ChartContainer>
+      )}
+    </Panel>
   );
 }
 

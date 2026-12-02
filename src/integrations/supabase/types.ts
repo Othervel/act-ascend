@@ -355,6 +355,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_daily_active: {
+        Args: { days?: number; tz?: string }
+        Returns: { day: string; students: number }[]
+      }
       admin_stats: { Args: never; Returns: Json }
       has_role: {
         Args: {
