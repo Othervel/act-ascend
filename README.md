@@ -1,29 +1,56 @@
-# Welcome to your Lovable project
+# ACT Ascend
 
-This project was built with [Lovable](https://lovable.dev).
+Free ACT prep: a diagnostic, a personal study roadmap, and practice for every section.
 
-## Build with Lovable
+Built with TanStack Start, React, Tailwind CSS and shadcn/ui, on Supabase (database and
+auth) and Cloudflare Workers (hosting).
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+## Run it locally
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Needs [Bun](https://bun.sh).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev      # http://localhost:8080
+bun run test
+bun run build    # output in .output/
 ```
 
-## Built with
+## Configuration
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+`.env` holds the public Supabase settings, read at build time:
+
+```
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_SUPABASE_PROJECT_ID=<project-ref>
+SUPABASE_URL=<same as VITE_SUPABASE_URL>
+SUPABASE_PUBLISHABLE_KEY=<same key>
+SUPABASE_PROJECT_ID=<project-ref>
+```
+
+## Database
+
+The schema is `drizzle/migrations/0000_act_core_schema.sql`. To set up a new Supabase
+project, paste it into the Supabase SQL editor and run it once. It creates the tables,
+row-level security policies, the `has_role` function and the trigger that creates a
+profile for each new user.
+
+To make someone an admin:
+
+```sql
+insert into public.user_roles (user_id, role) values ('<user uuid>', 'admin');
+```
+
+### Sign-in
+
+Email and password work as soon as the project exists. For "Continue with Google",
+enable the Google provider under Supabase → Authentication → Sign In / Providers, and
+add your site's `/auth` URL (for example `https://example.com/auth`) under
+Authentication → URL Configuration → Redirect URLs.
+
+## Deploy
+
+`bun run build` produces a Cloudflare Worker in `.output/`. Deploy it with
+`npx wrangler deploy --config .output/server/wrangler.json` (needs a Cloudflare
+account and `CLOUDFLARE_API_TOKEN`).

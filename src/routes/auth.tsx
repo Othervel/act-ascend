@@ -2,9 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,9 +75,9 @@ function AuthPage() {
     }
   }
 
-  async function social(provider: "google" | "lovable") {
-    const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin + "/auth" });
-    if (result.error) toast.error("Sign-in didn't work. Please try again.");
+  async function google() {
+    const { error: err } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth` } });
+    if (err) toast.error("Sign-in didn't work. Please try again.");
   }
 
   const title = mode === "signup" ? "Create your account" : mode === "forgot" ? "Reset your password" : "Welcome back";
@@ -96,11 +94,8 @@ function AuthPage() {
             <>
               {mode !== "forgot" && (
                 <div className="mt-6 grid gap-3">
-                  <Button type="button" variant="outline" className="h-12 rounded-full border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#F7F7F7] hover:text-[#1F1F1F]" onClick={() => social("google")}>
+                  <Button type="button" variant="outline" className="h-12 rounded-full border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#F7F7F7] hover:text-[#1F1F1F]" onClick={google}>
                     <GoogleG /> Continue with Google
-                  </Button>
-                  <Button type="button" variant="outline" className="h-12 rounded-full" onClick={() => social("lovable")}>
-                    <LovableMark /> Continue with Lovable
                   </Button>
                   <div className="my-2 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or with email<span className="h-px flex-1 bg-border" /></div>
                 </div>
