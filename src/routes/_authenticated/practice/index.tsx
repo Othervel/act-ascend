@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowRight, Database, Target } from "lucide-react";
+import { ArrowRight, ClipboardCheck, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
 import { questionCountsQuery } from "@/lib/queries";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
+import { DIAGNOSTIC_PER_SECTION } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/")({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/practice/")({
 
 const DIFFS = ["easy", "medium", "hard", "mixed"] as const;
 const COUNTS = [5, 10, 20, 30];
+const TOTAL_MINUTES = SUBJECTS.reduce((sum, s) => sum + s.minutes, 0);
 const MODES = [
   { id: "untimed", label: "Untimed", body: "Take your time, see explanations" },
   { id: "timed", label: "Timed", body: "ACT pace per question" },
@@ -46,6 +48,18 @@ function Practice() {
   return (
     <div>
       <PageTitle title="Practice Center" icon={Target} subtitle="Pick a section, topic and difficulty to build your set." />
+      <div className="mb-6 grid gap-4 md:grid-cols-2">
+        {[
+          { mode: "diagnostic", icon: ClipboardCheck, title: "Diagnostic", body: `${DIAGNOSTIC_PER_SECTION} questions from each section, untimed. Shows where to focus.` },
+          { mode: "full_test", icon: Timer, title: "Full-length test", body: `All four sections, timed like the real ACT (${Math.floor(TOTAL_MINUTES / 60)}h ${TOTAL_MINUTES % 60}m).` },
+        ].map((t) => (
+          <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 rounded-3xl bg-card p-5 transition-colors hover:bg-secondary">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1"><p className="font-semibold">{t.title}</p><p className="text-sm text-muted-foreground">{t.body}</p></div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </Link>
+        ))}
+      </div>
       <div className="mb-6"><PillTabs label="Section" value={subject} onChange={(v) => { setSubject(v); setTopic("all"); }} options={SUBJECTS.map((s) => ({ value: s.id, label: s.label }))} /></div>
 
       {counts.isPending ? (

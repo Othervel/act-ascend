@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bookmark, Database, Flag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Database, Flag, Map as MapIcon, Timer } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,8 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, Panel } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
-import { parsePracticeSearch } from "@/lib/practice-search";
-import { APP_NAME, choiceLetters, subjectLabel } from "@/config/app";
+import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
+import { DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
+import { APP_NAME, SUBJECTS, choiceLetters, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/session")({
@@ -19,83 +20,173 @@ export const Route = createFileRoute("/_authenticated/practice/session")({
   component: Session,
 });
 
+const SELECT = "*, passages(title, body)";
+const shuffle = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
+const SESSION_TYPE: Record<string, string> = { diagnostic: "diagnostic", full_test: "full_test" };
+const EMPTY: Record<string, string> = { missed: "No missed questions to review.", bookmarks: "You haven't bookmarked any questions yet." };
+
+async function loadQuestions(s: PracticeSearch, userId: string) {
+  if (s.mode === "diagnostic" || s.mode === "full_test") {
+    const sets = await Promise.all(
+      SUBJECTS.map(async (sub) => {
+        const { data, error } = await supabase.from("questions").select(SELECT).eq("subject", sub.id).limit(200);
+        if (error) throw error;
+        // shortcut: random picks can split a passage's questions; pick whole passages once the bank is big enough.
+        return shuffle(data ?? [])
+          .slice(0, s.mode === "full_test" ? sub.questions : DIAGNOSTIC_PER_SECTION)
+          .sort((a, b) => (a.passage_id ?? "").localeCompare(b.passage_id ?? ""));
+      }),
+    );
+    return sets.flat();
+  }
+  let query = supabase.from("questions").select(SELECT);
+  if (s.subject !== "all") query = query.eq("subject", s.subject);
+  if (s.topic !== "all") query = query.eq("topic", s.topic);
+  if (s.difficulty !== "mixed") query = query.eq("difficulty", s.difficulty);
+  if (s.mode === "missed" || s.mode === "bookmarks") {
+    const { data: rows, error: idsError } =
+      s.mode === "missed"
+        ? await supabase.from("attempts").select("question_id").eq("user_id", userId).eq("correct", false).limit(500)
+        : await supabase.from("bookmarks").select("question_id").eq("user_id", userId);
+    if (idsError) throw idsError;
+    const ids = [...new Set((rows ?? []).map((m) => m.question_id))];
+    if (ids.length === 0) return [];
+    query = query.in("id", ids);
+  }
+  const { data, error } = await query.limit(200);
+  if (error) throw error;
+  return shuffle(data ?? []).slice(0, s.count);
+}
+
 function Session() {
   const s = Route.useSearch();
   const { user } = Route.useRouteContext();
-  const q = useQuery({
-    queryKey: ["practice-set", s],
-    queryFn: async () => {
-      let query = supabase.from("questions").select("*, passages(title, body)").eq("subject", s.subject);
-      if (s.topic !== "all") query = query.eq("topic", s.topic);
-      if (s.difficulty !== "mixed") query = query.eq("difficulty", s.difficulty);
-      if (s.mode === "missed") {
-        const { data: missed } = await supabase.from("attempts").select("question_id").eq("user_id", user.id).eq("correct", false).limit(500);
-        const ids = [...new Set((missed ?? []).map((m) => m.question_id))];
-        if (ids.length === 0) return [];
-        query = query.in("id", ids);
-      }
-      const { data, error } = await query.limit(200);
-      if (error) throw error;
-      return (data ?? []).sort(() => Math.random() - 0.5).slice(0, s.count);
-    },
-    staleTime: Infinity,
-  });
+  const q = useQuery({ queryKey: ["practice-set", s], queryFn: () => loadQuestions(s, user.id), staleTime: Infinity });
   const [i, setI] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const [crossed, setCrossed] = useState<number[]>([]);
-  const [right, setRight] = useState(0);
+  const [results, setResults] = useState<{ subject: string; correct: boolean }[]>([]);
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const calc = useDesmosCalculator();
   const start = useRef(Date.now());
-  const sessionId = useRef<string | null>(null);
+  const sessionId = useRef<PromiseLike<string | null> | null>(null);
+  const finished = useRef(false);
 
-  useEffect(() => { start.current = Date.now(); setSel(null); setDone(false); setCrossed([]); }, [i]);
+  const list = q.data ?? [];
+  const cur = list[i];
+  const sectioned = s.mode === "diagnostic" || s.mode === "full_test";
+  // Tests and diagnostics hold answers until the end, like the real ACT.
+  const reveal = !sectioned;
+  const remaining = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
 
-  if (q.isPending) return <Skeleton className="h-96 rounded-3xl" />;
-  if (q.isError) return <Panel><p className="text-destructive">Couldn't load questions.</p></Panel>;
-  const list = q.data;
-  if (list.length === 0)
-    return <EmptyState icon={Database} title="No questions yet" body={s.mode === "missed" ? "No missed questions to review." : "The question bank is still being built."} action={<Button asChild className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>} />;
-  if (i >= list.length)
-    return (
-      <Panel className="text-center">
-        <h1 className="text-3xl font-bold">Set complete</h1>
-        <p className="mt-2 text-muted-foreground">{right} of {list.length} correct</p>
-        <Button asChild className="mt-6 rounded-full"><Link to="/practice">New set</Link></Button>
-      </Panel>
-    );
-  const cur = list[i]!;
-  const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
-  const letters = choiceLetters(cur.subject, i + 1, choices.length);
+  useEffect(() => {
+    start.current = Date.now();
+    setSel(null);
+    setDone(false);
+    setCrossed([]);
+    if (!cur) return setDeadline(null);
+    const newSection = i === 0 || list[i - 1]?.subject !== cur.subject;
+    if (s.mode === "timed") setDeadline(Date.now() + perQuestionSeconds(cur.subject) * 1000);
+    else if (s.mode === "full_test" && newSection) setDeadline(Date.now() + sectionSeconds(cur.subject) * 1000);
+    setNow(Date.now());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per question, not per list identity
+  }, [i, cur?.id]);
 
-  async function submit() {
-    if (sel === null) return;
-    setDone(true);
-    const correct = sel === cur.correct_index;
-    if (correct) setRight((r) => r + 1);
-    if (!sessionId.current) {
-      const { data } = await supabase.from("sessions").insert({ user_id: user.id, type: "practice", subject: s.subject }).select("id").single();
-      sessionId.current = data?.id ?? null;
-    }
-    const { error } = await supabase.from("attempts").insert({ user_id: user.id, question_id: cur.id, selected_index: sel, correct, time_spent_sec: Math.round((Date.now() - start.current) / 1000), mode: s.mode, session_id: sessionId.current });
+  useEffect(() => {
+    if (deadline === null) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [deadline]);
+
+  useEffect(() => {
+    if (remaining !== 0 || !cur) return;
+    if (s.mode === "timed" && !done) void answer(null);
+    if (s.mode === "full_test") void skipRestOfSection();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once when the clock reaches zero
+  }, [remaining]);
+
+  useEffect(() => {
+    if (finished.current || list.length === 0 || i < list.length || !sessionId.current) return;
+    finished.current = true;
+    const pending = sessionId.current;
+    void (async () => {
+      const id = await pending;
+      if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString(), score_json: sectionScores(results) }).eq("id", id);
+    })();
+  }, [i, list.length, results]);
+
+  const getSessionId = () =>
+    (sessionId.current ??= supabase
+      .from("sessions")
+      .insert({ user_id: user.id, type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject })
+      .select("id")
+      .single()
+      .then((r) => r.data?.id ?? null));
+
+  async function save(items: { id: string; selected: number | null; correct: boolean }[]) {
+    const session_id = await getSessionId();
+    const spent = Math.round((Date.now() - start.current) / 1000);
+    const { error } = await supabase.from("attempts").insert(items.map((a, k) => ({ user_id: user.id, question_id: a.id, selected_index: a.selected, correct: a.correct, time_spent_sec: k === 0 ? spent : 0, mode: s.mode, session_id })));
     if (error) toast.error("Couldn't save your answer.");
   }
+
+  async function answer(selected: number | null) {
+    if (!cur || done) return;
+    const correct = selected === cur.correct_index;
+    setDone(true);
+    setResults((r) => [...r, { subject: cur.subject, correct }]);
+    if (!reveal) setI(i + 1);
+    await save([{ id: cur.id, selected, correct }]);
+  }
+
+  async function skipRestOfSection() {
+    if (!cur) return;
+    const next = list.findIndex((x, k) => k > i && x.subject !== cur.subject);
+    const stop = next === -1 ? list.length : next;
+    const skipped = list.slice(i, stop);
+    toast.info(`Time's up for ${subjectLabel(cur.subject)}.`);
+    setResults((r) => [...r, ...skipped.map((x) => ({ subject: x.subject, correct: false }))]);
+    setI(stop);
+    await save(skipped.map((x) => ({ id: x.id, selected: null, correct: false })));
+  }
+
   async function bookmark() {
+    if (!cur) return;
     const { error } = await supabase.from("bookmarks").upsert({ user_id: user.id, question_id: cur.id });
     if (error) toast.error("Couldn't bookmark"); else toast.success("Bookmarked");
   }
   async function report() {
+    if (!cur) return;
     const message = window.prompt("What's wrong with this question?");
     if (!message?.trim()) return;
     const { error } = await supabase.from("question_reports").insert({ user_id: user.id, question_id: cur.id, message: message.trim().slice(0, 1000) });
     if (error) toast.error("Couldn't send report"); else toast.success("Thanks — reported");
   }
 
+  if (q.isPending) return <Skeleton className="h-96 rounded-3xl" />;
+  if (q.isError) return <Panel><p className="text-destructive">Couldn't load questions.</p></Panel>;
+  if (list.length === 0)
+    return <EmptyState icon={Database} title="No questions yet" body={EMPTY[s.mode] ?? "The question bank is still being built."} action={<Button asChild className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>} />;
+  if (!cur) return <Results mode={s.mode} results={results} />;
+
+  const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
+  const letters = choiceLetters(cur.subject, i + 1, choices.length);
+
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between gap-3">
         <Link to="/practice" className="inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />Exit</Link>
-        <div className="flex items-center gap-3">{cur.subject === "math" && calc.button}<span className="text-sm font-medium">{subjectLabel(cur.subject)} · {i + 1} / {list.length}</span></div>
+        <div className="flex items-center gap-3">
+          {cur.subject === "math" && calc.button}
+          {remaining !== null && (
+            <span role="timer" aria-label={`${remaining} seconds left`} className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold tabular-nums", remaining <= 10 ? "bg-destructive/15 text-destructive" : "bg-card")}>
+              <Timer className="h-4 w-4" />{formatClock(remaining)}
+            </span>
+          )}
+          <span className="text-sm font-medium">{subjectLabel(cur.subject)} · {i + 1} / {list.length}</span>
+        </div>
       </div>
       <div className="h-2 rounded-full bg-card"><div className="h-2 rounded-full bg-lime-strong" style={{ width: `${((i + (done ? 1 : 0)) / list.length) * 100}%` }} /></div>
       <div className={cn("grid gap-4", cur.passages && "lg:grid-cols-2")}>
@@ -120,13 +211,50 @@ function Session() {
               );
             })}
           </ul>
-          {done && cur.explanation && <div className="mt-5 rounded-2xl bg-secondary p-4"><p className="mb-1 font-semibold">{sel === cur.correct_index ? "Correct!" : "Not quite."}</p><MathText text={cur.explanation} /></div>}
+          {done && (
+            <div className="mt-5 rounded-2xl bg-secondary p-4">
+              <p className="mb-1 font-semibold">{sel === null ? "Time's up." : sel === cur.correct_index ? "Correct!" : "Not quite."}</p>
+              {cur.explanation && <MathText text={cur.explanation} />}
+            </div>
+          )}
           <div className="mt-5 flex justify-end">
-            {done ? <Button className="rounded-full" onClick={() => setI(i + 1)}>Next <ArrowRight /></Button> : <Button className="rounded-full" disabled={sel === null} onClick={submit}>Submit</Button>}
+            {done ? <Button className="rounded-full" onClick={() => setI(i + 1)}>Next <ArrowRight /></Button> : <Button className="rounded-full" disabled={sel === null} onClick={() => answer(sel)}>{reveal ? "Submit" : "Next"}</Button>}
           </div>
         </Panel>
       </div>
       {cur.subject === "math" && calc.panel}
     </div>
+  );
+}
+
+function Results({ mode, results }: { mode: string; results: { subject: string; correct: boolean }[] }) {
+  const right = results.filter((r) => r.correct).length;
+  const { sections, composite } = sectionScores(results);
+  const sectioned = mode === "diagnostic" || mode === "full_test";
+  return (
+    <Panel className="text-center">
+      <h1 className="text-3xl font-bold">{mode === "diagnostic" ? "Diagnostic complete" : mode === "full_test" ? "Practice test complete" : "Set complete"}</h1>
+      <p className="mt-2 text-muted-foreground">{right} of {results.length} correct</p>
+      {sectioned && composite !== null && (
+        <>
+          <p className="mt-6 text-sm font-medium text-muted-foreground">Estimated composite</p>
+          <p className="text-6xl font-extrabold tracking-tight">{composite}</p>
+          <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left">
+            {sections.map((x) => (
+              <li key={x.subject} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
+                <span className="font-medium">{x.label}</span>
+                <span className="text-sm text-muted-foreground">{x.correct}/{x.total}</span>
+                <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{x.score}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">A rough estimate from your accuracy, not an official ACT score.</p>
+        </>
+      )}
+      <div className="mt-6 flex flex-wrap justify-center gap-2">
+        {mode === "diagnostic" && <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>}
+        <Button asChild variant={mode === "diagnostic" ? "outline" : "default"} className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
+      </div>
+    </Panel>
   );
 }

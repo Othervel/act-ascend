@@ -133,7 +133,7 @@ function Dashboard() {
                 {weakest ? (
                   <Link to="/practice/session" search={{ subject: weakest.subject, topic: weakest.topic, difficulty: "mixed", count: 10, mode: "untimed" }}>Start practice <ArrowRight /></Link>
                 ) : (
-                  <Link to="/practice">Get started <ArrowRight /></Link>
+                  <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: hasData ? "untimed" : "diagnostic" }}>{hasData ? "Start practice" : "Start diagnostic"} <ArrowRight /></Link>
                 )}
               </Button>
             </div>
@@ -143,7 +143,7 @@ function Dashboard() {
             {[
               { to: "/tools" as const, icon: BookOpen, title: "Study tools", body: "Formula sheet, grammar rules, flashcards" },
               { to: "/roadmap" as const, icon: MapIcon, title: "Roadmap", body: "Your week-by-week plan" },
-              { to: "/tools" as const, icon: Bookmark, title: "Bookmarks", body: "Questions you saved" },
+              { to: "/bookmarks" as const, icon: Bookmark, title: "Bookmarks", body: "Questions you saved" },
             ].map((c) => (
               <Link key={c.title} to={c.to} className="group flex items-center gap-4 rounded-3xl bg-card p-5 transition-colors hover:bg-secondary">
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><c.icon className="h-5 w-5" /></span>

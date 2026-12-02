@@ -44,3 +44,19 @@ export function daysUntil(date: string | null | undefined, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((t.getTime() - today.getTime()) / 86400000);
 }
+
+/** The last `weeks` 7-day buckets ending today, oldest first. */
+export function lastWeeks(list: AttemptLite[], weeks: number, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const out: { label: string; count: number; accuracy: number }[] = [];
+  for (let w = weeks - 1; w >= 0; w--) {
+    const end = today - w * 7 * 86400000;
+    const startMs = end - 7 * 86400000;
+    const items = list.filter((a) => {
+      const t = new Date(a.created_at).getTime();
+      return t >= startMs && t < end;
+    });
+    out.push({ label: new Date(startMs).toLocaleDateString("en-US", { month: "short", day: "numeric" }), count: items.length, accuracy: accuracy(items) });
+  }
+  return out;
+}
