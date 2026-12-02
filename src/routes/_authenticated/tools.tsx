@@ -48,7 +48,7 @@ function Tools() {
         ))}
       </div>
       {open && (
-        <div id={`tool-${open}`} className="mt-4 grid gap-4">
+        <div id={`tool-${open}`} className="mt-4 grid grid-cols-1 gap-4">
           {open === "math" && <MathSheet />}
           {open === "grammar" && <GrammarSheet />}
           {open === "cards" && <Flashcards />}
@@ -72,7 +72,7 @@ function MathSheet() {
         formulas.map((f) => (
           <Panel key={f.name}>
             <h2 className="font-semibold">{f.name}</h2>
-            <div className="my-3 overflow-x-auto rounded-2xl bg-lime px-4 py-2 text-lg text-accent-foreground"><MathText text={f.formula} /></div>
+            <div className="my-3 overflow-x-auto rounded-2xl bg-lime px-4 py-2 text-sm text-accent-foreground sm:text-lg"><MathText text={f.formula} /></div>
             <p className="text-sm text-muted-foreground"><MathText text={f.note} /></p>
           </Panel>
         ))
