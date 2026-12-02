@@ -32,3 +32,21 @@ export function sectionScores(results: { subject: string; correct: boolean }[]) 
 }
 
 export const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/**
+ * Random questions, keeping a passage's questions together and in order, like the real test.
+ * Takes whole groups until at least `count` questions, so a set can run a few over.
+ */
+export function wholePassages<T extends { id: string; passage_id: string | null; position?: number | null }>(list: T[], count: number): T[] {
+  const groups = new Map<string, T[]>();
+  for (const q of list) {
+    const key = q.passage_id ?? `q:${q.id}`;
+    groups.set(key, [...(groups.get(key) ?? []), q]);
+  }
+  const out: T[] = [];
+  for (const g of [...groups.values()].sort(() => Math.random() - 0.5)) {
+    if (out.length >= count) break;
+    out.push(...g.sort((a, b) => (a.position ?? 0) - (b.position ?? 0)));
+  }
+  return out;
+}

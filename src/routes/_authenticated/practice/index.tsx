@@ -7,7 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
 import { questionCountsQuery } from "@/lib/queries";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
-import { DIAGNOSTIC_PER_SECTION } from "@/lib/sections";
+import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds } from "@/lib/sections";
+import { PACKS, packQuestions } from "@/content/packs";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/")({
@@ -34,7 +35,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 function Practice() {
-  const counts = useQuery(questionCountsQuery());
+  const counts = useQuery(questionCountsQuery(true));
   const [subject, setSubject] = useState<Subject>("math");
   const [topic, setTopic] = useState("all");
   const [difficulty, setDifficulty] = useState<string>("mixed");
@@ -50,7 +51,7 @@ function Practice() {
       <PageTitle title="Practice Center" icon={Target} subtitle="Pick a section, topic and difficulty to build your set." />
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         {[
-          { mode: "diagnostic", icon: ClipboardCheck, title: "Diagnostic", body: `${DIAGNOSTIC_PER_SECTION} questions from each section, untimed. Shows where to focus.` },
+          { mode: "diagnostic", icon: ClipboardCheck, title: "Quick check", body: `${DIAGNOSTIC_PER_SECTION} questions from each section, untimed. A fast first look.` },
           { mode: "full_test", icon: Timer, title: "Full-length test", body: `All four sections, timed like the real ACT (${Math.floor(TOTAL_MINUTES / 60)}h ${TOTAL_MINUTES % 60}m).` },
         ].map((t) => (
           <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">
@@ -60,6 +61,28 @@ function Practice() {
           </Link>
         ))}
       </div>
+      <section aria-labelledby="diag-title" className="mb-6 rounded-3xl bg-card p-5">
+        <h2 id="diag-title" className="flex items-center gap-2 font-semibold"><ClipboardCheck className="h-5 w-5" />Section diagnostics</h2>
+        <p className="mt-1 text-sm text-muted-foreground">A fixed, timed test for one section with a full score report: difficulty, problem types, ACT categories and every skill.</p>
+        <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {SUBJECTS.map((sub) => {
+            const pack = PACKS.find((p) => p.id === `diag-${sub.id}`);
+            const n = pack ? packQuestions(pack).length : 0;
+            return (
+              <li key={sub.id}>
+                {pack ? (
+                  <Link to="/practice/session" search={{ subject: sub.id, topic: "all", difficulty: "mixed", count: n, mode: "diagnostic" }} className="lift flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 hover:bg-lime hover:text-accent-foreground">
+                    <span className="font-semibold">{sub.label}</span>
+                    <span className="text-xs opacity-75">{n} questions · {Math.round((n * perQuestionSeconds(sub.id)) / 60)} min</span>
+                  </Link>
+                ) : (
+                  <div className="flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 opacity-60"><span className="font-semibold">{sub.label}</span><span className="text-xs">Coming soon</span></div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <div className="mb-6"><PillTabs label="Section" value={subject} onChange={(v) => { setSubject(v); setTopic("all"); }} options={SUBJECTS.map((s) => ({ value: s.id, label: s.label }))} /></div>
 
       {counts.isPending ? (

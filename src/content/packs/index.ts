@@ -1,0 +1,54 @@
+import type { TablesInsert } from "@/integrations/supabase/types";
+import { diagEnglish } from "./diag-english";
+import { diagMath } from "./diag-math";
+import { diagReading } from "./diag-reading";
+import type { Pack } from "./types";
+
+export { CATEGORIES, packQuestions, type Pack, type PackPassage, type PackQuestion } from "./types";
+
+/** Built-in question packs an admin can load from Admin → Question packs. */
+export const PACKS: readonly Pack[] = [diagMath, diagEnglish, diagReading];
+
+/** Name-based UUID (v5 layout) so reloading a pack updates the same rows and keeps students' history. */
+export async function stableId(name: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(`act-ascend:${name}`))).slice(0, 16);
+  hash[6] = (hash[6]! & 0x0f) | 0x50;
+  hash[8] = (hash[8]! & 0x3f) | 0x80;
+  const hex = [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+const LETTER_INDEX = { A: 0, B: 1, C: 2, D: 3 } as const;
+
+/** Database rows for a pack, in test order. */
+export async function packRows(pack: Pack) {
+  const passages: TablesInsert<"passages">[] = [];
+  const questions: TablesInsert<"questions">[] = [];
+  const passageIds = new Map<string, string>();
+  for (const p of pack.passages ?? []) {
+    const id = await stableId(`${pack.id}:${p.key}`);
+    passageIds.set(p.key, id);
+    passages.push({ id, subject: pack.subject, title: p.title, body: p.body, figure_url: p.figure ? `/figures/${p.figure}` : null, source_tag: pack.id });
+  }
+  const all = [...(pack.passages ?? []).flatMap((p) => p.questions.map((q) => ({ q, passage: p.key }))), ...(pack.questions ?? []).map((q) => ({ q, passage: undefined }))];
+  for (const [position, { q, passage }] of all.entries()) {
+    questions.push({
+      id: await stableId(`${pack.id}:${q.key}`),
+      subject: pack.subject,
+      topic: q.topic,
+      difficulty: q.difficulty,
+      question_text: q.question,
+      choices: q.choices,
+      correct_index: LETTER_INDEX[q.answer],
+      explanation: q.explanation,
+      passage_id: passage ? (passageIds.get(passage) ?? null) : null,
+      source_tag: pack.id,
+      position,
+      skill: q.skill,
+      category: q.category,
+      qtype: q.qtype,
+      figure: q.figure ? `/figures/${q.figure}` : null,
+    });
+  }
+  return { passages, questions };
+}

@@ -2,11 +2,14 @@ import { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 
-/** Renders text with $inline$ and $$display$$ LaTeX segments. */
+const DOLLAR = "\u0000";
+
+/** Renders text with $inline$ and $$display$$ LaTeX segments. Write \$ for a literal dollar sign, e.g. \$4.50. */
 export function MathText({ text, className }: { text: string; className?: string }) {
   const html = useMemo(() => {
-    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>");
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>").replaceAll(DOLLAR, "$");
     return text
+      .replace(/\\\$/g, DOLLAR)
       .split(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g)
       .map((part) => {
         if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4)

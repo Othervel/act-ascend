@@ -26,11 +26,14 @@ export const attemptsQuery = (userId: string) =>
     },
   });
 
-export const questionCountsQuery = () =>
+/** Question counts by subject, topic and difficulty. `practice` leaves out diagnostic questions, which practice sets skip. */
+export const questionCountsQuery = (practice = false) =>
   queryOptions({
-    queryKey: ["question-counts"],
+    queryKey: ["question-counts", practice],
     queryFn: async () => {
-      const { data, error } = await supabase.from("questions").select("subject, topic, difficulty").limit(1000);
+      let q = supabase.from("questions").select("subject, topic, difficulty");
+      if (practice) q = q.or("source_tag.is.null,source_tag.not.like.diag-*");
+      const { data, error } = await q.limit(2000);
       if (error) throw error;
       return data ?? [];
     },

@@ -9,6 +9,7 @@ import { MathText } from "@/components/act/MathText";
 import { attemptsQuery } from "@/lib/queries";
 import { dayIndex } from "@/lib/stats";
 import { choiceLetters, subjectLabel } from "@/config/app";
+import { withLetters } from "@/lib/explain";
 import { play } from "@/lib/sfx";
 import { confetti } from "@/lib/confetti";
 import { cn } from "@/lib/utils";
@@ -90,7 +91,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
       {answered ? (
         <div className="animate-rise mt-4 rounded-2xl bg-secondary p-3 text-sm">
           <p className="font-semibold">{sel === d.correct_index ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
-          {d.explanation && <MathText text={d.explanation} className="mt-1 block" />}
+          {d.explanation && <MathText text={withLetters(d.explanation, letters)} className="mt-1 block" />}
         </div>
       ) : (
         <Button className="mt-4 self-end rounded-full" disabled={sel === null} onClick={submit}>Check answer</Button>

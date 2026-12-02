@@ -17,10 +17,10 @@ export const QuestionDraft = z
   .superRefine((q, ctx) => {
     if (!TOPICS[q.subject].includes(q.topic)) ctx.addIssue({ code: "custom", path: ["topic"], message: `"${q.topic}" isn't a topic in ${subjectLabel(q.subject)}. Use one of: ${TOPICS[q.subject].join(", ")}` });
     if (q.correct_index < 0 || q.correct_index >= q.choices.length) ctx.addIssue({ code: "custom", path: ["correct_index"], message: "Correct answer must be one of the choices" });
-    // Math is written between $ signs; an odd count leaves broken formatting.
+    // Math is written between $ signs; an odd count leaves broken formatting. \$ is a literal dollar sign.
     const texts: [(string | number)[], string][] = [[["question_text"], q.question_text], [["explanation"], q.explanation ?? ""], ...q.choices.map((c, i): [(string | number)[], string] => [["choices", i], c])];
     for (const [path, text] of texts) {
-      if ((text.match(/\$/g)?.length ?? 0) % 2) ctx.addIssue({ code: "custom", path, message: "Has an unmatched $ (math is written between two $ signs)" });
+      if ((text.replace(/\\\$/g, "").match(/\$/g)?.length ?? 0) % 2) ctx.addIssue({ code: "custom", path, message: "Has an unmatched $ (math is written between two $ signs)" });
     }
   });
 export type QuestionDraft = z.infer<typeof QuestionDraft>;

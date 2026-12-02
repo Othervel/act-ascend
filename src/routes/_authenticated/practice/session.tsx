@@ -13,8 +13,11 @@ import { LessonCard } from "@/components/act/LessonCard";
 import { lessonFor } from "@/config/lessons";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
 import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
-import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
-import { APP_NAME, SUBJECTS, choiceLetters, subjectLabel } from "@/config/app";
+import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds, wholePassages } from "@/lib/sections";
+import { PassageView } from "@/components/act/PassageView";
+import { withLetters } from "@/lib/explain";
+import { DiagnosticReport } from "@/components/act/DiagnosticReport";
+import { APP_NAME, SUBJECTS, choiceLetters, subjectLabel, type Subject } from "@/config/app";
 import { cn } from "@/lib/utils";
 import { play } from "@/lib/sfx";
 import { confetti } from "@/lib/confetti";
@@ -28,21 +31,28 @@ export const Route = createFileRoute("/_authenticated/practice/session")({
   component: Session,
 });
 
-const SELECT = "*, passages(title, body)";
+const SELECT = "*, passages(title, body, figure_url)";
+// Diagnostic questions stay out of everyday practice so the diagnostic is still fresh when a student takes it.
+const NOT_DIAGNOSTIC = "source_tag.is.null,source_tag.not.like.diag-*";
+const PASSAGE_SUBJECTS = new Set(["english", "reading", "science"]);
 const shuffle = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 const SESSION_TYPE: Record<string, string> = { diagnostic: "diagnostic", full_test: "full_test" };
 const EMPTY: Record<string, string> = { missed: "No mistakes left to review. Every question you missed, you've since gotten right.", bookmarks: "You haven't bookmarked any questions yet." };
 
 async function loadQuestions(s: PracticeSearch, userId: string) {
+  if (s.mode === "diagnostic" && s.subject !== "all") {
+    const { data, error } = await supabase.from("questions").select(SELECT).eq("source_tag", `diag-${s.subject}`).order("position");
+    if (error) throw error;
+    return data ?? [];
+  }
   if (s.mode === "diagnostic" || s.mode === "full_test") {
     const sets = await Promise.all(
       SUBJECTS.map(async (sub) => {
-        const { data, error } = await supabase.from("questions").select(SELECT).eq("subject", sub.id).limit(200);
+        const { data, error } = await supabase.from("questions").select(SELECT).eq("subject", sub.id).or(NOT_DIAGNOSTIC).limit(300);
         if (error) throw error;
-        // shortcut: random picks can split a passage's questions; pick whole passages once the bank is big enough.
-        return shuffle(data ?? [])
-          .slice(0, s.mode === "full_test" ? sub.questions : DIAGNOSTIC_PER_SECTION)
-          .sort((a, b) => (a.passage_id ?? "").localeCompare(b.passage_id ?? ""));
+        if (s.mode === "full_test") return wholePassages(data ?? [], sub.questions);
+        // The quick all-section check takes a few loose questions per section; whole passages would make it long.
+        return shuffle(data ?? []).slice(0, DIAGNOSTIC_PER_SECTION).sort((a, b) => (a.passage_id ?? "").localeCompare(b.passage_id ?? "") || (a.position ?? 0) - (b.position ?? 0));
       }),
     );
     return sets.flat();
@@ -60,10 +70,10 @@ async function loadQuestions(s: PracticeSearch, userId: string) {
     const ids = s.mode === "missed" ? stillMissed(rows as { question_id: string; correct: boolean; created_at: string }[]) : [...new Set((rows ?? []).map((m) => m.question_id))];
     if (ids.length === 0) return [];
     query = query.in("id", ids);
-  }
-  const { data, error } = await query.limit(200);
+  } else query = query.or(NOT_DIAGNOSTIC);
+  const { data, error } = await query.limit(300);
   if (error) throw error;
-  return shuffle(data ?? []).slice(0, s.count);
+  return PASSAGE_SUBJECTS.has(s.subject) ? wholePassages(data ?? [], s.count) : shuffle(data ?? []).slice(0, s.count);
 }
 
 function Session() {
@@ -89,6 +99,7 @@ function Session() {
   const list = q.data ?? [];
   const cur = list[i];
   const sectioned = s.mode === "diagnostic" || s.mode === "full_test";
+  const sectionDiag = s.mode === "diagnostic" && s.subject !== "all";
   // Tests and diagnostics hold answers until the end, like the real ACT.
   const reveal = !sectioned;
   const remaining = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
@@ -102,6 +113,7 @@ function Session() {
     const newSection = i === 0 || list[i - 1]?.subject !== cur.subject;
     if (s.mode === "timed") setDeadline(Date.now() + perQuestionSeconds(cur.subject) * 1000);
     else if (s.mode === "full_test" && newSection) setDeadline(Date.now() + sectionSeconds(cur.subject) * 1000);
+    else if (sectionDiag && i === 0) setDeadline(Date.now() + list.length * perQuestionSeconds(cur.subject) * 1000);
     setNow(Date.now());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per question, not per list identity
   }, [i, cur?.id]);
@@ -115,7 +127,7 @@ function Session() {
   useEffect(() => {
     if (remaining !== 0 || !cur) return;
     if (s.mode === "timed" && !done) void answer(null);
-    if (s.mode === "full_test") void skipRestOfSection();
+    if (s.mode === "full_test" || sectionDiag) void skipRestOfSection();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once when the clock reaches zero
   }, [remaining]);
 
@@ -185,7 +197,7 @@ function Session() {
     const correct = selected === cur.correct_index;
     const seconds = Math.round((Date.now() - start.current) / 1000);
     setDone(true);
-    setResults((r) => [...r, { subject: cur.subject, topic: cur.topic, correct, seconds }]);
+    setResults((r) => [...r, { id: cur.id, selected, subject: cur.subject, topic: cur.topic, correct, seconds }]);
     if (!reveal) play("tick");
     else if (!correct) { play("wrong"); setCombo(0); }
     else { const n = combo + 1; setCombo(n); play(n >= 3 && (n === 3 || n % 5 === 0) ? "combo" : "correct"); }
@@ -199,7 +211,7 @@ function Session() {
     const stop = next === -1 ? list.length : next;
     const skipped = list.slice(i, stop);
     toast.info(`Time's up for ${subjectLabel(cur.subject)}.`);
-    setResults((r) => [...r, ...skipped.map((x) => ({ subject: x.subject, topic: x.topic, correct: false, seconds: 0 }))]);
+    setResults((r) => [...r, ...skipped.map((x) => ({ id: x.id, selected: null, subject: x.subject, topic: x.topic, correct: false, seconds: 0 }))]);
     setI(stop);
     await save(skipped.map((x) => ({ id: x.id, selected: null, correct: false })));
   }
@@ -221,7 +233,16 @@ function Session() {
   if (q.isError) return <Panel><p className="text-destructive">Couldn't load questions.</p></Panel>;
   if (list.length === 0)
     return <EmptyState icon={s.mode === "missed" ? PartyPopper : Database} title={s.mode === "missed" ? "All caught up!" : "No questions yet"} body={EMPTY[s.mode] ?? "The question bank is still being built."} action={<Button asChild className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>} />;
-  if (!cur) return <Results search={s} results={results} />;
+  if (!cur)
+    return sectionDiag ? (
+      <div className="grid gap-4">
+        <DiagnosticReport subject={s.subject as Subject} questions={list} answers={results} />
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>
+          <Button asChild variant="outline" className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
+        </div>
+      </div>
+    ) : <Results search={s} results={results} />;
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(cur.subject, i + 1, choices.length);
@@ -256,12 +277,13 @@ function Session() {
         </Panel>
       )}
       <div className={cn("grid grid-cols-1 gap-4", (cur.passages || (cur.subject === "math" && calc.open)) && "lg:grid-cols-2")}>
-        {cur.passages && <Panel className="max-h-[70vh] overflow-auto"><h2 className="mb-3 font-semibold">{cur.passages.title}</h2><MathText text={cur.passages.body} className="leading-relaxed" /></Panel>}
+        {cur.passages && <PassageView key={cur.passage_id} title={cur.passages.title} body={cur.passages.body} figure={cur.passages.figure_url} active={cur.subject === "english" ? Number(/^\[(\d+)\]/.exec(cur.question_text)?.[1] ?? NaN) : undefined} />}
         <Panel key={cur.id}>
           <div className="mb-4 flex justify-end gap-2">
             <Button variant="ghost" size="icon" aria-label="Bookmark" onClick={bookmark}><Bookmark /></Button>
             <Button variant="ghost" size="icon" aria-label="Report a problem" onClick={report}><Flag /></Button>
           </div>
+          {cur.figure && <img src={cur.figure} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
           <MathText text={cur.question_text} className="text-lg font-medium" />
           <ul className="mt-5 grid gap-2">
             {choices.map((c, k) => {
@@ -284,7 +306,7 @@ function Session() {
           {done && (
             <div className="animate-rise mt-5 rounded-2xl bg-secondary p-4">
               <p className="mb-1 font-semibold">{sel === null ? "Time's up." : sel === cur.correct_index ? "Correct!" : "Not quite."}</p>
-              {cur.explanation && <MathText text={cur.explanation} />}
+              {cur.explanation && <MathText text={withLetters(cur.explanation, letters)} />}
             </div>
           )}
           {done && lesson && <div className="mt-3"><LessonCard key={cur.id} lesson={lesson} compact /></div>}
@@ -298,7 +320,7 @@ function Session() {
   );
 }
 
-type Result = { subject: string; topic: string; correct: boolean; seconds: number };
+type Result = { id: string; selected: number | null; subject: string; topic: string; correct: boolean; seconds: number };
 const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
 
 function Results({ search, results }: { search: PracticeSearch; results: Result[] }) {

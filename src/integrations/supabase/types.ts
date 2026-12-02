@@ -123,6 +123,7 @@ export type Database = {
       }
       passages: {
         Row: {
+          source_tag: string | null
           body: string
           created_at: string
           figure_url: string | null
@@ -131,6 +132,7 @@ export type Database = {
           title: string
         }
         Insert: {
+          source_tag?: string | null
           body: string
           created_at?: string
           figure_url?: string | null
@@ -139,6 +141,7 @@ export type Database = {
           title: string
         }
         Update: {
+          source_tag?: string | null
           body?: string
           created_at?: string
           figure_url?: string | null
@@ -221,6 +224,11 @@ export type Database = {
       }
       questions: {
         Row: {
+          category: string | null
+          figure: string | null
+          position: number | null
+          qtype: string | null
+          skill: string | null
           choices: Json
           correct_index: number
           created_at: string
@@ -234,6 +242,11 @@ export type Database = {
           topic: string
         }
         Insert: {
+          category?: string | null
+          figure?: string | null
+          position?: number | null
+          qtype?: string | null
+          skill?: string | null
           choices: Json
           correct_index: number
           created_at?: string
@@ -247,6 +260,11 @@ export type Database = {
           topic: string
         }
         Update: {
+          category?: string | null
+          figure?: string | null
+          position?: number | null
+          qtype?: string | null
+          skill?: string | null
           choices?: Json
           correct_index?: number
           created_at?: string

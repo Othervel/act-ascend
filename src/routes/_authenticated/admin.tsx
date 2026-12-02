@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, Radio, ChevronLeft, ChevronRight, FileUp, Inbox, ListChecks, Mail, MessageSquare, Pencil, Plus, Search, Shield, Star, Trash2, Users, X } from "lucide-react";
+import { BarChart3, PackageCheck, Radio, ChevronLeft, ChevronRight, FileUp, Inbox, ListChecks, Mail, MessageSquare, Pencil, Plus, Search, Shield, Star, Trash2, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { EmptyState, PageTitle, Panel, PillTabs, StatCard } from "@/components/act/ui";
@@ -20,6 +20,7 @@ import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config
 import { isAdminQuery, questionCountsQuery } from "@/lib/queries";
 import { IMPORT_COLUMNS, QuestionDraft, firstIssue, parseImport } from "@/lib/question-import";
 import { cn } from "@/lib/utils";
+import { PACKS, packQuestions, packRows, type Pack } from "@/content/packs";
 
 const DESCRIPTION = "Manage questions, import in bulk, read feedback and see site stats.";
 
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: Admin,
 });
 
-type Tab = "stats" | "questions" | "import" | "feedback";
+type Tab = "stats" | "questions" | "import" | "packs" | "feedback";
 type Question = Tables<"questions">;
 const LETTERS = "ABCDE";
 
@@ -41,11 +42,12 @@ function Admin() {
   return (
     <div>
       <PageTitle title="Admin" icon={Shield} />
-      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "feedback", label: "Feedback" }]} />
+      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "packs", label: "Question packs" }, { value: "feedback", label: "Feedback" }]} />
       <div className="mt-4 grid grid-cols-1 gap-4">
         {tab === "stats" && <Stats />}
         {tab === "questions" && <Questions />}
         {tab === "import" && <BulkImport onDone={() => setTab("questions")} />}
+        {tab === "packs" && <Packs />}
         {tab === "feedback" && <Feedback />}
       </div>
     </div>
@@ -375,6 +377,57 @@ function BulkImport({ onDone }: { onDone: () => void }) {
         </Panel>
       )}
     </>
+  );
+}
+
+/* ---------- Question packs ---------- */
+
+function Packs() {
+  return (
+    <>
+      <Panel>
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><PackageCheck className="h-5 w-5" />Question packs</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Ready-made sets that ship with the site. Load adds them to the question bank; after an update, Load again to refresh them. Students' answers are kept.</p>
+      </Panel>
+      {PACKS.map((p) => <PackRow key={p.id} pack={p} />)}
+    </>
+  );
+}
+
+function PackRow({ pack }: { pack: Pack }) {
+  const qc = useQueryClient();
+  const total = packQuestions(pack).length;
+  const loaded = useQuery({
+    queryKey: ["pack-count", pack.id],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("questions").select("id", { count: "exact", head: true }).eq("source_tag", pack.id);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const load = useMutation({
+    mutationFn: async () => {
+      const { passages, questions } = await packRows(pack);
+      // Upsert by stable ids: never delete, so attempts that point at these questions survive.
+      if (passages.length) { const { error } = await supabase.from("passages").upsert(passages); if (error) throw error; }
+      const { error } = await supabase.from("questions").upsert(questions);
+      if (error) throw error;
+    },
+    onSuccess: () => { for (const key of [["pack-count", pack.id], ["admin-questions"], ["question-counts"]]) qc.invalidateQueries({ queryKey: key }); toast.success(`${pack.title} loaded`); },
+    onError: (e) => toast.error(`Couldn't load: ${e.message}`),
+  });
+  const n = loaded.data ?? 0;
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-semibold">{pack.title} <span className="text-sm font-normal text-muted-foreground">· {subjectLabel(pack.subject)} · {total} questions</span></h3>
+          <p className="mt-1 text-sm text-muted-foreground">{pack.description}</p>
+          <p className="mt-1 text-sm">{loaded.isPending ? "Checking…" : n === 0 ? "Not loaded" : n === total ? "Loaded ✓" : `${n} of ${total} loaded`}</p>
+        </div>
+        <Button className="rounded-full" disabled={load.isPending || loaded.isPending} onClick={() => load.mutate()}>{load.isPending ? "Loading…" : n === 0 ? "Load" : "Update"}</Button>
+      </div>
+    </Panel>
   );
 }
 
