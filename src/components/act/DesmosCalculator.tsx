@@ -20,7 +20,7 @@ export function useDesmosCalculator() {
   );
 
   const panel = loaded ? (
-    <section id="desmos-calculator" hidden={!open} aria-label="Desmos graphing calculator" className="overflow-hidden rounded-3xl bg-card">
+    <section id="desmos-calculator" hidden={!open} aria-label="Desmos graphing calculator" className="overflow-hidden rounded-3xl bg-card lg:sticky lg:top-6 lg:self-start">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-5 py-3">
         <h2 className="truncate font-semibold">Graphing calculator</h2>
         <button type="button" aria-label="Close calculator" onClick={() => setOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary hover:bg-border"><X className="h-4 w-4" /></button>

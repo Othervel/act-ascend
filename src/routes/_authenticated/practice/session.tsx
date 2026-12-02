@@ -233,7 +233,7 @@ function Session() {
           </dl>
         </Panel>
       )}
-      <div className={cn("grid gap-4", cur.passages && "lg:grid-cols-2")}>
+      <div className={cn("grid grid-cols-1 gap-4", (cur.passages || (cur.subject === "math" && calc.open)) && "lg:grid-cols-2")}>
         {cur.passages && <Panel className="max-h-[70vh] overflow-auto"><h2 className="mb-3 font-semibold">{cur.passages.title}</h2><MathText text={cur.passages.body} className="leading-relaxed" /></Panel>}
         <Panel key={cur.id}>
           <div className="mb-4 flex justify-end gap-2">
@@ -269,8 +269,8 @@ function Session() {
             {done ? <Button className="rounded-full" onClick={goNext}>Next <ArrowRight /></Button> : <Button className="rounded-full" disabled={sel === null} onClick={() => answer(sel)}>{reveal ? "Submit" : "Next"}</Button>}
           </div>
         </Panel>
+        {cur.subject === "math" && calc.panel}
       </div>
-      {cur.subject === "math" && calc.panel}
     </div>
   );
 }

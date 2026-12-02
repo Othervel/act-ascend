@@ -38,6 +38,11 @@ function and the trigger that creates a profile for each new user. `0001_feedbac
 adds the `feedback` table behind the Feedback button; read entries in the Supabase
 table editor.
 
+Practice questions are data, not schema. `supabase/seeds/math-set-1.sql` adds 25 original math
+questions: paste it into the SQL editor and run it once (running it again adds nothing). It is
+generated from `supabase/seeds/math-set-1.mjs`, which checks every answer; edit that file and run
+`node supabase/seeds/math-set-1.mjs` to regenerate.
+
 To make someone an admin:
 
 ```sql
