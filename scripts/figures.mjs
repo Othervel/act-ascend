@@ -364,7 +364,7 @@ const figures = {
   "m2-circle.svg": () => {
     const c = [130, 125], R = 100;
     const b = `<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="#eef0f2" stroke="#111" stroke-width="2"/>` +
-      line(c[0] - R, c[1], c[0] + R, c[1], 1.8) + dot(c[0], c[1]) + text(c[0] + 50, c[1] - 8, "14");
+      line(c[0] - R, c[1], c[0] + R, c[1], 1.8) + dot(c[0], c[1]) + text(c[0], c[1] - 12, "14");
     return svg(260, 250, b);
   },
 
@@ -426,7 +426,7 @@ const figures = {
       `<line x1="${cx}" y1="${apex}" x2="${cx}" y2="${base}" stroke="#111" stroke-width="1.4" stroke-dasharray="5 4"/>` +
       line(cx, base, cx + rx, base, 1.6) + dot(cx, base) +
       `<polyline points="${cx + 12},${base} ${cx + 12},${base - 12} ${cx},${base - 12}" fill="none" stroke="#111" stroke-width="1.2"/>` +
-      text(cx - 8, (apex + base) / 2 + 5, "4", "end") + text(cx + rx / 2, base + 22, "3");
+      text(cx - 8, (apex + base) / 2 + 5, "4", "end") + text(cx + rx / 2, base - 8, "3");
     return svg(300, 265, b);
   },
 
@@ -470,7 +470,8 @@ const figures = {
 
   "m2-circle-grid.svg": () => {
     const g = grid(-2, 6, -5, 3);
-    const b = g.body + `<circle cx="${g.X(2)}" cy="${g.Y(-1)}" r="${3 * 26}" fill="none" stroke="#111" stroke-width="2.5"/>` + dot(g.X(2), g.Y(-1));
+    // The circle crosses the y-axis right at the "1" tick label, so drop that label; the x-axis "1" still gives the scale.
+    const b = g.body.replace(`<text x="${g.X(0) - 7}" y="${g.Y(1) + 4}" text-anchor="end" font-size="12">1</text>`, "") + `<circle cx="${g.X(2)}" cy="${g.Y(-1)}" r="${3 * 26}" fill="none" stroke="#111" stroke-width="2.5"/>` + dot(g.X(2), g.Y(-1));
     return svg(g.w, g.h, b);
   },
 

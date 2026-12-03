@@ -361,7 +361,7 @@ What scientists do know is that a flamingo's appearance tells a story about [[37
 
 [[42|Doctors have many opinions about many things.]] In 2014, the American Academy of Pediatrics recommended that middle and high schools start no earlier than 8:30 a.m. [[43|Some districts that have followed this advice]] report that students are more alert and attend class more often.
 
-Later start times are not without drawbacks. Changing bus schedules can be [[44|a real pain]] for districts, and after-school sports may end later in the evening. Some parents[[45|, who drop their children off on the way to work,]] worry that a later start would not fit their schedules.
+Later start times are not without drawbacks. Changing bus schedules can be [[44|a real pain]] for districts, and after-school sports may end later in the evening. Some [[45|parents especially those who drop their children off on the way to work]] worry that a later start would not fit their schedules.
 
 [[46|Critics are wrong about everything.]] Districts that have made the change have found solutions, such as staggering bus routes and moving some games to weekends. Many more schools [[47|could of made]] this change. Students who sleep more are more rested, [[48|focusing more, and more likely]] to pay attention in class. [[49|It is time for more schools to let teenagers sleep.]][[50]]`,
       questions: withType("Persuasive Essay", [
@@ -414,12 +414,12 @@ Later start times are not without drawbacks. Changing bus schedules can be [[44|
           question: `[45] ${UNDERLINED}`,
           choices: [
             "NO CHANGE",
-            "who drop their children off on the way to work",
-            ", who drop their children off on the way to work",
-            "who drop their children off, on the way to work,",
+            "parents, especially those who drop their children off on the way to work,",
+            "parents, especially those who drop their children off on the way to work",
+            "parents especially, those who drop their children off on the way to work,",
           ],
           answer: "B",
-          explanation: "The clause tells which parents are worried, the ones who drop their children off on the way to work. Because it's essential to the meaning, it takes no commas.",
+          explanation: "\"Especially those who drop their children off on the way to work\" is an extra phrase that interrupts the subject \"Some parents\" and its verb \"worry,\" so it needs a comma on both sides. Leaving out the closing comma runs the phrase into the verb.",
         },
         {
           key: "e2-46", topic: "Organization", skill: "Transitions", category: POW, difficulty: "medium",
