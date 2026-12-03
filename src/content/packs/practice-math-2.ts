@@ -1,0 +1,330 @@
+import type { Pack } from "./types";
+
+// Original practice questions written for ACT Ascend in the style of the enhanced ACT Math section.
+const PHM = "Preparing for Higher Math";
+const IES = "Integrating Essential Skills";
+const MOD = "Modeling";
+const CALC = "Direct Calculation";
+const FIG = "Figure Interpretation";
+const WORD = "Word Problem";
+
+export const practiceMath2: Pack = {
+  id: "practice-math-2",
+  title: "Math practice set 2",
+  subject: "math",
+  description: "50 more questions across every ACT math area, 18 with diagrams, graphs or tables.",
+  questions: [
+    {
+      key: "m2-01", topic: "Number and Quantity", skill: "Absolute Value", category: IES, qtype: CALC, difficulty: "easy",
+      question: "What is the value of $|-7| - |3 - 8|$?",
+      choices: ["$2$", "$4$", "$12$", "$18$"], answer: "A",
+      explanation: "Absolute value is distance from zero, so $|-7| = 7$ and $|3 - 8| = |-5| = 5$. Then $7 - 5 = 2$. Treating $|3 - 8|$ as $-5$ gives $7 + 5 = 12$.",
+    },
+    {
+      key: "m2-02", topic: "Algebra", skill: "Linear Equations", category: PHM, qtype: CALC, difficulty: "easy",
+      question: "What value of $x$ satisfies $\\dfrac{x}{4} + 3 = 11$?",
+      choices: ["$2$", "$32$", "$44$", "$56$"], answer: "B",
+      explanation: "Subtract 3 first: $\\frac{x}{4} = 8$. Then multiply by 4: $x = 32$. Dividing by 4 instead of multiplying gives $2$, and adding 3 instead of subtracting gives $56$.",
+    },
+    {
+      key: "m2-03", topic: "Number and Quantity", skill: "Percentages", category: IES, qtype: WORD, difficulty: "easy",
+      question: "Forty-five is 30% of what number?",
+      choices: ["$150$", "$300$", "$450$", "$1{,}500$"], answer: "A",
+      explanation: "Write the equation $0.30n = 45$ and divide: $n = 45 \\div 0.30 = 150$. Check: 30% of 150 is 45. Finding 30% of 45 instead gives $13.5$.",
+    },
+    {
+      key: "m2-04", topic: "Geometry", skill: "Area", category: IES, qtype: FIG, difficulty: "easy", figure: "math/m2-parallelogram.svg",
+      question: "The parallelogram shown has a base of 10 centimeters, a slanted side of 7 centimeters and a height of 6 centimeters. What is its area, in square centimeters?",
+      choices: ["$30$", "$42$", "$60$", "$70$"], answer: "C",
+      explanation: "The area of a parallelogram is base times height, where the height is perpendicular to the base: $10 \\times 6 = 60$. Multiplying the base by the slanted side gives $70$, which is too big because the slanted side isn't the height.",
+    },
+    {
+      key: "m2-05", topic: "Number and Quantity", skill: "Ratios & Proportions", category: IES, qtype: WORD, difficulty: "easy",
+      question: "On a map, 1 inch represents 25 miles. Two towns are 3.4 inches apart on the map. How many miles apart are the towns?",
+      choices: ["$85$", "$95$", "$125$", "$850$"], answer: "A",
+      explanation: "Multiply the map distance by the scale: $3.4 \\times 25 = 85$ miles. The answer $850$ comes from multiplying by 250 by mistake.",
+    },
+    {
+      key: "m2-06", topic: "Number and Quantity", skill: "Exponents", category: PHM, qtype: CALC, difficulty: "easy",
+      question: "Which of the following is equivalent to $(x^4y^2)^3$?",
+      choices: ["$x^7y^5$", "$x^{12}y^6$", "$x^{12}y^5$", "$x^{64}y^8$"], answer: "B",
+      explanation: "Raising a power to a power multiplies the exponents: $(x^4)^3 = x^{12}$ and $(y^2)^3 = y^6$. Adding the exponents instead gives $x^7y^5$.",
+    },
+    {
+      key: "m2-07", topic: "Algebra", skill: "Inequalities", category: PHM, qtype: FIG, difficulty: "easy", figure: "math/m2-numberline.svg",
+      question: "Which inequality is graphed on the number line?",
+      choices: ["$x \\le -2$", "$x < -2$", "$x > -2$", "$x \\ge -2$"], answer: "D",
+      explanation: "The dot at $-2$ is filled in, so $-2$ is included, which means $\\ge$ or $\\le$. The arrow points right, toward larger numbers, so the graph shows $x \\ge -2$. An open dot would mean $>$.",
+    },
+    {
+      key: "m2-08", topic: "Statistics and Probability", skill: "Mean & Median", category: IES, qtype: WORD, difficulty: "easy",
+      question: "The mean of five numbers is 12. Four of the numbers are 8, 10, 15 and 9. What is the fifth number?",
+      choices: ["$12$", "$15$", "$18$", "$21$"], answer: "C",
+      explanation: "A mean of 12 for five numbers means they add to $5 \\times 12 = 60$. The four known numbers add to $42$, so the fifth is $60 - 42 = 18$.",
+    },
+    {
+      key: "m2-09", topic: "Geometry", skill: "Circles", category: PHM, qtype: FIG, difficulty: "easy", figure: "math/m2-circle.svg",
+      question: "The circle shown has a diameter of 14 inches. What is its area, in square inches?",
+      choices: ["$7\\pi$", "$14\\pi$", "$49\\pi$", "$196\\pi$"], answer: "C",
+      explanation: "The radius is half the diameter, 7. Area is $\\pi r^2 = 49\\pi$. Using the diameter as the radius gives $196\\pi$, and $14\\pi$ is the circumference.",
+    },
+    {
+      key: "m2-10", topic: "Functions", skill: "Evaluating Functions", category: PHM, qtype: CALC, difficulty: "easy",
+      question: "If $f(x) = 3x^2 - 2x$, what is $f(-1)$?",
+      choices: ["$-5$", "$-1$", "$1$", "$5$"], answer: "D",
+      explanation: "Substitute carefully: $3(-1)^2 - 2(-1) = 3(1) + 2 = 5$. Squaring gives a positive 1, and subtracting a negative adds. Missing that second sign gives $1$.",
+    },
+    {
+      key: "m2-11", topic: "Number and Quantity", skill: "Percentages", category: IES, qtype: WORD, difficulty: "medium",
+      question: "After a 25% discount, a shirt costs \\$18. What was the original price?",
+      choices: ["\\$22.50", "\\$24.00", "\\$36.00", "\\$72.00"], answer: "B",
+      explanation: "After a 25% discount the shirt costs 75% of the original: $0.75p = 18$, so $p = 24$. Adding 25% of \\$18 gives \\$22.50, which takes the percent of the wrong price.",
+    },
+    {
+      key: "m2-12", topic: "Algebra", skill: "Coordinate Plane", category: PHM, qtype: FIG, difficulty: "easy", figure: "math/m2-line.svg",
+      question: "Which equation describes the line shown in the standard $(x, y)$ coordinate plane?",
+      choices: ["$y = -2x + 3$", "$y = 2x + 3$", "$y = -\\frac{1}{2}x + 3$", "$y = 3x - 2$"], answer: "A",
+      explanation: "The line crosses the $y$-axis at 3. From $(0, 3)$ to $(2, -1)$ it falls 4 while moving right 2, so the slope is $-2$. That gives $y = -2x + 3$.",
+    },
+    {
+      key: "m2-13", topic: "Algebra", skill: "Systems of Equations", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "If $x + y = 10$ and $x - y = 4$, what is the value of $xy$?",
+      choices: ["$12$", "$15$", "$18$", "$21$"], answer: "D",
+      explanation: "Add the equations: $2x = 14$, so $x = 7$ and $y = 3$. Then $xy = 21$.",
+    },
+    {
+      key: "m2-14", topic: "Algebra", skill: "Factoring", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "Which of the following is a complete factorization of $2x^2 - 18$?",
+      choices: ["$2(x - 3)^2$", "$2(x - 9)(x + 1)$", "$(2x - 6)(x - 3)$", "$2(x - 3)(x + 3)$"], answer: "D",
+      explanation: "Factor out 2 first: $2(x^2 - 9)$. Then $x^2 - 9$ is a difference of squares: $(x - 3)(x + 3)$. So $2x^2 - 18 = 2(x - 3)(x + 3)$. Expanding $2(x - 3)^2$ gives a middle term, $-12x$, that the original doesn't have.",
+    },
+    {
+      key: "m2-15", topic: "Geometry", skill: "Triangles", category: PHM, qtype: FIG, difficulty: "easy", figure: "math/m2-iso.svg",
+      question: "In the isosceles triangle shown, the two marked sides are equal and the top angle measures $40^\\circ$. What is the value of $x$?",
+      choices: ["$40$", "$70$", "$80$", "$140$"], answer: "B",
+      explanation: "The angles opposite the equal sides are equal, so both base angles are $x$. Then $40 + 2x = 180$, giving $x = 70$. The answer $140$ is the sum of the two base angles.",
+    },
+    {
+      key: "m2-16", topic: "Number and Quantity", skill: "Rates", category: IES, qtype: WORD, difficulty: "medium",
+      question: "A train travels 240 miles in 3 hours 12 minutes. What is its average speed, in miles per hour?",
+      choices: ["$75$", "$77$", "$80$", "$85$"], answer: "A",
+      explanation: "Convert the time to hours: 12 minutes is $\\frac{12}{60} = 0.2$ hour, so the trip takes 3.2 hours. Then $240 \\div 3.2 = 75$. Writing the time as 3.12 hours gives about 77, and ignoring the minutes gives 80.",
+    },
+    {
+      key: "m2-17", topic: "Statistics and Probability", skill: "Probability", category: PHM, qtype: WORD, difficulty: "easy",
+      question: "A bag holds 3 red marbles and 5 blue marbles. One marble is drawn at random. What is the probability that it is NOT red?",
+      choices: ["$\\frac{3}{8}$", "$\\frac{1}{2}$", "$\\frac{5}{8}$", "$\\frac{5}{3}$"], answer: "C",
+      explanation: "Five of the 8 marbles are not red, so the probability is $\\frac{5}{8}$. A probability can never be more than 1, so $\\frac{5}{3}$ is impossible.",
+    },
+    {
+      key: "m2-18", topic: "Statistics and Probability", skill: "Data Interpretation", category: IES, qtype: FIG, difficulty: "easy", figure: "math/m2-rain.svg",
+      question: "The line graph shows a town's rainfall for six months. In which month did rainfall increase the most compared with the month before?",
+      choices: ["February", "March", "April", "June"], answer: "B",
+      explanation: "Rainfall went from 3 to 4 inches in February (+1), 4 to 6 in March (+2), then fell in April, May and June. The largest increase was in March.",
+    },
+    {
+      key: "m2-19", topic: "Functions", skill: "Exponential Equations", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "What value of $x$ satisfies $2^{x + 1} = 32$?",
+      choices: ["$4$", "$5$", "$15$", "$16$"], answer: "A",
+      explanation: "Write 32 as a power of 2: $32 = 2^5$. So $x + 1 = 5$ and $x = 4$. The answer $5$ forgets to subtract the 1.",
+    },
+    {
+      key: "m2-20", topic: "Algebra", skill: "Linear Models", category: MOD, qtype: WORD, difficulty: "medium",
+      question: "A plumber charges a flat fee plus an hourly rate. A 2-hour job costs \\$150 and a 5-hour job costs \\$285. What is the hourly rate?",
+      choices: ["\\$45", "\\$57", "\\$60", "\\$75"], answer: "A",
+      explanation: "The extra 3 hours cost $285 - 150 = 135$ dollars, so the rate is $135 \\div 3 = 45$ dollars per hour. Dividing 150 by 2 gives \\$75, but that wrongly includes the flat fee.",
+    },
+    {
+      key: "m2-21", topic: "Trigonometry", skill: "Special Right Triangles", category: PHM, qtype: FIG, difficulty: "medium", figure: "math/m2-30tri.svg",
+      question: "In the right triangle shown, the hypotenuse is 10 and one angle measures $30^\\circ$. What is the length $x$ of the side opposite the $30^\\circ$ angle?",
+      choices: ["$5$", "$5\\sqrt{2}$", "$5\\sqrt{3}$", "$10\\sqrt{3}$"], answer: "A",
+      explanation: "In a 30-60-90 triangle, the side opposite $30^\\circ$ is half the hypotenuse: $x = 5$. You can also use $\\sin 30^\\circ = \\frac{x}{10} = \\frac{1}{2}$. The side $5\\sqrt{3}$ is opposite the $60^\\circ$ angle.",
+    },
+    {
+      key: "m2-22", topic: "Functions", skill: "Quadratic Graphs", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "What is the minimum value of $y = 2(x - 3)^2 + 5$?",
+      choices: ["$2$", "$3$", "$5$", "$10$"], answer: "C",
+      explanation: "The squared part, $2(x - 3)^2$, is never negative, and it equals 0 when $x = 3$. So the smallest $y$ can be is $0 + 5 = 5$. The answer $3$ is the $x$-value where the minimum happens.",
+    },
+    {
+      key: "m2-23", topic: "Functions", skill: "Linear Functions", category: PHM, qtype: FIG, difficulty: "medium", figure: "math/m2-table.svg",
+      question: "The table shows values of a linear function $f$. What is $f(10)$?",
+      choices: ["$30$", "$33$", "$35$", "$38$"], answer: "C",
+      explanation: "Each time $x$ goes up 1, $f(x)$ goes up 3, and $f(0) = 5$. So $f(x) = 3x + 5$ and $f(10) = 35$.",
+    },
+    {
+      key: "m2-24", topic: "Geometry", skill: "Volume", category: IES, qtype: FIG, difficulty: "medium", figure: "math/m2-cone.svg",
+      question: "The right circular cone shown has a radius of 3 and a height of 4. What is its volume? (The volume of a cone is $\\frac{1}{3}\\pi r^2 h$.)",
+      choices: ["$12\\pi$", "$15\\pi$", "$24\\pi$", "$36\\pi$"], answer: "A",
+      explanation: "$\\frac{1}{3}\\pi(3^2)(4) = \\frac{1}{3}\\pi(36) = 12\\pi$. Forgetting the $\\frac{1}{3}$ gives $36\\pi$, and $15\\pi$ is the curved surface area.",
+    },
+    {
+      key: "m2-25", topic: "Functions", skill: "Exponential Models", category: MOD, qtype: WORD, difficulty: "medium",
+      question: "A town's population is modeled by $P = 800(1.03)^t$, where $t$ is years after 2020. What does the number 1.03 tell you?",
+      choices: [
+        "The town had 1.03 thousand people in 2020.",
+        "The population grows by 3% each year.",
+        "The town gains 103 people each year.",
+        "The population will be 1.03 times larger after 100 years.",
+      ],
+      answer: "B",
+      explanation: "Multiplying by 1.03 each year keeps 100% and adds 3%, so the population grows by 3% per year. The starting population is 800, not 1.03 thousand, and exponential growth isn't a fixed number of people each year.",
+    },
+    {
+      key: "m2-26", topic: "Number and Quantity", skill: "Complex Numbers", category: PHM, qtype: CALC, difficulty: "hard",
+      question: "Given $i = \\sqrt{-1}$, which of the following is equal to $\\dfrac{2 + i}{1 - i}$?",
+      choices: ["$\\dfrac{3 + i}{2}$", "$\\dfrac{1 - 3i}{2}$", "$\\dfrac{1 + 3i}{2}$", "$1 + 3i$"], answer: "C",
+      explanation: "Multiply the top and bottom by the conjugate $1 + i$. Top: $(2 + i)(1 + i) = 2 + 2i + i + i^2 = 1 + 3i$. Bottom: $(1 - i)(1 + i) = 1 - i^2 = 2$. The result is $\\frac{1 + 3i}{2}$. Forgetting to divide by 2 gives $1 + 3i$.",
+    },
+    {
+      key: "m2-27", topic: "Geometry", skill: "Circles", category: PHM, qtype: FIG, difficulty: "medium", figure: "math/m2-inscribed-angle.svg",
+      question: "In the circle shown, minor arc $AB$ measures $110^\\circ$, and point $C$ is on the circle. What is the measure of $\\angle ACB$, in degrees?",
+      choices: ["$35$", "$55$", "$110$", "$220$"], answer: "B",
+      explanation: "An inscribed angle is half of the arc it cuts off: $\\frac{110}{2} = 55$. The answer $110$ would be the central angle at the center of the circle, not an angle on the circle.",
+    },
+    {
+      key: "m2-28", topic: "Functions", skill: "Logarithms", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "What is the value of $\\log_2 8 + \\log_3 9$?",
+      choices: ["$1$", "$5$", "$6$", "$17$"], answer: "B",
+      explanation: "$\\log_2 8 = 3$ because $2^3 = 8$, and $\\log_3 9 = 2$ because $3^2 = 9$. The sum is $5$. Adding the 8 and the 9 gives $17$, which isn't what a logarithm means.",
+    },
+    {
+      key: "m2-29", topic: "Number and Quantity", skill: "Rates", category: IES, qtype: WORD, difficulty: "easy",
+      question: "Lena reads 30 pages in 45 minutes. At that rate, how many pages can she read in 2 hours?",
+      choices: ["$60$", "$75$", "$80$", "$90$"], answer: "C",
+      explanation: "In 45 minutes she reads 30 pages, so in 15 minutes she reads 10. Two hours is 120 minutes, or eight 15-minute blocks, so she reads $8 \\times 10 = 80$ pages.",
+    },
+    {
+      key: "m2-30", topic: "Statistics and Probability", skill: "Scatterplots & Trends", category: IES, qtype: FIG, difficulty: "easy", figure: "math/m2-scatter-neg.svg",
+      question: "The scatterplot shows the age and value of 12 used cars. Which statement best describes the relationship between age and value?",
+      choices: ["A strong positive association", "No association", "A weak positive association", "A strong negative association"], answer: "D",
+      explanation: "As age increases, value decreases, so the association is negative. The points lie close to a line, so it is strong.",
+    },
+    {
+      key: "m2-31", topic: "Statistics and Probability", skill: "Mean & Standard Deviation", category: IES, qtype: CALC, difficulty: "hard",
+      question: "Every value in a data set is increased by 5. Which statement describes the effect on the mean and the standard deviation?",
+      choices: [
+        "Both increase by 5.",
+        "The mean stays the same, and the standard deviation increases by 5.",
+        "Both stay the same.",
+        "The mean increases by 5, and the standard deviation stays the same.",
+      ],
+      answer: "D",
+      explanation: "Adding 5 to every value shifts the whole data set up by 5, so the mean goes up by 5. The values are still the same distance from each other and from the mean, so the spread (standard deviation) doesn't change.",
+    },
+    {
+      key: "m2-32", topic: "Algebra", skill: "Inequalities", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "How many integers satisfy $-3 < 2x + 1 \\le 9$?",
+      choices: ["$4$", "$5$", "$6$", "$7$"], answer: "C",
+      explanation: "Subtract 1 everywhere: $-4 < 2x \\le 8$. Divide by 2: $-2 < x \\le 4$. The integers are $-1, 0, 1, 2, 3, 4$, which is six numbers. $-2$ is not included because of the strict $<$.",
+    },
+    {
+      key: "m2-33", topic: "Geometry", skill: "Arcs & Sectors", category: PHM, qtype: FIG, difficulty: "medium", figure: "math/m2-sector.svg",
+      question: "The shaded sector has a radius of 6 and a central angle of $120^\\circ$. What is the area of the shaded sector?",
+      choices: ["$2\\pi$", "$4\\pi$", "$6\\pi$", "$12\\pi$"], answer: "D",
+      explanation: "$120^\\circ$ is $\\frac{1}{3}$ of a full circle, and the whole circle's area is $\\pi(6^2) = 36\\pi$. So the sector is $\\frac{36\\pi}{3} = 12\\pi$. The value $4\\pi$ is the arc length, not the area.",
+    },
+    {
+      key: "m2-34", topic: "Functions", skill: "Inverse Functions", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "If $f(x) = 4x - 7$, what is $f^{-1}(5)$?",
+      choices: ["$-2$", "$3$", "$13$", "$27$"], answer: "B",
+      explanation: "$f^{-1}(5)$ is the input that makes $f$ output 5: $4x - 7 = 5$, so $x = 3$. Computing $f(5) = 13$ instead goes the wrong direction.",
+    },
+    {
+      key: "m2-35", topic: "Functions", skill: "Sequences", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "In an arithmetic sequence, the 3rd term is 11 and the 7th term is 27. What is the 1st term?",
+      choices: ["$3$", "$4$", "$7$", "$11$"], answer: "A",
+      explanation: "From term 3 to term 7 is 4 steps that add $27 - 11 = 16$, so each step adds 4. Going back two steps from the 3rd term: $11 - 8 = 3$. The answer $4$ is the common difference.",
+    },
+    {
+      key: "m2-36", topic: "Geometry", skill: "Conic Sections", category: PHM, qtype: FIG, difficulty: "medium", figure: "math/m2-circle-grid.svg",
+      question: "Which equation describes the circle shown in the standard $(x, y)$ coordinate plane?",
+      choices: ["$(x + 2)^2 + (y - 1)^2 = 9$", "$(x - 2)^2 + (y + 1)^2 = 3$", "$(x - 2)^2 + (y + 1)^2 = 9$", "$(x - 2)^2 + (y - 1)^2 = 9$"], answer: "C",
+      explanation: "The center is $(2, -1)$ and the radius is 3. A circle's equation is $(x - h)^2 + (y - k)^2 = r^2$, so it is $(x - 2)^2 + (y + 1)^2 = 9$. The right side is $r^2 = 9$, not $r = 3$.",
+    },
+    {
+      key: "m2-37", topic: "Number and Quantity", skill: "Fractions & Percents", category: IES, qtype: WORD, difficulty: "medium",
+      question: "In a class of 40 students, 25% walk to school. Of the students who do not walk, $\\frac{3}{5}$ ride the bus. How many students ride the bus?",
+      choices: ["$18$", "$20$", "$24$", "$30$"], answer: "A",
+      explanation: "25% of 40 is 10, so 30 students don't walk. Then $\\frac{3}{5}$ of 30 is 18. Taking $\\frac{3}{5}$ of all 40 gives 24.",
+    },
+    {
+      key: "m2-38", topic: "Trigonometry", skill: "Right Triangle Trig", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "If $\\tan\\theta = \\frac{3}{4}$ and $0^\\circ < \\theta < 90^\\circ$, what is $\\cos\\theta$?",
+      choices: ["$\\frac{3}{5}$", "$\\frac{3}{4}$", "$\\frac{4}{5}$", "$\\frac{5}{4}$"], answer: "C",
+      explanation: "Draw a right triangle with opposite side 3 and adjacent side 4. The hypotenuse is 5 (a 3-4-5 triangle), so $\\cos\\theta = \\frac{\\text{adjacent}}{\\text{hypotenuse}} = \\frac{4}{5}$. The value $\\frac{3}{5}$ is $\\sin\\theta$.",
+    },
+    {
+      key: "m2-39", topic: "Statistics and Probability", skill: "Histograms", category: IES, qtype: FIG, difficulty: "easy", figure: "math/m2-histogram.svg",
+      question: "The histogram shows the quiz scores of a class. How many students scored at least 80?",
+      choices: ["$8$", "$10$", "$13$", "$20$"], answer: "B",
+      explanation: "\"At least 80\" includes the 80–89 bar (8 students) and the 90–99 bar (2 students), for 10. Counting only the 80–89 bar gives 8.",
+    },
+    {
+      key: "m2-40", topic: "Algebra", skill: "Polynomials", category: PHM, qtype: CALC, difficulty: "hard",
+      question: "What is the remainder when $p(x) = x^3 - 2x^2 + 4$ is divided by $x - 2$?",
+      choices: ["$-4$", "$0$", "$2$", "$4$"], answer: "D",
+      explanation: "By the Remainder Theorem, the remainder from dividing by $x - 2$ is $p(2) = 8 - 8 + 4 = 4$. A remainder of 0 would mean $x - 2$ is a factor.",
+    },
+    {
+      key: "m2-41", topic: "Geometry", skill: "Perimeter & Area", category: MOD, qtype: WORD, difficulty: "hard",
+      question: "A rectangle has a perimeter of 40 feet and an area of 96 square feet. What is the length of its longer side, in feet?",
+      choices: ["$12$", "$14$", "$16$", "$20$"], answer: "A",
+      explanation: "Half the perimeter gives $l + w = 20$, and $lw = 96$. Two numbers that add to 20 and multiply to 96 are 12 and 8, so the longer side is 12. Check: $2(12 + 8) = 40$ and $12 \\times 8 = 96$.",
+    },
+    {
+      key: "m2-42", topic: "Algebra", skill: "Systems of Equations", category: PHM, qtype: FIG, difficulty: "medium", figure: "math/m2-two-lines.svg",
+      question: "The graphs of $y = x + 1$ and $y = -2x + 4$ are shown. What is the solution $(x, y)$ of the system made of these two equations?",
+      choices: ["$(0, 1)$", "$(1, 2)$", "$(2, 0)$", "$(2, 3)$"], answer: "B",
+      explanation: "The solution is where the lines cross, at $(1, 2)$. Check: $1 + 1 = 2$ and $-2(1) + 4 = 2$. The point $(0, 1)$ is on only one of the lines.",
+    },
+    {
+      key: "m2-43", topic: "Number and Quantity", skill: "Exponents & Radicals", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "Which of the following is equal to $\\sqrt{50} + \\sqrt{18}$?",
+      choices: ["$4\\sqrt{2}$", "$6\\sqrt{2}$", "$\\sqrt{68}$", "$8\\sqrt{2}$"], answer: "D",
+      explanation: "Simplify each radical: $\\sqrt{50} = 5\\sqrt{2}$ and $\\sqrt{18} = 3\\sqrt{2}$. Like terms add: $8\\sqrt{2}$. Adding under the radical to get $\\sqrt{68}$ isn't allowed.",
+    },
+    {
+      key: "m2-44", topic: "Functions", skill: "Exponential Models", category: MOD, qtype: WORD, difficulty: "medium",
+      question: "A sample of a substance has a mass of 80 grams and a half-life of 5 days. How many grams remain after 20 days?",
+      choices: ["$5$", "$10$", "$20$", "$40$"], answer: "A",
+      explanation: "20 days is 4 half-lives. Halve four times: $80 \\to 40 \\to 20 \\to 10 \\to 5$. Subtracting a fixed amount each time doesn't model half-life.",
+    },
+    {
+      key: "m2-45", topic: "Geometry", skill: "3-D Figures", category: PHM, qtype: FIG, difficulty: "hard", figure: "math/m2-box3d.svg",
+      question: "The rectangular box shown measures 3 by 4 by 12 inches. What is the length of the diagonal shown, which runs from one corner to the opposite corner through the inside of the box, in inches?",
+      choices: ["$12$", "$13$", "$15$", "$19$"], answer: "B",
+      explanation: "The space diagonal is $\\sqrt{3^2 + 4^2 + 12^2} = \\sqrt{9 + 16 + 144} = \\sqrt{169} = 13$. You can also do it in two steps: the bottom diagonal is $\\sqrt{9 + 16} = 5$, then $\\sqrt{5^2 + 12^2} = 13$. The answer $19$ just adds the edges.",
+    },
+    {
+      key: "m2-46", topic: "Statistics and Probability", skill: "Probability", category: PHM, qtype: WORD, difficulty: "medium",
+      question: "A fair coin is flipped 3 times. What is the probability of getting at least one head?",
+      choices: ["$\\frac{1}{8}$", "$\\frac{3}{8}$", "$\\frac{1}{2}$", "$\\frac{7}{8}$"], answer: "D",
+      explanation: "The only way to get no heads is tails all three times, with probability $\\left(\\frac{1}{2}\\right)^3 = \\frac{1}{8}$. So the chance of at least one head is $1 - \\frac{1}{8} = \\frac{7}{8}$.",
+    },
+    {
+      key: "m2-47", topic: "Functions", skill: "Domain & Range", category: PHM, qtype: CALC, difficulty: "medium",
+      question: "What is the range of $f(x) = x^2 + 1$?",
+      choices: ["All real numbers", "$y \\ge 0$", "$y \\ge 1$", "$y > 1$"], answer: "C",
+      explanation: "$x^2$ is never negative and equals 0 at $x = 0$, so $x^2 + 1$ is at least 1 and reaches 1 exactly. The range is $y \\ge 1$. Using $>$ would wrongly leave out $f(0) = 1$.",
+    },
+    {
+      key: "m2-48", topic: "Trigonometry", skill: "Unit Circle", category: PHM, qtype: FIG, difficulty: "hard", figure: "math/m2-unit-circle.svg",
+      question: "Point $P\\left(-\\frac{\\sqrt{3}}{2}, \\frac{1}{2}\\right)$ lies on the unit circle shown. What is the measure of angle $\\theta$, from the positive $x$-axis counterclockwise to $\\overline{OP}$?",
+      choices: ["$30^\\circ$", "$60^\\circ$", "$120^\\circ$", "$150^\\circ$"], answer: "D",
+      explanation: "On the unit circle, $P = (\\cos\\theta, \\sin\\theta)$. Here $\\sin\\theta = \\frac{1}{2}$ and $\\cos\\theta$ is negative, so $\\theta$ is in Quadrant II with a $30^\\circ$ reference angle: $180^\\circ - 30^\\circ = 150^\\circ$. $120^\\circ$ would have coordinates $\\left(-\\frac{1}{2}, \\frac{\\sqrt{3}}{2}\\right)$.",
+    },
+    {
+      key: "m2-49", topic: "Algebra", skill: "Simplifying Expressions", category: PHM, qtype: CALC, difficulty: "hard",
+      question: "Which of the following is equivalent to $(x + 3)^2 - (x - 3)^2$?",
+      choices: ["$0$", "$18$", "$12x$", "$2x^2 + 18$"], answer: "C",
+      explanation: "Expand both: $(x^2 + 6x + 9) - (x^2 - 6x + 9) = 12x$. The $x^2$ and 9 terms cancel. Writing $(x + 3)^2$ as $x^2 + 9$ (forgetting the middle term) leads to $0$.",
+    },
+    {
+      key: "m2-50", topic: "Algebra", skill: "Graphing Inequalities", category: PHM, qtype: FIG, difficulty: "hard", figure: "math/m2-region.svg",
+      question: "The shaded region and its dashed boundary line are shown in the standard $(x, y)$ coordinate plane. Which inequality does the graph represent?",
+      choices: ["$y < x - 1$", "$y \\le x - 1$", "$y \\ge x - 1$", "$y > x - 1$"], answer: "D",
+      explanation: "The boundary passes through $(0, -1)$ with slope 1, so it is $y = x - 1$. It is dashed, so points on the line are not included ($>$ or $<$). The shading is above the line, so $y > x - 1$. Test $(0, 0)$: $0 > -1$ is true, and $(0, 0)$ is shaded.",
+    },
+  ],
+};

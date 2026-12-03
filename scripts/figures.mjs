@@ -338,6 +338,210 @@ const figures = {
       text(240, y0 + 40, "Illustrative data", "middle", `font-size="11" fill="#555" font-style="italic"`);
     return svg(470, 335, b);
   },
+
+  /* ---------- Practice pack 2: math ---------- */
+
+  "m2-parallelogram.svg": () => {
+    const s = 20, ox = 30, oy = 170, P = (x, y) => [r1(ox + x * s), r1(oy - y * s)], dx = Math.sqrt(13);
+    const pts = [P(0, 0), P(10, 0), P(10 + dx, 6), P(dx, 6)];
+    const b = `<polygon points="${pts.map((p) => p.join(",")).join(" ")}" fill="#eef0f2" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<line x1="${P(dx, 6)[0]}" y1="${P(dx, 6)[1]}" x2="${P(dx, 0)[0]}" y2="${oy}" stroke="#111" stroke-width="1.4" stroke-dasharray="5 4"/>` +
+      `<polyline points="${P(dx, 0)[0] + 10},${oy} ${P(dx, 0)[0] + 10},${oy - 10} ${P(dx, 0)[0]},${oy - 10}" fill="none" stroke="#111" stroke-width="1.2"/>` +
+      text(P(5, 0)[0], oy + 22, "10") + text(P(dx / 2, 3)[0] - 10, P(dx / 2, 3)[1] + 5, "7", "end") + text(P(dx, 3)[0] + 8, P(dx, 3)[1] + 5, "6", "start");
+    return svg(340, 200, b);
+  },
+
+  "m2-numberline.svg": () => {
+    const X = (v) => 30 + (v + 5) * 36, y = 50;
+    let b = line(X(-5) - 16, y, X(5) + 16, y, 1.6) +
+      `<polygon points="${X(-5) - 22},${y} ${X(-5) - 12},${y - 6} ${X(-5) - 12},${y + 6}" fill="#111"/>`;
+    for (let v = -5; v <= 5; v++) b += line(X(v), y - 7, X(v), y + 7, 1.4) + text(X(v), y + 26, v < 0 ? `−${-v}` : v, "middle", `font-size="13"`);
+    b += line(X(-2), y, X(5) + 14, y, 5) + `<polygon points="${X(5) + 26},${y} ${X(5) + 12},${y - 9} ${X(5) + 12},${y + 9}" fill="#111"/>` +
+      `<circle cx="${X(-2)}" cy="${y}" r="7" fill="#111"/>`;
+    return svg(430, 90, b);
+  },
+
+  "m2-circle.svg": () => {
+    const c = [130, 125], R = 100;
+    const b = `<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="#eef0f2" stroke="#111" stroke-width="2"/>` +
+      line(c[0] - R, c[1], c[0] + R, c[1], 1.8) + dot(c[0], c[1]) + text(c[0] + 50, c[1] - 8, "14");
+    return svg(260, 250, b);
+  },
+
+  "m2-line.svg": () => {
+    const g = grid(-5, 5, -5, 5);
+    const b = g.body + line(g.X(-1), g.Y(5), g.X(4), g.Y(-5), 2.5) + dot(g.X(0), g.Y(3)) + dot(g.X(2), g.Y(-1)) +
+      text(g.X(0) + 9, g.Y(3) - 6, "(0, 3)", "start") + text(g.X(2) + 10, g.Y(-1) + 4, "(2, −1)", "start");
+    return svg(g.w, g.h, b);
+  },
+
+  "m2-iso.svg": () => {
+    const h = 200, hb = r1(h * Math.tan((20 * Math.PI) / 180)), top = [150, 30], L = [150 - hb, 230], R = [150 + hb, 230];
+    const tick = (p, q) => {
+      const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const n = [(-(q[1] - p[1]) / len) * 8, ((q[0] - p[0]) / len) * 8];
+      return line(r1(m[0] - n[0]), r1(m[1] - n[1]), r1(m[0] + n[0]), r1(m[1] + n[1]), 2);
+    };
+    const b = `<polygon points="${[top, R, L].map((p) => p.join(",")).join(" ")}" fill="#eef0f2" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` +
+      tick(top, L) + tick(top, R) + arc(top, 34, 250, 290) + text(150, 88, "40°") +
+      arc(R, 30, 110, 180) + text(R[0] - 42, 222, "x°", "end");
+    return svg(300, 260, b);
+  },
+
+  "m2-rain.svg": () => {
+    const data = [["Jan", 3], ["Feb", 4], ["Mar", 6], ["Apr", 5], ["May", 2], ["Jun", 1]];
+    const x0 = 70, y0 = 260, unit = 30, step = 60, X = (i) => x0 + 35 + i * step;
+    let b = text(240, 24, "Monthly rainfall", "middle", `font-weight="bold"`);
+    for (let v = 0; v <= 7; v++) b += line(x0, y0 - v * unit, x0 + 6 * step + 10, y0 - v * unit, 1, v ? "#d4d4d4" : "#111") + text(x0 - 8, y0 - v * unit + 5, v, "end", `font-size="13"`);
+    b += line(x0, y0, x0, y0 - 7 * unit - 4, 1.6) +
+      `<polyline points="${data.map(([, v], i) => `${X(i)},${y0 - v * unit}`).join(" ")}" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>`;
+    data.forEach(([m, v], i) => { b += dot(X(i), y0 - v * unit) + text(X(i), y0 + 20, m, "middle", `font-size="13"`); });
+    b += text(24, y0 - 3.5 * unit, "Rainfall (inches)", "middle", `font-size="13" transform="rotate(-90 24 ${y0 - 3.5 * unit})"`);
+    return svg(460, 290, b);
+  },
+
+  "m2-30tri.svg": () => {
+    const A = [40, 210], B = [r1(40 + 300 * Math.cos(Math.PI / 6)), 210], C = [B[0], 60];
+    const b = `<polygon points="${[A, B, C].map((p) => p.join(",")).join(" ")}" fill="#eef0f2" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<polyline points="${B[0] - 14},210 ${B[0] - 14},196 ${B[0]},196" fill="none" stroke="#111" stroke-width="1.4"/>` +
+      arc(A, 46, 0, 30) + text(A[0] + 54, 202, "30°", "start", `font-size="14"`) +
+      text(r1((A[0] + C[0]) / 2) - 10, r1((A[1] + C[1]) / 2) - 8, "10", "end") + italic(B[0] + 12, 140, "x", "start");
+    return svg(330, 240, b);
+  },
+
+  "m2-table.svg": () => {
+    const cols = [20, 100, 170, 240, 310, 380], rows = [20, 60, 100];
+    const cells = [["x", "0", "1", "2", "3"], ["f(x)", "5", "8", "11", "14"]];
+    let b = `<rect x="20" y="20" width="80" height="80" fill="#e5e7eb"/>`;
+    for (const x of cols.slice(1, -1)) b += line(x, 20, x, 100, 1.4);
+    b += line(20, 60, 380, 60, 1.4) + `<rect x="20" y="20" width="360" height="80" fill="none" stroke="#111" stroke-width="2"/>`;
+    cells.forEach((r, i) => r.forEach((c, j) => { b += text((cols[j] + cols[j + 1]) / 2, rows[i] + 26, c, "middle", j === 0 ? `font-style="italic" font-weight="bold"` : ""); }));
+    return svg(400, 120, b);
+  },
+
+  "m2-cone.svg": () => {
+    const cx = 150, base = 220, apex = 50, rx = 120, ry = 26;
+    const b = `<path d="M ${cx - rx} ${base} L ${cx} ${apex} L ${cx + rx} ${base} A ${rx} ${ry} 0 0 1 ${cx - rx} ${base} Z" fill="#eef0f2" stroke="#111" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M ${cx - rx} ${base} A ${rx} ${ry} 0 0 1 ${cx + rx} ${base}" fill="none" stroke="#111" stroke-width="1.4" stroke-dasharray="5 5"/>` +
+      `<line x1="${cx}" y1="${apex}" x2="${cx}" y2="${base}" stroke="#111" stroke-width="1.4" stroke-dasharray="5 4"/>` +
+      line(cx, base, cx + rx, base, 1.6) + dot(cx, base) +
+      `<polyline points="${cx + 12},${base} ${cx + 12},${base - 12} ${cx},${base - 12}" fill="none" stroke="#111" stroke-width="1.2"/>` +
+      text(cx - 8, (apex + base) / 2 + 5, "4", "end") + text(cx + rx / 2, base + 22, "3");
+    return svg(300, 265, b);
+  },
+
+  "m2-inscribed-angle.svg": () => {
+    const c = [150, 145], R = 105, at = (a) => [r1(c[0] + R * Math.cos((a * Math.PI) / 180)), r1(c[1] - R * Math.sin((a * Math.PI) / 180))];
+    const A = at(235), B = at(345), C = at(110);
+    const dir = (p) => (Math.atan2(-(p[1] - C[1]), p[0] - C[0]) * 180) / Math.PI;
+    let a1 = dir(A), a2 = dir(B);
+    if (a1 < 0) a1 += 360;
+    if (a2 < 0) a2 += 360;
+    const [lo, hi] = [Math.min(a1, a2), Math.max(a1, a2)];
+    const mid = ((lo + hi) / 2) * (Math.PI / 180);
+    const lab = (a, s) => { const p = [c[0] + (R + 20) * Math.cos((a * Math.PI) / 180), c[1] - (R + 20) * Math.sin((a * Math.PI) / 180) + 5]; return italic(r1(p[0]), r1(p[1]), s); };
+    const b = `<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="none" stroke="#111" stroke-width="2"/>` +
+      `<path d="M ${A} A ${R} ${R} 0 0 0 ${B}" fill="none" stroke="#111" stroke-width="4.5"/>` +
+      line(C[0], C[1], A[0], A[1], 2) + line(C[0], C[1], B[0], B[1], 2) + dot(A[0], A[1]) + dot(B[0], B[1]) + dot(C[0], C[1]) +
+      arc(C, 30, lo, hi) + text(r1(C[0] + 46 * Math.cos(mid)), r1(C[1] - 46 * Math.sin(mid) + 5), "x°") +
+      lab(235, "A") + lab(345, "B") + lab(110, "C") + text(at(290)[0] + 18, at(290)[1] + 24, "110°", "start");
+    return svg(320, 300, b);
+  },
+
+  "m2-scatter-neg.svg": () => {
+    const pts = [[0.5, 28], [1, 26], [1.5, 24.5], [2, 22], [3, 20], [3.5, 17], [4.5, 15.5], [5, 13.5], [6, 11], [7, 9], [8, 7.5], [9, 5]];
+    const x0 = 70, y0 = 250, X = (v) => x0 + v * 30, Y = (v) => y0 - v * 7;
+    let b = "";
+    for (let v = 0; v <= 30; v += 5) b += line(x0, Y(v), X(10), Y(v), 1, v ? "#d4d4d4" : "#111") + text(x0 - 8, Y(v) + 5, v, "end", `font-size="12"`);
+    for (let v = 0; v <= 10; v += 2) b += line(X(v), y0, X(v), y0 + 5, 1.4) + text(X(v), y0 + 20, v, "middle", `font-size="12"`);
+    b += line(x0, y0, x0, Y(30) - 4, 1.6) + pts.map(([x, y]) => dot(X(x), Y(y))).join("") +
+      text(X(5), y0 + 44, "Age of car (years)", "middle", `font-size="14"`) +
+      text(24, Y(15), "Value ($ thousands)", "middle", `font-size="14" transform="rotate(-90 24 ${Y(15)})"`);
+    return svg(400, 310, b);
+  },
+
+  "m2-sector.svg": () => {
+    const c = [140, 150], R = 110, p = (a) => [r1(c[0] + R * Math.cos((a * Math.PI) / 180)), r1(c[1] - R * Math.sin((a * Math.PI) / 180))];
+    const b = `<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="none" stroke="#111" stroke-width="2"/>` +
+      `<path d="M ${c} L ${p(0)} A ${R} ${R} 0 0 0 ${p(120)} Z" fill="#9ca3af" fill-opacity="0.55" stroke="#111" stroke-width="2" stroke-linejoin="round"/>` +
+      dot(c[0], c[1]) + arc(c, 26, 0, 120) + text(c[0] + 18, c[1] - 34, "120°", "start", `font-size="14"`) + text(c[0] + R / 2, c[1] + 20, "6");
+    return svg(280, 290, b);
+  },
+
+  "m2-circle-grid.svg": () => {
+    const g = grid(-2, 6, -5, 3);
+    const b = g.body + `<circle cx="${g.X(2)}" cy="${g.Y(-1)}" r="${3 * 26}" fill="none" stroke="#111" stroke-width="2.5"/>` + dot(g.X(2), g.Y(-1));
+    return svg(g.w, g.h, b);
+  },
+
+  "m2-histogram.svg": () => {
+    const data = [["60–69", 3], ["70–79", 7], ["80–89", 8], ["90–99", 2]];
+    const x0 = 70, y0 = 250, unit = 24, bw = 76;
+    let b = text(x0 + 2 * bw, 24, "Quiz scores", "middle", `font-weight="bold"`);
+    for (let v = 0; v <= 9; v++) b += line(x0, y0 - v * unit, x0 + 4 * bw + 10, y0 - v * unit, 1, v ? "#d4d4d4" : "#111") + text(x0 - 8, y0 - v * unit + 5, v, "end", `font-size="13"`);
+    data.forEach(([r, v], i) => {
+      const x = x0 + i * bw;
+      b += `<rect x="${x}" y="${y0 - v * unit}" width="${bw}" height="${v * unit}" fill="#9ca3af" stroke="#111" stroke-width="1.5"/>` + text(x + bw / 2, y0 + 20, r, "middle", `font-size="13"`);
+    });
+    b += line(x0, y0, x0, y0 - 9 * unit - 4, 1.6) + text(x0 + 2 * bw, y0 + 44, "Score", "middle", `font-size="14"`) +
+      text(24, y0 - 4.5 * unit, "Number of students", "middle", `font-size="13" transform="rotate(-90 24 ${y0 - 4.5 * unit})"`);
+    return svg(400, 310, b);
+  },
+
+  "m2-two-lines.svg": () => {
+    const g = grid(-4, 5, -4, 5);
+    const b = g.body + line(g.X(-4), g.Y(-3), g.X(4), g.Y(5), 2.5) + line(g.X(-0.5), g.Y(5), g.X(4), g.Y(-4), 2.5) + dot(g.X(1), g.Y(2)) +
+      italic(g.X(-3.9), g.Y(0.4), "y = x + 1", "start") + italic(g.X(3.4) + 6, g.Y(-3), "y = −2x + 4", "start");
+    return svg(g.w + 40, g.h, b);
+  },
+
+  "m2-box3d.svg": () => {
+    const s = 22, fx = 40, fy = 200, w = 12 * s, h = 3 * s, dx = 50, dy = -36;
+    const FBL = [fx, fy], FBR = [fx + w, fy], FTL = [fx, fy - h], FTR = [fx + w, fy - h];
+    const sh = (p) => [p[0] + dx, p[1] + dy], BBL = sh(FBL), BBR = sh(FBR), BTL = sh(FTL), BTR = sh(FTR);
+    const poly = (ps, fill) => `<polygon points="${ps.map((p) => p.join(",")).join(" ")}" fill="${fill}" stroke="#111" stroke-width="2" stroke-linejoin="round"/>`;
+    const dash = (p, q) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#111" stroke-width="1.2" stroke-dasharray="5 4"/>`;
+    const b = poly([FTL, FTR, BTR, BTL], "#e5e7eb") + poly([FBR, BBR, BTR, FTR], "#d1d5db") + poly([FBL, FBR, FTR, FTL], "#eef0f2") +
+      dash(FBL, BBL) + dash(BBL, BBR) + dash(BBL, BTL) +
+      `<line x1="${FBL[0]}" y1="${FBL[1]}" x2="${BTR[0]}" y2="${BTR[1]}" stroke="#111" stroke-width="2.4" stroke-dasharray="8 5"/>` +
+      text(fx + w / 2, fy + 22, "12") + text(fx - 8, fy - h / 2 + 5, "3", "end") + text(FBR[0] + dx / 2 + 10, FBR[1] + dy / 2 + 12, "4", "start");
+    return svg(380, 230, b);
+  },
+
+  "m2-unit-circle.svg": () => {
+    const c = [150, 150], R = 100, P = [r1(c[0] + R * Math.cos((150 * Math.PI) / 180)), r1(c[1] - R * Math.sin((150 * Math.PI) / 180))];
+    const b = line(25, c[1], 275, c[1], 1.6) + line(c[0], 275, c[0], 25, 1.6) + italic(272, c[1] - 8, "x") + italic(c[0] + 12, 32, "y", "start") +
+      `<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="none" stroke="#111" stroke-width="2"/>` +
+      line(c[0], c[1], P[0], P[1], 2.2) + dot(P[0], P[1]) + dot(c[0], c[1]) + arc(c, 26, 0, 150) +
+      italic(r1(c[0] + 40 * Math.cos((75 * Math.PI) / 180)), r1(c[1] - 40 * Math.sin((75 * Math.PI) / 180)), "θ") +
+      italic(P[0] - 8, P[1] - 10, "P", "end") + italic(c[0] - 8, c[1] + 20, "O", "end") +
+      text(c[0] + R + 4, c[1] + 18, "1", "start", `font-size="12"`);
+    return svg(300, 300, b);
+  },
+
+  "m2-region.svg": () => {
+    const g = grid(-4, 4, -4, 4);
+    const shade = [[-4, -4], [-3, -4], [4, 3], [4, 4], [-4, 4]].map(([x, y]) => `${g.X(x)},${g.Y(y)}`).join(" ");
+    const b = `<polygon points="${shade}" fill="#9ca3af" fill-opacity="0.45"/>` + g.body +
+      `<line x1="${g.X(-3)}" y1="${g.Y(-4)}" x2="${g.X(4)}" y2="${g.Y(3)}" stroke="#111" stroke-width="2.5" stroke-dasharray="9 6"/>`;
+    return svg(g.w, g.h, b);
+  },
+
+  /* ---------- Practice pack 2: reading ---------- */
+
+  "reading/pr2-lake.svg": () => {
+    const data = [[0, 24], [2, 23.5], [4, 23], [6, 20], [8, 12], [10, 7], [12, 5.5], [16, 4.5], [20, 4]];
+    const x0 = 80, yTop = 70, X = (t) => x0 + t * 12, Y = (d) => yTop + d * 12;
+    let b = text(235, 22, "Summer temperature in a deep lake", "middle", `font-weight="bold"`);
+    for (let t = 0; t <= 25; t += 5) b += line(X(t), Y(0), X(t), Y(20), 1, t ? "#d4d4d4" : "#111") + text(X(t), Y(0) - 8, t, "middle", `font-size="12"`);
+    for (let d = 0; d <= 20; d += 4) b += line(X(0), Y(d), X(25), Y(d), 1, d ? "#d4d4d4" : "#111") + text(X(0) - 8, Y(d) + 4, d, "end", `font-size="12"`);
+    b += `<polyline points="${data.map(([d, t]) => `${X(t)},${Y(d)}`).join(" ")}" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>` +
+      data.map(([d, t]) => dot(X(t), Y(d))).join("") +
+      text(X(12.5), 46, "Water temperature (°C)", "middle", `font-size="13"`) +
+      text(32, Y(10), "Depth (m)", "middle", `font-size="13" transform="rotate(-90 32 ${Y(10)})"`) +
+      text(X(12.5), Y(20) + 30, "Illustrative data", "middle", `font-size="11" fill="#555" font-style="italic"`);
+    return svg(420, 340, b);
+  },
 };
 
 // Bare names go in math/; others name their folder, e.g. "reading/pr-heat.svg".
