@@ -8,13 +8,18 @@ import { practiceReading1 } from "./practice-reading-1";
 import { practiceEnglish2 } from "./practice-english-2";
 import { practiceMath2 } from "./practice-math-2";
 import { practiceReading2 } from "./practice-reading-2";
+import { practiceScience1 } from "./practice-science-1";
+import { practiceMath3 } from "./practice-math-3";
+import { practiceEnglish3 } from "./practice-english-3";
+import { practiceReading3 } from "./practice-reading-3";
 import type { Pack } from "./types";
 
 export { CATEGORIES, packQuestions, type Pack, type PackPassage, type PackQuestion } from "./types";
 
 /** Built-in question packs an admin can load from Admin → Question packs. */
 export const PACKS: readonly Pack[] = [diagMath, diagEnglish, diagReading, practiceEnglish1, practiceMath1, practiceReading1,
-  practiceEnglish2, practiceMath2, practiceReading2];
+  practiceEnglish2, practiceMath2, practiceReading2, practiceScience1,
+  practiceEnglish3, practiceMath3, practiceReading3];
 
 /** Name-based UUID (v5 layout) so reloading a pack updates the same rows and keeps students' history. */
 export async function stableId(name: string): Promise<string> {

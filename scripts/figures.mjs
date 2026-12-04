@@ -33,6 +33,36 @@ function grid(xmin, xmax, ymin, ymax, unit = 26, pad = 22) {
   return { w, h, X, Y, body: b };
 }
 
+/** Data table with a caption: col widths in px, rows of strings. */
+function tbl(x, y, caption, head, rows, cols, fs = 14) {
+  const rh = 30, w = cols.reduce((a, c) => a + c, 0), h = rh * (rows.length + 1);
+  const xs = cols.reduce((a, c) => [...a, a[a.length - 1] + c], [x]);
+  let b = text(x + w / 2, y, caption, "middle", `font-weight="bold"`) + `<rect x="${x}" y="${y + 10}" width="${w}" height="${rh}" fill="#e5e7eb"/>`;
+  for (const cx of xs.slice(1, -1)) b += line(cx, y + 10, cx, y + 10 + h, 1.2);
+  for (let i = 1; i <= rows.length; i++) b += line(x, y + 10 + i * rh, x + w, y + 10 + i * rh, i === 1 ? 1.6 : 1, i === 1 ? "#111" : "#9ca3af");
+  b += `<rect x="${x}" y="${y + 10}" width="${w}" height="${h}" fill="none" stroke="#111" stroke-width="1.8"/>`;
+  [head, ...rows].forEach((r, i) => r.forEach((c, j) => { b += text((xs[j] + xs[j + 1]) / 2, y + 10 + i * rh + 20, c, "middle", `font-size="${fs}"${i === 0 ? ` font-weight="bold"` : ""}`); }));
+  return b;
+}
+
+/** Line graph with gridlines, markers and optional end labels. */
+function plot({ x0, y0, w, h, xmin, xmax, xstep, ymin, ymax, ystep, ygrid = ystep, title, xlabel, ylabel, series }) {
+  const X = (v) => r1(x0 + ((v - xmin) / (xmax - xmin)) * w), Y = (v) => r1(y0 - ((v - ymin) / (ymax - ymin)) * h);
+  let b = text(x0 + w / 2, y0 - h - 16, title, "middle", `font-weight="bold"`);
+  for (let v = ymin; v <= ymax + 1e-9; v += ygrid) b += line(x0, Y(v), x0 + w, Y(v), 1, v === ymin ? "#111" : "#e5e7eb");
+  for (let v = ymin; v <= ymax + 1e-9; v += ystep) b += line(x0, Y(v), x0 + w, Y(v), 1, v === ymin ? "#111" : "#c4c4c4") + text(x0 - 8, Y(v) + 4, v, "end", `font-size="12"`);
+  for (let v = xmin; v <= xmax + 1e-9; v += xstep) b += line(X(v), y0, X(v), y0 - h, 1, "#e5e7eb") + line(X(v), y0, X(v), y0 + 5, 1.4) + text(X(v), y0 + 19, v, "middle", `font-size="12"`);
+  b += line(x0, y0, x0, y0 - h, 1.6) + text(x0 + w / 2, y0 + 40, xlabel, "middle", `font-size="13"`) +
+    text(x0 - 46, y0 - h / 2, ylabel, "middle", `font-size="13" transform="rotate(-90 ${x0 - 46} ${y0 - h / 2})"`);
+  const mark = (m, x, y) => m === "square" ? `<rect x="${x - 4.5}" y="${y - 4.5}" width="9" height="9" fill="#fff" stroke="#111" stroke-width="1.8"/>`
+    : m === "triangle" ? `<polygon points="${x},${y - 6} ${x + 5.5},${y + 4} ${x - 5.5},${y + 4}" fill="#6b7280" stroke="#111" stroke-width="1.2"/>` : dot(x, y);
+  for (const s of series) {
+    b += `<polyline points="${s.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}" fill="none" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` + s.pts.map(([x, y]) => mark(s.marker, X(x), Y(y))).join("");
+    if (s.label) { const [lx, ly] = s.pts[s.pts.length - 1]; b += text(X(lx) + 10, Y(ly) + 5 + (s.dy ?? 0), s.label, "start", `font-size="13" font-weight="bold"`); }
+  }
+  return b;
+}
+
 const figures = {
   "diag-line.svg": () => {
     const g = grid(-5, 5, -5, 5);
@@ -542,6 +572,214 @@ const figures = {
       text(32, Y(10), "Depth (m)", "middle", `font-size="13" transform="rotate(-90 32 ${Y(10)})"`) +
       text(X(12.5), Y(20) + 30, "Illustrative data", "middle", `font-size="11" fill="#555" font-style="italic"`);
     return svg(420, 340, b);
+  },
+
+  /* ---------- Science practice set 1 ---------- */
+
+  "science/s1-light.svg": () => {
+    const data = [["Red", 18], ["Blue", 14], ["Green", 8], ["White", 20]];
+    const x0 = 70, y0 = 270, unit = 8, bw = 56, gap = 30;
+    let b = text(230, 24, "Figure 1: Average height after 14 days", "middle", `font-weight="bold"`);
+    for (let v = 0; v <= 25; v += 5) b += line(x0, y0 - v * unit, x0 + 4 * (bw + gap) + gap, y0 - v * unit, 1, v ? "#d4d4d4" : "#111") + text(x0 - 8, y0 - v * unit + 5, v, "end", `font-size="12"`);
+    data.forEach(([n, v], i) => {
+      const x = x0 + gap + i * (bw + gap);
+      b += `<rect x="${x}" y="${y0 - v * unit}" width="${bw}" height="${v * unit}" fill="#9ca3af" stroke="#111" stroke-width="1.5"/>` + text(x + bw / 2, y0 + 20, n, "middle", `font-size="13"`);
+    });
+    b += line(x0, y0, x0, y0 - 25 * unit - 4, 1.6) + text(x0 + 2 * (bw + gap) + gap / 2, y0 + 42, "Light color", "middle", `font-size="13"`) +
+      text(24, y0 - 12.5 * unit, "Height (cm)", "middle", `font-size="13" transform="rotate(-90 24 ${y0 - 12.5 * unit})"`);
+    b += tbl(90, 345, "Table 1", ["Light color", "Days to first true leaf"], [["Red", "5"], ["Blue", "4"], ["Green", "7"], ["White", "4"]], [130, 170]);
+    return svg(460, 520, b);
+  },
+
+  "science/s2-pendulum.svg": () => {
+    let b = tbl(40, 30, "Table 1 (Study 1)", ["Length (m)", "Period (s)"], [["0.25", "1.00"], ["0.50", "1.42"], ["1.00", "2.01"], ["2.00", "2.84"]], [120, 120]);
+    b += tbl(40, 250, "Table 2 (Study 2)", ["Mass (g)", "Period (s)"], [["50", "2.01"], ["100", "2.01"], ["200", "2.00"], ["400", "2.01"]], [120, 120]);
+    b += tbl(40, 470, "Table 3 (Study 3)", ["Release angle", "Period (s)"], [["5°", "2.00"], ["10°", "2.01"], ["20°", "2.02"], ["40°", "2.07"]], [120, 120]);
+    return svg(320, 680, b);
+  },
+
+  "science/s3-solubility.svg": () => {
+    const T = [0, 20, 40, 60, 80, 100];
+    return svg(480, 400, plot({ x0: 80, y0: 330, w: 330, h: 290, xmin: 0, xmax: 100, xstep: 20, ymin: 0, ymax: 250, ystep: 50, ygrid: 10,
+      title: "Figure 1: Solubility in water", xlabel: "Temperature (°C)", ylabel: "Solubility (g per 100 g water)",
+      series: [
+        { pts: T.map((t, i) => [t, [13, 32, 64, 110, 169, 246][i]]), marker: "circle", label: "KNO₃" },
+        { pts: T.map((t, i) => [t, [28, 34, 40, 46, 51, 56][i]]), marker: "square", label: "KCl" },
+        { pts: T.map((t, i) => [t, [36, 36, 37, 37, 38, 40][i]]), marker: "triangle", label: "NaCl", dy: 16 },
+      ] }));
+  },
+
+  "science/s4-enzyme.svg": () => {
+    const e1 = plot({ x0: 80, y0: 260, w: 300, h: 200, xmin: 10, xmax: 60, xstep: 10, ymin: 0, ymax: 35, ystep: 5,
+      title: "Figure 1 (Experiment 1, pH 7)", xlabel: "Temperature (°C)", ylabel: "O₂ in 1 min (mL)",
+      series: [{ pts: [[10, 8], [20, 15], [30, 24], [40, 30], [50, 18], [60, 4]], marker: "circle" }] });
+    const e2 = plot({ x0: 80, y0: 590, w: 300, h: 200, xmin: 3, xmax: 11, xstep: 2, ymin: 0, ymax: 35, ystep: 5,
+      title: "Figure 2 (Experiment 2, 30°C)", xlabel: "pH", ylabel: "O₂ in 1 min (mL)",
+      series: [{ pts: [[3, 2], [5, 12], [7, 24], [9, 16], [11, 3]], marker: "square" }] });
+    return svg(420, 650, e1 + e2);
+  },
+
+  "science/s6-altitude.svg": () =>
+    svg(540, 330, tbl(20, 30, "Table 1", ["Altitude (km)", "Pressure (kPa)", "Air temp. (°C)", "Water boils at (°C)"],
+      [["0", "101.3", "15", "100"], ["2", "79.5", "2", "93"], ["4", "61.6", "−11", "87"], ["6", "47.2", "−24", "80"], ["8", "35.6", "−37", "73"], ["10", "26.5", "−50", "66"], ["12", "19.4", "−56", "60"]],
+      [110, 120, 120, 150], 13)),
+
+  "science/s7-tablet.svg": () => {
+    let b = plot({ x0: 80, y0: 250, w: 300, h: 190, xmin: 10, xmax: 50, xstep: 10, ymin: 0, ymax: 70, ystep: 10,
+      title: "Figure 1 (Study 1): Whole tablet, 200 mL", xlabel: "Water temperature (°C)", ylabel: "Time to dissolve (s)",
+      series: [{ pts: [[10, 62], [20, 45], [30, 33], [40, 24], [50, 18]], marker: "circle" }] });
+    b += tbl(60, 330, "Table 1 (Study 2): 20°C, 200 mL", ["Tablet form", "Time (s)"], [["Whole", "45"], ["4 pieces", "31"], ["Powder", "19"]], [160, 120]);
+    b += tbl(60, 510, "Table 2 (Study 3): Whole tablet, 20°C", ["Water volume (mL)", "Time (s)"], [["100", "46"], ["200", "45"], ["400", "44"]], [160, 120]);
+    return svg(420, 680, b);
+  },
+
+  /* ---------- Practice pack 3: math ---------- */
+
+  "m3-rect-diag.svg": () => {
+    const s = 30, x = 30, y = 30, w = 8 * s, h = 6 * s;
+    const b = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#eef0f2" stroke="#111" stroke-width="2.2"/>` +
+      line(x, y + h, x + w, y, 2) + text(x + w / 2, y + h + 22, "8") + text(x + w + 10, y + h / 2 + 5, "6", "start") +
+      italic(x + w / 2 - 6, y + h / 2 - 8, "d", "end");
+    return svg(310, 255, b);
+  },
+
+  "m3-bar-sales.svg": () => {
+    const data = [["Cookies", 24], ["Brownies", 18], ["Muffins", 30], ["Pies", 12]];
+    const x0 = 60, y0 = 250, unit = 6, bw = 60, gap = 28;
+    let b = text(230, 24, "Items sold at the bake sale", "middle", `font-weight="bold"`);
+    for (let v = 0; v <= 35; v += 5) b += line(x0, y0 - v * unit, x0 + 4 * (bw + gap) + gap, y0 - v * unit, 1, v ? "#d4d4d4" : "#111") + text(x0 - 8, y0 - v * unit + 5, v, "end", `font-size="12"`);
+    data.forEach(([n, v], i) => {
+      const x = x0 + gap + i * (bw + gap);
+      b += `<rect x="${x}" y="${y0 - v * unit}" width="${bw}" height="${v * unit}" fill="#9ca3af" stroke="#111" stroke-width="1.5"/>` + text(x + bw / 2, y0 + 20, n, "middle", `font-size="13"`);
+    });
+    b += line(x0, y0, x0, y0 - 35 * unit - 4, 1.6) + text(22, y0 - 17.5 * unit, "Number sold", "middle", `font-size="13" transform="rotate(-90 22 ${y0 - 17.5 * unit})"`);
+    return svg(440, 280, b);
+  },
+
+  "m3-angles-line.svg": () => {
+    const c = [190, 150], a = 120, t = (a * Math.PI) / 180;
+    const b = line(20, 150, 360, 150, 2.2) + line(c[0], c[1], r1(c[0] + 150 * Math.cos(t)), r1(c[1] - 150 * Math.sin(t)), 2.2) + dot(c[0], c[1]) +
+      arc(c, 30, 0, a) + arc(c, 42, a, 180) + text(c[0] + 38, c[1] - 30, "(3x)°", "start") + text(c[0] - 78, c[1] - 12, "(x + 20)°", "end");
+    return svg(380, 180, b);
+  },
+
+  "m3-coord-tri.svg": () => {
+    const g = grid(-2, 7, -1, 5);
+    const b = `<polygon points="${g.X(0)},${g.Y(0)} ${g.X(6)},${g.Y(0)} ${g.X(0)},${g.Y(4)}" fill="#9ca3af" fill-opacity="0.45" stroke="#111" stroke-width="2.4"/>` + g.body +
+      dot(g.X(6), g.Y(0)) + dot(g.X(0), g.Y(4)) + text(g.X(6), g.Y(0) + 20, "(6, 0)") + text(g.X(0) - 8, g.Y(4) - 4, "(0, 4)", "end");
+    return svg(g.w, g.h, b);
+  },
+
+  "m3-dotplot.svg": () => {
+    const counts = [3, 5, 4, 2, 1], X = (v) => 60 + v * 70, y0 = 200;
+    let b = line(30, y0, 370, y0, 1.6);
+    counts.forEach((n, v) => {
+      b += line(X(v), y0, X(v), y0 + 6, 1.4) + text(X(v), y0 + 24, v, "middle", `font-size="13"`);
+      for (let k = 0; k < n; k++) b += `<circle cx="${X(v)}" cy="${y0 - 16 - k * 22}" r="8" fill="#111"/>`;
+    });
+    b += text(200, y0 + 48, "Number of pets", "middle", `font-size="14"`);
+    return svg(400, 265, b);
+  },
+
+  "m3-similar.svg": () => {
+    const s1 = 24, s2 = 60;
+    const T = (ox, oy, s) => [[ox, oy], [ox + 4 * s, oy], [ox, oy - 3 * s]];
+    const A = T(30, 220, s1), B = T(170, 220, s2 * 0.75);
+    const poly = (p) => `<polygon points="${p.map((q) => q.map(r1).join(",")).join(" ")}" fill="#eef0f2" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>`;
+    const sq = (p) => `<polyline points="${p[0] + 10},${p[1]} ${p[0] + 10},${p[1] - 10} ${p[0]},${p[1] - 10}" fill="none" stroke="#111" stroke-width="1.2"/>`;
+    const b = poly(A) + poly(B) + sq(A[0]) + sq(B[0]) +
+      text(30 + 2 * s1, 242, "4") + text(22, 220 - 1.5 * s1 + 5, "3", "end") +
+      text(170 + 2 * s2 * 0.75, 242, "10") + italic(162, 220 - 1.5 * s2 * 0.75 + 5, "x", "end");
+    return svg(380, 255, b);
+  },
+
+  "m3-slope-line.svg": () => {
+    const g = grid(-4, 6, -2, 6);
+    const b = g.body + line(g.X(-4), g.Y(0), g.X(6), g.Y(5), 2.5) + dot(g.X(-2), g.Y(1)) + dot(g.X(4), g.Y(4)) +
+      text(g.X(-2) - 6, g.Y(1) - 10, "(−2, 1)", "end") + text(g.X(4) + 4, g.Y(4) + 22, "(4, 4)", "start");
+    return svg(g.w, g.h, b);
+  },
+
+  "m3-window.svg": () => {
+    const s = 28, x = 60, y = 90, w = 4 * s, h = 6 * s;
+    const b = `<path d="M ${x} ${y} A ${w / 2} ${w / 2} 0 0 1 ${x + w} ${y} Z" fill="#d1d5db" stroke="#111" stroke-width="2.2"/>` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#eef0f2" stroke="#111" stroke-width="2.2"/>` +
+      text(x + w / 2, y + h + 22, "4 ft") + text(x + w + 10, y + h / 2 + 5, "6 ft", "start");
+    return svg(260, 300, b);
+  },
+
+  "m3-parabola.svg": () => {
+    const g = grid(-3, 5, -5, 4);
+    const pts = [];
+    for (let x = -2; x <= 4.0001; x += 0.05) pts.push(`${g.X(x)},${g.Y(x * x - 2 * x - 3)}`);
+    const b = g.body + `<polyline points="${pts.join(" ")}" fill="none" stroke="#111" stroke-width="2.5"/>` +
+      dot(g.X(-1), g.Y(0)) + dot(g.X(3), g.Y(0)) + italic(g.X(4.1), g.Y(1.2), "y = f(x)", "start");
+    return svg(g.w + 50, g.h, b);
+  },
+
+  "m3-exp-graph.svg": () => {
+    const g = grid(-2, 4, -1, 9);
+    g.body = g.body.replace(`<text x="${g.X(0) - 7}" y="${g.Y(1) + 4}" text-anchor="end" font-size="12">1</text>`, "");
+    const pts = [];
+    for (let x = -2; x <= 3.17; x += 0.05) pts.push(`${g.X(x)},${g.Y(2 ** x)}`);
+    const b = g.body + `<polyline points="${pts.join(" ")}" fill="none" stroke="#111" stroke-width="2.5"/>` +
+      [[0, 1], [1, 2], [2, 4], [3, 8]].map(([x, y]) => dot(g.X(x), g.Y(y)) + text(g.X(x) + 8, g.Y(y) + 4, `(${x}, ${y})`, "start", `font-size="13"`)).join("");
+    return svg(g.w + 20, g.h, b);
+  },
+
+  "m3-trig.svg": () => {
+    const A = [40, 200], B = [280, 200], C = [280, 100];
+    const b = `<polygon points="${[A, B, C].map((p) => p.join(",")).join(" ")}" fill="#eef0f2" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<polyline points="268,200 268,188 280,188" fill="none" stroke="#111" stroke-width="1.4"/>` + arc(A, 40, 0, 22.6) +
+      italic(A[0] + 48, 194, "θ", "start") + text(160, 222, "12") + text(292, 155, "5", "start") + text(150, 138, "13", "end");
+    return svg(320, 235, b);
+  },
+
+  "m3-chord.svg": () => {
+    const c = [140, 140], s = 8, R = 13 * s;
+    const b = `<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="none" stroke="#111" stroke-width="2"/>` +
+      line(c[0] - 12 * s, c[1] + 5 * s, c[0] + 12 * s, c[1] + 5 * s, 2.4) +
+      `<line x1="${c[0]}" y1="${c[1]}" x2="${c[0]}" y2="${c[1] + 5 * s}" stroke="#111" stroke-width="1.4" stroke-dasharray="5 4"/>` +
+      line(c[0], c[1], c[0] + 12 * s, c[1] + 5 * s, 1.6) + dot(c[0], c[1]) +
+      `<polyline points="${c[0] + 10},${c[1] + 5 * s} ${c[0] + 10},${c[1] + 5 * s - 10} ${c[0]},${c[1] + 5 * s - 10}" fill="none" stroke="#111" stroke-width="1.2"/>` +
+      text(c[0] - 8, c[1] + 2.5 * s + 5, "5", "end") + text(c[0] + 6 * s + 4, c[1] + 2.5 * s - 6, "13", "start") + italic(c[0] - 10, c[1] - 8, "O", "end");
+    return svg(280, 280, b);
+  },
+
+  "m3-prism.svg": () => {
+    const F = [[40, 220], [160, 220], [40, 140]], d = [150, -60], sh = (p) => [p[0] + d[0], p[1] + d[1]];
+    const Bk = F.map(sh);
+    const poly = (ps, fill) => `<polygon points="${ps.map((p) => p.join(",")).join(" ")}" fill="${fill}" stroke="#111" stroke-width="2" stroke-linejoin="round"/>`;
+    const b = poly([F[1], Bk[1], Bk[2], F[2]], "#d1d5db") + poly(F, "#eef0f2") +
+      `<line x1="${Bk[0][0]}" y1="${Bk[0][1]}" x2="${Bk[2][0]}" y2="${Bk[2][1]}" stroke="#111" stroke-width="1.2" stroke-dasharray="5 4"/>` +
+      `<line x1="${F[0][0]}" y1="${F[0][1]}" x2="${Bk[0][0]}" y2="${Bk[0][1]}" stroke="#111" stroke-width="1.2" stroke-dasharray="5 4"/>` +
+      `<line x1="${Bk[0][0]}" y1="${Bk[0][1]}" x2="${Bk[1][0]}" y2="${Bk[1][1]}" stroke="#111" stroke-width="1.2" stroke-dasharray="5 4"/>` +
+      `<polyline points="50,220 50,210 40,210" fill="none" stroke="#111" stroke-width="1.2"/>` +
+      text(100, 242, "6") + text(30, 185, "4", "end") + text(F[1][0] + d[0] / 2 + 12, F[1][1] + d[1] / 2 + 14, "10", "start");
+    return svg(360, 260, b);
+  },
+
+  "m3-two-way.svg": () => {
+    const cols = [20, 140, 240, 340, 440], rows = [20, 60, 100, 140, 180];
+    const cells = [["", "Sports", "Music", "Total"], ["9th grade", "20", "15", "35"], ["10th grade", "25", "10", "35"], ["Total", "45", "25", "70"]];
+    let b = `<rect x="20" y="20" width="420" height="40" fill="#e5e7eb"/>`;
+    for (const x of cols.slice(1, -1)) b += line(x, 20, x, 180, 1.4);
+    for (const y of rows.slice(1, -1)) b += line(20, y, 440, y, 1.4);
+    b += `<rect x="20" y="20" width="420" height="160" fill="none" stroke="#111" stroke-width="2"/>`;
+    cells.forEach((r, i) => r.forEach((c, j) => { b += text(j === 0 ? cols[0] + 10 : (cols[j] + cols[j + 1]) / 2, rows[i] + 26, c, j === 0 ? "start" : "middle", i === 0 || j === 0 ? `font-weight="bold"` : ""); }));
+    return svg(460, 200, b);
+  },
+
+  "m3-travel.svg": () => svg(460, 340, plot({ x0: 90, y0: 270, w: 320, h: 220, xmin: 0, xmax: 5, xstep: 1, ymin: 0, ymax: 250, ystep: 50,
+    title: "A family's road trip", xlabel: "Time (hours)", ylabel: "Distance from home (miles)",
+    series: [{ pts: [[0, 0], [2, 120], [3, 120], [5, 240]], marker: "circle" }] })),
+
+  "reading/pr3-waggle.svg": () => {
+    let b = plot({ x0: 80, y0: 270, w: 320, h: 210, xmin: 0, xmax: 3000, xstep: 500, ymin: 0, ymax: 4, ystep: 1, ygrid: 0.5,
+      title: "Waggle run length and distance to food", xlabel: "Distance from hive to food (m)", ylabel: "Waggle run (seconds)",
+      series: [{ pts: [[200, 0.4], [500, 0.75], [1000, 1.4], [2000, 2.6], [3000, 3.8]], marker: "circle" }] });
+    b += text(240, 340, "Illustrative data", "middle", `font-size="11" fill="#555" font-style="italic"`);
+    return svg(440, 355, b);
   },
 };
 

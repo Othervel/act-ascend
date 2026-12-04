@@ -77,7 +77,7 @@ export function PassageView({ title, body, figure, active }: { title: string; bo
         </div>
       </div>
       <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-      {figure && <img src={figure} alt="" className="mx-auto mb-4 max-h-72 dark:invert" />}
+      {figure && <img src={figure} alt="" className="mx-auto mb-4 max-h-[34rem] max-w-full dark:invert" />}
       <div ref={root} className="grid gap-4 leading-relaxed">
         {paras.map((tokens, p) => {
           const ranges = marks[p] ?? [];
