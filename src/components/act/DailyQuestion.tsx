@@ -80,7 +80,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
           const wrong = answered && k === sel && !right;
           return (
             <li key={k}>
-              <button type="button" disabled={answered} onClick={() => { play("tick"); setSel(k); }} className={cn("flex w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left text-sm transition-colors", right ? "animate-pop bg-lime text-accent-foreground" : wrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-secondary/70")}>
+              <button type="button" disabled={answered} onClick={() => { play("tick"); setSel(k); }} className={cn("flex w-full items-center gap-3 rounded-2xl min-h-11 px-4 py-2.5 text-left text-sm transition-colors", right ? "animate-pop bg-lime text-accent-foreground" : wrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-secondary/70")}>
                 <span className="font-bold">{letters[k]}</span><MathText text={c} />
                 {right && <Check aria-label="Correct answer" className="ml-auto h-4 w-4 shrink-0" />}
               </button>

@@ -17,6 +17,7 @@ export function PillBarChart({ data }: { data: { label: string; count: number; a
               )}
               <div
                 tabIndex={0}
+                role="img"
                 aria-label={`${d.label}: ${d.count} questions, ${d.accuracy}% accuracy`}
                 style={{ height: `${h}%` }}
                 className={cn(

@@ -68,7 +68,7 @@ export function PassageView({ title, body, figure, active }: { title: string; bo
   const any = Object.values(marks).some((r) => r.length > 0);
 
   return (
-    <Panel className="max-h-[70vh] overflow-auto p-0 sm:p-0">
+    <Panel tabIndex={0} aria-label={`Passage: ${title}`} className="max-h-[70vh] overflow-auto p-0 outline-ring focus-visible:outline-2 sm:p-0">
       <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-card/95 px-5 pb-3 pt-5 backdrop-blur sm:px-6">
         <h2 className="font-semibold">{title}</h2>
         <div className="flex gap-1">
@@ -90,7 +90,7 @@ export function PassageView({ title, body, figure, active }: { title: string; bo
                   const start = offset;
                   offset += t.text.length;
                   const n = "marker" in t ? t.marker : t.box;
-                  const box = n !== undefined && <span data-box={n} aria-label={`Question ${n}`} className={cn("mx-0.5 inline-flex h-5 min-w-5 select-none items-center justify-center rounded border px-1 align-text-bottom text-[11px] font-bold leading-none before:content-[attr(data-n)]", n === active ? "border-primary bg-primary text-primary-foreground" : "border-foreground/40")} data-n={n} />;
+                  const box = n !== undefined && <span data-box={n} role="img" aria-label={`Question ${n}`} className={cn("mx-0.5 inline-flex h-5 min-w-5 select-none items-center justify-center rounded border px-1 align-text-bottom text-[11px] font-bold leading-none before:content-[attr(data-n)]", n === active ? "border-primary bg-primary text-primary-foreground" : "border-foreground/40")} data-n={n} />;
                   const text = pieces(t.text, start, ranges).map((x, j) =>
                     x.hl < 0 ? <Fragment key={j}>{x.text}</Fragment> : <mark key={j} title="Tap to remove highlight" onClick={() => remove(p, x.hl)} className="cursor-pointer rounded-sm bg-yellow-200 text-foreground dark:bg-yellow-500/40">{x.text}</mark>,
                   );

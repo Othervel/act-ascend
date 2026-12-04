@@ -1,10 +1,10 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { animate, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn("animate-rise rounded-3xl bg-card p-5 sm:p-6", className)}>{children}</section>;
+export function Panel({ className, ...props }: ComponentProps<"section">) {
+  return <section className={cn("animate-rise rounded-3xl bg-card p-5 sm:p-6", className)} {...props} />;
 }
 
 export function PageTitle({ title, icon: Icon, subtitle, children }: { title: string; icon?: LucideIcon; subtitle?: string; children?: ReactNode }) {
@@ -38,7 +38,7 @@ export function PillTabs<T extends string>({ value, onChange, options, label }: 
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "h-10 shrink-0 rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            "h-10 shrink-0 rounded-full px-5 pointer-coarse:h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
             value === o.value ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-secondary",
           )}
         >
@@ -49,10 +49,10 @@ export function PillTabs<T extends string>({ value, onChange, options, label }: 
   );
 }
 
-export function SegmentedBar({ value, segments = 10 }: { value: number; segments?: number }) {
+export function SegmentedBar({ value, segments = 10, label = "Progress" }: { value: number; segments?: number; label?: string }) {
   const filled = Math.round((value / 100) * segments);
   return (
-    <div className="flex gap-1" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+    <div className="flex gap-1" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
       {Array.from({ length: segments }, (_, i) => (
         <span key={i} style={i < filled ? { animationDelay: `${i * 50}ms` } : undefined} className={cn("h-2.5 flex-1 rounded-full", i < filled ? "animate-grow-x bg-primary dark:bg-lime" : "bg-secondary")} />
       ))}
@@ -93,7 +93,7 @@ export function EmptyState({ icon: Icon, title, body, action }: { icon: LucideIc
           <Icon className="h-6 w-6" />
         </span>
       </span>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <p className="max-w-sm text-sm text-muted-foreground">{body}</p>
       {action}
     </div>

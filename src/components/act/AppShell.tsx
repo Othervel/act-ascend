@@ -38,7 +38,7 @@ function SoundButton({ className, label }: { className: string; label?: boolean 
   return <button type="button" aria-label={text} aria-pressed={!muted} title={text} onClick={() => { setMuted(!muted); if (muted) play("pop"); }} className={className}><Icon className={label ? "h-4 w-4" : "h-5 w-5"} />{label && (muted ? "Sound off" : "Sound on")}</button>;
 }
 
-const PILL = "inline-flex h-10 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium";
+const PILL = "inline-flex h-10 pointer-coarse:h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium";
 
 /** Tells the server this student has the site open, for the admin's "online now" and daily counts. */
 function usePresence() {
@@ -99,7 +99,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
         </Link>
       </aside>
 
-      <main className="app-main px-4 pb-28 pt-16 sm:px-6 md:pb-10 md:pl-32 md:pr-8 md:pt-8">
+      <main id="main" tabIndex={-1} className="app-main outline-none px-4 pb-28 pt-16 sm:px-6 md:pb-10 md:pl-32 md:pr-8 md:pt-8">
         <div className="mx-auto max-w-7xl">{children}</div>
         {/* The mobile bottom nav has no room, so phones get these under the page instead. */}
         <div className="app-nav mt-8 flex flex-wrap justify-center gap-2 md:hidden">

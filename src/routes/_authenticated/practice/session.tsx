@@ -251,7 +251,7 @@ function Session() {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between gap-3">
-        <Link to="/practice" className="inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />Exit</Link>
+        <Link to="/practice" className="inline-flex items-center gap-2 text-sm text-muted-foreground pointer-coarse:min-h-11"><ArrowLeft className="h-4 w-4" />Exit</Link>
         <div className="flex items-center gap-3">
           {cur.subject === "math" && calc.button}
           {remaining !== null && (
@@ -260,7 +260,7 @@ function Session() {
             </span>
           )}
           {reveal && combo >= 2 && <span key={combo} aria-live="polite" className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-sm font-bold text-accent-foreground"><Flame className="h-4 w-4" />{combo} in a row</span>}
-          <span className="text-sm font-medium">{subjectLabel(cur.subject)} · {i + 1} / {list.length}</span>
+          <h1 className="text-sm font-medium">{subjectLabel(cur.subject)} · {i + 1} / {list.length}</h1>
           <button type="button" aria-label="Keyboard shortcuts" aria-expanded={showKeys} title="Keyboard shortcuts (?)" onClick={() => setShowKeys((v) => !v)} className="hidden h-9 w-9 items-center justify-center rounded-full bg-card sm:inline-flex"><Keyboard className="h-4 w-4" /></button>
         </div>
       </div>
@@ -298,7 +298,7 @@ function Session() {
                     {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
                     {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
                   </button>
-                  {!done && <button aria-label={`Cross out ${letters[k]}`} onClick={() => setCrossed(isX ? crossed.filter((x) => x !== k) : [...crossed, k])} className="rounded-2xl bg-secondary px-3 text-sm">✕</button>}
+                  {!done && <button aria-label={`Cross out ${letters[k]}`} onClick={() => setCrossed(isX ? crossed.filter((x) => x !== k) : [...crossed, k])} className="flex items-center justify-center rounded-2xl bg-secondary px-3 text-muted-foreground hover:text-foreground pointer-coarse:min-w-11"><X className="h-4 w-4" /></button>}
                 </li>
               );
             })}

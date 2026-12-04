@@ -58,7 +58,7 @@ function Landing() {
     return () => observer.disconnect();
   }, []);
   return (
-    <div className="landing-page min-h-screen bg-background">
+    <main id="main" className="landing-page min-h-screen bg-background">
       <WelcomeIntro open={introOpen} onOpenChange={setIntroOpen} />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo className="text-lg" />
@@ -162,7 +162,7 @@ function Landing() {
           <nav className="flex flex-wrap items-center gap-5"><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Replay intro</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="hover:text-foreground">Terms</Link><Link to="/privacy" className="hover:text-foreground">Privacy</Link></nav>
         </div>
       </footer>
-    </div>
+    </main>
   );
 }
 
