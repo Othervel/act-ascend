@@ -21,9 +21,50 @@ function Page() {
     <div className="min-h-screen bg-background px-5 py-8">
       <div className="mx-auto max-w-2xl">
         <Link to="/"><Logo /></Link>
-        <article className="mt-8 space-y-4 rounded-3xl bg-card p-8 leading-relaxed text-muted-foreground">
+        <article className="mt-8 space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
           <h1 className="text-3xl font-bold text-foreground">Privacy Policy</h1>
-          <p>Many of our students are minors, so we collect only what is needed to run your study plan: your email, a display name, your test date, target score, daily goal, your practice answers, and which hours you had the site open (so we can count how many students are active).</p><p>We never sell your data or show ads. Your practice history is visible only to you.</p><p>You can export your data or delete your account at any time from Settings.</p>
+          <p className="text-sm">Last updated December 4, 2026</p>
+          <p>{APP_NAME} is a free ACT study site. This page explains, in plain words, what we collect, who can see it and what you can do about it.</p>
+
+          <h2>Who can use {APP_NAME}</h2>
+          <p>You must be 13 or older to create an account. If we learn that someone under 13 has signed up, we delete the account. A parent can ask us to do this with the Feedback button.</p>
+
+          <h2>What we collect</h2>
+          <ul>
+            <li>Your email address and password. Passwords are stored scrambled (hashed); nobody can read them, including us.</li>
+            <li>What you enter in your profile: display name, test date, target score, daily goal and the sections you want to work on.</li>
+            <li>Your practice: the answers you give, bookmarks, and any problems you report with a question.</li>
+            <li>Which hours you had the site open, so we can count how many students are active.</li>
+            <li>Feedback you send us, and an email address if you choose to add one.</li>
+          </ul>
+          <p>Settings such as dark mode, text size and sound stay on your own device and are not sent to us.</p>
+
+          <h2>What we don't do</h2>
+          <ul>
+            <li>We don't sell your data or show ads.</li>
+            <li>We don't use analytics, ad trackers or tracking cookies. The only browser storage we use keeps you signed in and remembers your settings.</li>
+            <li>We don't use your data to train AI.</li>
+          </ul>
+
+          <h2>Who can see your data</h2>
+          <p>You can see all of your own data. The site's admin can see each student's email, name, join date, last visit and number of answers, plus feedback and question reports, so we can run the site and answer you. We don't share your data with anyone else, unless the law requires it.</p>
+
+          <h2>Services we use</h2>
+          <ul>
+            <li><strong className="text-foreground">Supabase</strong> stores the database and handles sign-in.</li>
+            <li><strong className="text-foreground">Cloudflare</strong> hosts the website.</li>
+            <li><strong className="text-foreground">YouTube</strong> plays lesson videos in its privacy-enhanced mode, and only after you press play.</li>
+            <li><strong className="text-foreground">Cash App</strong> handles donations. Donating is optional and happens on Cash App, under its own privacy policy.</li>
+          </ul>
+
+          <h2>How long we keep it</h2>
+          <p>We keep your data while you have an account. When you delete your account, your profile, answers, bookmarks and visit history are deleted right away. Copies may stay in our database provider's backups for a short time before they are erased.</p>
+
+          <h2>Your choices</h2>
+          <p>You can download your data or delete your account at any time from Settings. For any other privacy question or request, use the Feedback button on the site.</p>
+
+          <h2>Changes</h2>
+          <p>If we change this policy, we'll update the date at the top. Big changes will be announced on the site.</p>
         </article>
       </div>
     </div>

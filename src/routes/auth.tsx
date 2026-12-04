@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META } from "@/config/app";
 import { friendlyAuthError } from "@/lib/auth-errors";
@@ -41,6 +42,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_e, session) => {
@@ -64,6 +66,7 @@ function AuthPage() {
     }
     const parsed = schema.safeParse({ email, password });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Check your details");
+    if (mode === "signup" && !agreed) return setError("Please confirm you're 13 or older and agree to the Terms and Privacy Policy.");
     setBusy(true);
     if (mode === "signup") {
       const { data, error: err } = await supabase.auth.signUp({ ...parsed.data, options: { emailRedirectTo: window.location.origin } });
@@ -78,6 +81,7 @@ function AuthPage() {
   }
 
   async function google() {
+    if (mode === "signup" && !agreed) return setError("Please confirm you're 13 or older and agree to the Terms and Privacy Policy.");
     const { error: err } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth` } });
     if (err) toast.error("Sign-in didn't work. Please try again.");
   }
@@ -111,6 +115,14 @@ function AuthPage() {
                   <div className="grid gap-2">
                     <Label htmlFor="password">Password</Label>
                     <Input id="password" type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} className="h-12 rounded-2xl" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  </div>
+                )}
+                {mode === "signup" && (
+                  <div className="flex items-start gap-3 text-sm">
+                    <Checkbox id="agree" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5" />
+                    <Label htmlFor="agree" className="font-normal leading-snug">
+                      I'm 13 or older and I agree to the <Link to="/terms" target="_blank" className="underline underline-offset-4">Terms</Link> and <Link to="/privacy" target="_blank" className="underline underline-offset-4">Privacy Policy</Link>.
+                    </Label>
                   </div>
                 )}
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

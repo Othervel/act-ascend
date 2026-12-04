@@ -21,9 +21,41 @@ function Page() {
     <div className="min-h-screen bg-background px-5 py-8">
       <div className="mx-auto max-w-2xl">
         <Link to="/"><Logo /></Link>
-        <article className="mt-8 space-y-4 rounded-3xl bg-card p-8 leading-relaxed text-muted-foreground">
+        <article className="mt-8 space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
           <h1 className="text-3xl font-bold text-foreground">Terms of Service</h1>
-          <p>{APP_NAME} is a study tool for ACT preparation. It is not affiliated with or endorsed by ACT, Inc. Score estimates are approximations and do not guarantee results.</p><p>Use the app for personal study only. Do not share your account or copy question content outside the app.</p><p>We may update features or these terms; continued use means you accept the changes.</p>
+          <p className="text-sm">Last updated December 4, 2026</p>
+          <p>By creating an account or using {APP_NAME}, you agree to these terms.</p>
+
+          <h2>Who can use it</h2>
+          <p>You must be 13 or older to create an account. Keep your password private; you're responsible for what happens on your account.</p>
+
+          <h2>What {APP_NAME} is</h2>
+          <p>{APP_NAME} is a free study tool for ACT preparation. It is not affiliated with or endorsed by ACT, Inc. All practice questions are original. Score estimates are approximations and do not guarantee any result on the real test.</p>
+
+          <h2>Fair use</h2>
+          <ul>
+            <li>Use the site for your own studying.</li>
+            <li>Don't copy or resell our questions, explanations or other content.</li>
+            <li>Don't try to break, overload or get into parts of the site you aren't allowed to use.</li>
+          </ul>
+          <p>We may suspend or delete accounts that break these rules.</p>
+
+          <h2>Donations</h2>
+          <p>Donations are optional, one-time gifts sent through Cash App. They don't buy any features or services, there is no subscription, and they are not refundable through us.</p>
+
+          <h2>No guarantees</h2>
+          <p>The site is provided "as is" and "as available." We work to keep it accurate and online, but we don't promise it will be error-free or always available, and we may change or remove features at any time.</p>
+
+          <h2>Limit of liability</h2>
+          <p>To the fullest extent the law allows, {APP_NAME} and the people who run it are not liable for any indirect or consequential losses, or for any test score or admission decision, from your use of the site. Because the site is free, our total liability for any claim is limited to $0, or the smallest amount the law allows.</p>
+
+          <h2>Ending your account</h2>
+          <p>You can delete your account at any time in Settings.</p>
+
+          <h2>Changes</h2>
+          <p>We may update these terms and will change the date at the top when we do. If you keep using the site after a change, you accept the new terms.</p>
+
+          <p>See also our <Link to="/privacy" className="font-medium text-foreground underline underline-offset-4">Privacy Policy</Link>.</p>
         </article>
       </div>
     </div>
