@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: Admin,
 });
 
-type Tab = "stats" | "questions" | "import" | "packs" | "feedback";
+type Tab = "stats" | "students" | "questions" | "import" | "packs" | "feedback";
 type Question = Tables<"questions">;
 const LETTERS = "ABCDE";
 
@@ -42,9 +42,10 @@ function Admin() {
   return (
     <div>
       <PageTitle title="Admin" icon={Shield} />
-      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "packs", label: "Question packs" }, { value: "feedback", label: "Feedback" }]} />
+      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "students", label: "Students" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "packs", label: "Question packs" }, { value: "feedback", label: "Feedback" }]} />
       <div className="mt-4 grid grid-cols-1 gap-4">
         {tab === "stats" && <Stats />}
+        {tab === "students" && <Students />}
         {tab === "questions" && <Questions />}
         {tab === "import" && <BulkImport onDone={() => setTab("questions")} />}
         {tab === "packs" && <Packs />}
@@ -432,6 +433,49 @@ function PackRow({ pack }: { pack: Pack }) {
 }
 
 /* ---------- Feedback ---------- */
+
+function Students() {
+  const [q, setQ] = useState("");
+  const list = useQuery({
+    queryKey: ["admin-users"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_users");
+      if (error) throw error;
+      return data ?? [];
+    },
+    retry: false,
+  });
+  if (list.isPending) return <Skeleton className="h-40 rounded-3xl" />;
+  if (list.isError) return <Panel><p className="font-semibold">Student list isn't set up yet</p><p className="mt-1 text-sm text-muted-foreground">Run <code>drizzle/migrations/0006_admin_users.sql</code> in the Supabase SQL editor, then refresh.</p></Panel>;
+  const term = q.trim().toLowerCase();
+  const rows = term ? list.data.filter((u) => u.email.toLowerCase().includes(term) || (u.name ?? "").toLowerCase().includes(term)) : list.data;
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">{list.data.length} student{list.data.length === 1 ? "" : "s"}</h2>
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Search students" placeholder="Search email or name" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
+        </div>
+      </div>
+      {rows.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">No students match.</p> : (
+        <ul className="mt-4 divide-y divide-border">
+          {rows.map((u) => (
+            <li key={u.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+              <div className="min-w-0">
+                <a href={`mailto:${u.email}`} className="block break-all font-medium underline-offset-4 hover:underline">{u.email}</a>
+                {u.name && <p className="text-sm text-muted-foreground">{u.name}</p>}
+              </div>
+              <p className="text-sm tabular-nums text-muted-foreground">
+                {Number(u.answers)} answers · joined {new Date(u.created_at).toLocaleDateString()}{u.last_seen_at ? ` · seen ${new Date(u.last_seen_at).toLocaleDateString()}` : ""}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
 
 function Feedback() {
   const list = useQuery({

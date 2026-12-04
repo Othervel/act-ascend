@@ -396,6 +396,10 @@ export type Database = {
         Returns: { day: string; students: number }[]
       }
       admin_stats: { Args: never; Returns: Json }
+      admin_users: {
+        Args: never
+        Returns: { id: string; email: string; name: string | null; created_at: string; last_seen_at: string | null; answers: number }[]
+      }
       touch_presence: { Args: never; Returns: undefined }
       has_role: {
         Args: {
