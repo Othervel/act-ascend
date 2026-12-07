@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Award, Check, Flame, Heart, BookText, Calculator, BookOpen, FlaskConical, ClipboardCheck, Layers, Lightbulb, Map, Sparkles, Target } from "lucide-react";
+import { Calculator, Flame, Heart, Layers, Lightbulb, Map, RotateCcw } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME, SHARE_IMAGE_META } from "@/config/app";
+import { APP_NAME, SHARE_IMAGE_META, SUBJECTS } from "@/config/app";
+import { ScoreRidge, TryQuestion, WordFill } from "@/components/act/Landing";
 import { useEffect, useState } from "react";
 import { WelcomeIntro } from "@/components/act/WelcomeIntro";
 import { DonateDialog, FeedbackDialog } from "@/components/act/SupportDialogs";
@@ -23,42 +25,31 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-const SECTIONS = [
-  { icon: BookText, name: "English", body: "Grammar, punctuation and rhetoric — 50 questions in 35 minutes." },
-  { icon: Calculator, name: "Math", body: "Algebra through trig — 45 questions in 50 minutes." },
-  { icon: BookOpen, name: "Reading", body: "Main ideas, inferences and purpose across four passages." },
-  { icon: FlaskConical, name: "Science", body: "Read charts, compare viewpoints and reason from data." },
-];
-
 const FEATURES = [
-  { icon: Map, title: "A road to test day", body: "Your plan as a winding road with a stop each week, built from your weak spots." },
-  { icon: Lightbulb, title: "Explanations that teach", body: "Every answer shows why, plus the mistake that leads to each wrong choice." },
-  { icon: Calculator, title: "Built-in Desmos", body: "The graphing calculator sits right next to math questions, like on test day." },
+  { icon: Map, title: "A road to test day", body: "Your plan drawn as a winding road with a stop each week, built from your weakest topics and your test date." },
+  { icon: Lightbulb, title: "Explanations that teach", body: "Every answer shows why it's right, plus the mistake behind each wrong choice." },
+  { icon: Calculator, title: "Desmos built in", body: "The graphing calculator sits next to math questions, just like on test day." },
   { icon: Layers, title: "Formulas and flashcards", body: "98 math formulas and every grammar rule, with flip cards to drill them." },
-  { icon: Flame, title: "Streaks and badges", body: "A daily goal, a question of the day and badges that make showing up fun." },
-  { icon: Sparkles, title: "Review your mistakes", body: "Missed questions come back until you get them right, then they're gone." },
+  { icon: Flame, title: "Streaks and badges", body: "A daily goal and a question of the day keep you coming back." },
+  { icon: RotateCcw, title: "Mistakes come back", body: "Questions you miss return until you get them right." },
 ];
 
 const STEPS = [
-  { icon: ClipboardCheck, title: "Take the diagnostic", body: "A balanced mix across all four sections shows where you stand." },
-  { icon: Map, title: "Get your roadmap", body: "A weekly plan built around your test date, target and weakest topics." },
-  { icon: Target, title: "Practice and climb", body: "Focused sets with instant feedback and clear explanations." },
+  { title: "Take the diagnostic", body: "A short mix of all four sections shows where you stand today." },
+  { title: "Get your roadmap", body: "A week-by-week plan built around your test date, target score and weakest topics." },
+  { title: "Practice and climb", body: "Focused sets with instant feedback. Your estimated score updates as you go." },
 ];
 
 function Landing() {
   const [introOpen, setIntroOpen] = useState(false);
+  const reduce = useReducedMotion();
   useEffect(() => {
     if (shouldShowIntro(() => window.localStorage, () => window.sessionStorage)) setIntroOpen(true);
-    const elements = document.querySelectorAll(".landing-page section");
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add("landing-visible"); observer.unobserve(entry.target); } });
-    }, { threshold: 0.08 });
-    elements.forEach((element) => { element.classList.add("landing-reveal"); observer.observe(element); });
-    return () => observer.disconnect();
   }, []);
+  const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.1 + i * 0.12, type: "spring" as const, stiffness: 120, damping: 20 } });
+  const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-12 rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
   return (
-    <main id="main" className="landing-page min-h-screen bg-background">
+    <main id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
       <WelcomeIntro open={introOpen} onOpenChange={setIntroOpen} />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo className="text-lg" />
@@ -66,93 +57,98 @@ function Landing() {
           {/* Phones get Donate in the footer; the header has no room. */}
           <DonateDialog><Button variant="ghost" className="hidden rounded-full sm:inline-flex"><Heart />Donate</Button></DonateDialog>
           <Button asChild variant="ghost" className="rounded-full"><Link to="/auth">Sign in</Link></Button>
-          <Button asChild className="rounded-full"><Link to="/auth" search={{ mode: "signup" }}>Get started <span className="rounded-full bg-lime px-2 py-0.5 text-xs font-semibold text-accent-foreground">Free</span></Link></Button>
+          <Button asChild className="rounded-full"><Link to="/auth" search={{ mode: "signup" }}>Start free</Link></Button>
         </div>
       </header>
 
-      <section className="mx-auto max-w-6xl px-5 pb-12 pt-6">
-        <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-          <div className="rounded-[2rem] bg-card p-8 sm:p-12">
-            <div className="flex flex-wrap gap-2"><span className="inline-flex rounded-full bg-lime px-3 py-1 text-xs font-semibold text-accent-foreground">ACT prep, made personal</span><span className="inline-flex rounded-full bg-lime px-3 py-1 text-xs font-semibold text-accent-foreground">100% free</span></div>
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">Aim higher.<br />Climb your ACT score.</h1>
-            <p className="mt-5 max-w-lg text-lg text-muted-foreground">Find your weak spots in one diagnostic, follow a plan made for your test date, and practice with explanations that actually teach.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-12 rounded-full px-6 text-base"><Link to="/auth" search={{ mode: "signup" }}>Start your diagnostic <ArrowRight /></Link></Button>
-              <Button asChild size="lg" variant="outline" className="h-12 rounded-full border-0 bg-secondary px-6 text-base"><Link to="/auth">I have an account</Link></Button>
-            </div>
-          </div>
-          <div className="grid gap-4">
-            <PracticePreview />
-            <div className="rounded-[2rem] bg-sidebar p-8 text-sidebar-accent-foreground">
-              <p className="text-sm text-sidebar-foreground">Every section, one plan</p>
-              <p className="mt-2 text-2xl font-bold">English · Math · Reading · Science</p>
-            </div>
-          </div>
+      <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
+        <div>
+          <motion.h1 {...rise(0)} className="display-wide text-[2.6rem] sm:text-6xl lg:text-[4.4rem]">Climb your ACT score.</motion.h1>
+          <motion.p {...rise(1)} className="mt-6 max-w-md text-lg text-muted-foreground">One diagnostic finds your weak spots. A plan built for your test date tells you what to do each week. Every question explains itself. All of it is free.</motion.p>
+          <motion.div {...rise(2)} className="mt-8 flex flex-wrap gap-3">
+            {signup("Start the free diagnostic")}
+            <Button asChild size="lg" variant="ghost" className="h-12 rounded-full px-6 text-base"><a href="#try">Try a question first</a></Button>
+          </motion.div>
         </div>
+        <div className="-mx-2 sm:mx-0"><ScoreRidge /></div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-12">
-        <h2 className="mb-5 text-2xl font-bold tracking-tight">The four sections</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SECTIONS.map((s) => (
-            <div key={s.name} className="rounded-3xl bg-card p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary"><s.icon className="h-5 w-5" /></span>
-              <h3 className="mt-4 text-lg font-semibold">{s.name}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
+      <section className="border-y border-border bg-card">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 px-5 md:grid-cols-4">
+          {SUBJECTS.map((s, i) => (
+            <div key={s.id} className={`py-8 pr-4 ${i % 2 ? "pl-5 md:pl-6" : ""} ${i > 0 ? "md:border-l md:border-border md:pl-6" : ""} ${i === 1 ? "border-l border-border" : ""} ${i === 3 ? "border-l border-border" : ""} ${i > 1 ? "border-t border-border md:border-t-0" : ""}`}>
+              <p className="font-semibold">{s.label}</p>
+              <p className="mt-3 display-wide text-5xl tabular-nums">{s.questions}</p>
+              <p className="mt-2 text-sm text-muted-foreground">questions in {s.minutes} minutes</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-12">
-        <h2 className="mb-5 text-2xl font-bold tracking-tight">Everything you need to climb</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="group rounded-3xl bg-card p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-lime text-accent-foreground transition-transform group-hover:-rotate-6 group-hover:scale-110"><f.icon className="h-5 w-5" /></span>
-              <h3 className="mt-4 text-lg font-semibold">{f.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{f.body}</p>
-            </div>
-          ))}
+      <section id="try" className="mx-auto grid max-w-6xl scroll-mt-6 gap-8 px-5 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+        <div>
+          <h2 className="display-wide text-4xl sm:text-5xl">Try one.</h2>
+          <p className="mt-4 max-w-sm text-muted-foreground">This is what practice feels like: pick an answer and see why it's right right away. Every question on {APP_NAME} is original and written in the style of the real test.</p>
         </div>
+        <TryQuestion cta={signup("Get your full diagnostic")} />
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-16">
-        <h2 className="mb-5 text-2xl font-bold tracking-tight">How it works</h2>
-        <div className="grid gap-4 md:grid-cols-3">
+      <section className="mx-auto max-w-6xl px-5 pb-20">
+        <h2 className="display-wide text-4xl sm:text-5xl">How it works</h2>
+        <ol className="relative mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
+          <span aria-hidden="true" className="absolute bottom-4 left-[1.375rem] top-4 border-l-2 border-dashed border-foreground/25 md:bottom-auto md:left-6 md:right-6 md:top-[1.375rem] md:border-l-0 md:border-t-2" />
           {STEPS.map((s, i) => (
-            <div key={s.title} className="rounded-3xl bg-card p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{i + 1}</span>
-                <s.icon className="h-5 w-5 text-muted-foreground" />
+            <li key={s.title} className="relative grid grid-cols-[auto_1fr] gap-5 md:block">
+              <span className={`relative flex h-11 w-11 items-center justify-center rounded-full font-display text-lg font-extrabold ${i === STEPS.length - 1 ? "bg-lime text-accent-foreground ring-2 ring-foreground" : "bg-primary text-primary-foreground"}`}>{i + 1}</span>
+              <div className="md:mt-6">
+                <h3 className="text-xl font-semibold">{s.title}</h3>
+                <p className="mt-2 max-w-xs text-muted-foreground">{s.body}</p>
               </div>
-              <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{s.body}</p>
-            </div>
+            </li>
           ))}
+        </ol>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-20">
+        <h2 className="display-wide text-4xl sm:text-5xl">Everything for the climb</h2>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <motion.li
+              key={f.title}
+              initial={reduce ? false : { opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-60px" }}
+              transition={{ delay: (i % 3) * 0.08, type: "spring", stiffness: 140, damping: 20 }}
+              className={`feature-card group rounded-[1.75rem] p-6 ${i === 0 ? "bg-lime text-accent-foreground sm:col-span-2 sm:p-8 lg:row-span-2" : "bg-card"}`}
+            >
+              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 ${i === 0 ? "bg-primary text-primary-foreground" : "bg-lime text-accent-foreground"}`}><f.icon className="h-5 w-5" /></span>
+              <h3 className={`mt-5 font-semibold ${i === 0 ? "display-wide text-3xl sm:text-4xl" : "text-lg"}`}>{f.title}</h3>
+              <p className={`mt-2 ${i === 0 ? "max-w-md text-lg" : "text-sm text-muted-foreground"}`}>{f.body}</p>
+              {i === 0 && <RoadSketch />}
+            </motion.li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-24">
+        <h2 className="sr-only">Why it's free</h2>
+        <WordFill className="display-wide max-w-5xl text-3xl leading-[1.12] sm:text-5xl sm:leading-[1.08]" text={`A good ACT score opens doors. Getting one shouldn't depend on what your family can pay for tutoring, so ${APP_NAME} is free for every student, with no trial and no paywall.`} />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pb-20">
+        <h2 className="mb-5 text-2xl font-bold">Questions people ask</h2>
+        <div className="divide-y divide-border border-y border-border">
+          <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Is it really free?</summary><p className="mt-3 max-w-3xl text-muted-foreground">Yes. Practice questions, diagnostics, full-length tests and your roadmap are all free. Donations help keep it running, but they're optional and unlock nothing extra.</p></details>
+          <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Are these official ACT questions?</summary><p className="mt-3 max-w-3xl text-muted-foreground">No. Questions are original, ACT-style practice written for {APP_NAME}, with AI assistance and review.</p></details>
+          <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Does it cover Science?</summary><p className="mt-3 max-w-3xl text-muted-foreground">Yes. Science practice uses real-looking tables and graphs, and the composite score follows the new ACT, which counts English, Math and Reading.</p></details>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 pb-12">
-        <div className="border-t border-border pt-10">
-          <h2 className="text-2xl font-bold">Why it's free</h2>
-          <p className="mt-3 max-w-2xl text-muted-foreground">ACT prep shouldn't depend on what your family can afford. {APP_NAME} is free for every student.</p>
-        </div>
-      </section>
       <section className="mx-auto max-w-6xl px-5 pb-16">
-        <h2 className="mb-5 text-2xl font-bold">Frequently asked questions</h2>
-        <div className="divide-y divide-border border-y border-border">
-          <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Is it really free?</summary><p className="mt-3 max-w-3xl text-muted-foreground">Yes. All practice questions, diagnostics, full-length tests, and your roadmap are free.</p></details>
-          <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Are these official ACT questions?</summary><p className="mt-3 max-w-3xl text-muted-foreground">No. Questions are original, ACT-style practice written for {APP_NAME}, with AI assistance and review.</p></details>
-        </div>
-      </section>
-      <section className="mx-auto max-w-6xl px-5 pb-16">
-        <div className="relative overflow-hidden rounded-[2rem] bg-primary px-8 py-12 text-center text-primary-foreground sm:py-16">
-          <span aria-hidden="true" className="animate-float absolute -left-10 -top-10 h-40 w-40 rounded-full bg-lime/20" />
-          <span aria-hidden="true" className="animate-float absolute -bottom-12 -right-6 h-48 w-48 rounded-full bg-lime/15 [animation-delay:1.5s]" />
-          <h2 className="relative text-3xl font-extrabold tracking-tight sm:text-5xl">Your next point starts today.</h2>
-          <p className="relative mx-auto mt-4 max-w-xl text-primary-foreground/75">Take the diagnostic in about 15 minutes and get a plan built for your test date. Free, forever.</p>
-          <Button asChild size="lg" className="relative mt-8 h-12 rounded-full bg-lime px-7 text-base text-accent-foreground hover:bg-lime/90"><Link to="/auth" search={{ mode: "signup" }}>Start free <ArrowRight /></Link></Button>
+        <div className="relative overflow-hidden rounded-[2rem] bg-primary px-6 py-14 text-primary-foreground sm:px-12 sm:py-20">
+          <h2 className="display-wide max-w-2xl text-4xl sm:text-6xl">Your next point starts today.</h2>
+          <p className="mt-5 max-w-lg text-primary-foreground/75">The diagnostic takes about 15 minutes. You'll leave with a plan built for your test date.</p>
+          {signup("Start the free diagnostic", "mt-8 bg-lime text-accent-foreground hover:bg-lime/90")}
         </div>
       </section>
 
@@ -166,24 +162,13 @@ function Landing() {
   );
 }
 
-/** Looping, abstract preview of a practice card: pick an answer, it turns green, the streak ticks up. No real question text. */
-function PracticePreview() {
+/** A small winding road with weekly stops, echoing the roadmap page. */
+function RoadSketch() {
   return (
-    <div aria-hidden="true" className="relative overflow-hidden rounded-[2rem] bg-lime p-6 text-accent-foreground sm:p-8">
-      <div className="flex items-center justify-between">
-        <span className="rounded-full bg-white/60 px-3 py-1 text-xs font-semibold">Math · Algebra</span>
-        <span className="preview-streak inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground"><Flame className="h-3.5 w-3.5" />3 in a row</span>
-      </div>
-      <div className="mt-5 grid gap-2"><span className="h-3 w-11/12 rounded-full bg-primary/20" /><span className="h-3 w-2/3 rounded-full bg-primary/20" /></div>
-      <ul className="mt-5 grid gap-2">
-        {["A", "B", "C", "D"].map((l, k) => (
-          <li key={l} className={`flex items-center gap-3 rounded-2xl bg-white/60 px-4 py-2.5 ${k === 2 ? "preview-pick" : ""}`}>
-            <span className="text-sm font-bold">{l}</span><span className="h-2.5 rounded-full bg-primary/15" style={{ width: `${[45, 60, 38, 52][k]}%` }} />
-            {k === 2 && <Check className="preview-check ml-auto h-4 w-4" />}
-          </li>
-        ))}
-      </ul>
-      <div className="mt-5 flex items-center gap-2 text-sm font-medium"><Award className="h-4 w-4" />Explanation, then the next question</div>
-    </div>
+    <svg aria-hidden="true" viewBox="0 0 520 120" className="mt-8 h-auto w-full">
+      <path d="M10 95 C 90 95, 110 30, 190 30 S 300 95, 370 80 S 470 20, 510 22" fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" opacity=".9" />
+      <path d="M10 95 C 90 95, 110 30, 190 30 S 300 95, 370 80 S 470 20, 510 22" fill="none" stroke="var(--lime)" strokeWidth="2" strokeDasharray="10 12" strokeLinecap="round" />
+      {[[10, 95], [190, 30], [370, 80], [510, 22]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill={i === 3 ? "var(--card)" : "currentColor"} stroke="currentColor" strokeWidth="3" />)}
+    </svg>
   );
 }

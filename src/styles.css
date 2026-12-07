@@ -9,6 +9,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -70,6 +71,7 @@
   --color-intro-paper: var(--intro-paper);
   --color-intro-muted: var(--intro-muted);
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo Variable", "Inter Variable", ui-sans-serif, sans-serif;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -241,13 +243,11 @@
 .intro-goals input { width: 100%; min-width: 0; height: 44px; border-radius: 8px; background: var(--intro-paper); color: var(--intro-ink); border-color: var(--intro-muted); color-scheme: light; }
 .intro-modal [data-slot="button"] { transition: transform 180ms ease, background-color 180ms ease; }
 .intro-modal [data-slot="button"]:active:not(:disabled) { transform: scale(.96); }
-.landing-reveal { opacity: 0; transform: translateY(20px); transition: opacity 650ms ease, transform 650ms cubic-bezier(.22,1,.36,1); }
-.landing-visible { opacity: 1; transform: none; }
-.landing-page [data-slot="button"], .landing-page section .bg-card { transition: transform 200ms cubic-bezier(.22,1,.36,1), background-color 200ms ease; }
-.landing-page [data-slot="button"]:active:not(:disabled), .landing-page section .bg-card:active { transform: scale(.98); }
+.landing-page [data-slot="button"], .landing-page .feature-card { transition: transform 200ms cubic-bezier(.22,1,.36,1), background-color 200ms ease; }
+.landing-page [data-slot="button"]:active:not(:disabled), .landing-page .feature-card:active { transform: scale(.98); }
 @media (hover: hover) {
   .landing-page [data-slot="button"]:hover { transform: translateY(-2px); }
-  .landing-page section .bg-card:hover { transform: translateY(-4px); }
+  .landing-page .feature-card:hover { transform: translateY(-4px); }
 }
 ::view-transition-old(root) { animation: page-leave 180ms ease both; }
 ::view-transition-new(root) { animation: page-arrive 280ms ease both; }
@@ -334,21 +334,12 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
   .animate-rise, .animate-grow-x, .animate-grow-y, .animate-ring, .animate-pop, .animate-shake { animation: none; }
   .lift, .lift:hover, .lift:active { transition: none; transform: none; }
   .flip-card-inner { transition: none; }
-  .landing-reveal { opacity: 1; transform: none; transition: none; }
-  .landing-page [data-slot="button"], .landing-page section .bg-card { transition: none; }
-  .landing-page [data-slot="button"]:hover, .landing-page [data-slot="button"]:active, .landing-page section .bg-card:hover, .landing-page section .bg-card:active, .intro-modal [data-slot="button"]:active { transform: none; }
+  .landing-page [data-slot="button"], .landing-page .feature-card { transition: none; }
+  .landing-page [data-slot="button"]:hover, .landing-page [data-slot="button"]:active, .landing-page .feature-card:hover, .landing-page .feature-card:active, .intro-modal [data-slot="button"]:active { transform: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   .intro-answer-selected { background: var(--intro-success-wash); border-color: var(--intro-success); color: var(--intro-success); }
 }
 
-/* Landing practice preview: one 5s loop of pick → correct → streak. */
-@keyframes preview-pick { 0%, 20% { background: rgb(255 255 255 / .6); color: inherit; transform: none; } 28%, 40% { background: var(--primary); color: var(--primary-foreground); } 48%, 88% { background: var(--success, #16a34a); color: #fff; transform: scale(1.03); } 100% { background: rgb(255 255 255 / .6); } }
-@keyframes preview-check { 0%, 44% { opacity: 0; transform: scale(.4); } 52%, 88% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
-@keyframes preview-streak { 0%, 50% { opacity: 0; transform: translateY(6px) scale(.8); } 58%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.preview-pick { animation: preview-pick 5s ease-in-out infinite; }
-.preview-check { animation: preview-check 5s ease-in-out infinite; }
-.preview-streak { animation: preview-streak 5s cubic-bezier(.34,1.56,.64,1) infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .preview-pick, .preview-check, .preview-streak { animation: none; }
-  .preview-check, .preview-streak { opacity: 1; }
-}
+
+/* Wide, heavy display type for headlines and big numbers. */
+.display-wide { font-family: var(--font-display); font-stretch: 125%; font-weight: 800; letter-spacing: -0.02em; line-height: 0.98; }

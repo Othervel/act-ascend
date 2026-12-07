@@ -13,6 +13,7 @@ import { DailyQuestion } from "@/components/act/DailyQuestion";
 import { accuracy, currentStreak, daysUntil, estimateComposite, lastSevenDays } from "@/lib/stats";
 import { APP_NAME, SUBJECTS, subjectLabel, type Subject } from "@/config/app";
 import { cn } from "@/lib/utils";
+import { ClimbMeter } from "@/components/act/Landing";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: `Dashboard — ${APP_NAME}` }, { name: "description", content: "Your ACT progress and goals." }, { property: "og:title", content: `Dashboard — ${APP_NAME}` }, { property: "og:description", content: "Your ACT progress and goals." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -79,8 +80,8 @@ function Dashboard() {
               <span aria-hidden="true" className="animate-float absolute -bottom-14 right-24 h-28 w-28 rounded-full bg-white/15 [animation-delay:1.2s]" />
               <div className="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold uppercase tracking-wide opacity-70">Up next</p>
-                  <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{weakest ? weakest.topic : hasData ? "Mixed review" : "Take your diagnostic"}</h2>
+                  <p className="text-sm font-semibold opacity-70">Up next</p>
+                  <h2 className="display-wide mt-3 text-3xl sm:text-[2.6rem]">{weakest ? weakest.topic : hasData ? "Mixed review" : "Take your diagnostic"}</h2>
                   <p className="mt-2 max-w-md">{weakest ? `Your accuracy here is ${weakest.acc}%. A focused set of 10 will help most.` : "15 minutes, all four sections. It shows exactly where to focus."}</p>
                   <Button asChild size="lg" className="mt-5 rounded-full">
                     {weakest ? (
@@ -103,6 +104,20 @@ function Dashboard() {
             </section>
             <DailyQuestion userId={user.id} />
           </div>
+
+          <Panel>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-semibold">Your climb</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{composite === null ? "Answer 10 questions to place yourself on the 1–36 scale." : profile.data?.target_score ? (composite >= profile.data.target_score ? "You've reached your goal. Set a higher one in Settings." : `${profile.data.target_score - composite} point${profile.data.target_score - composite === 1 ? "" : "s"} to your goal.`) : "Set a target score in Settings to plant your flag."}</p>
+              </div>
+              <div className="flex items-end gap-6">
+                <div><p className="text-sm text-muted-foreground">Estimate</p><p className="display-wide text-4xl tabular-nums">{composite === null ? "—" : <CountUp value={composite} />}</p></div>
+                <div><p className="text-sm text-muted-foreground">Goal</p><p className="display-wide text-4xl tabular-nums">{profile.data?.target_score ?? "—"}</p></div>
+              </div>
+            </div>
+            <ClimbMeter score={composite} goal={profile.data?.target_score ?? null} />
+          </Panel>
 
           <Badges list={badges(all)} />
 
