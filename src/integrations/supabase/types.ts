@@ -395,6 +395,10 @@ export type Database = {
         Args: { days?: number; tz?: string }
         Returns: { day: string; students: number }[]
       }
+      admin_daily_series: {
+        Args: { days?: number; tz?: string }
+        Returns: { day: string; answers: number; visitors: number }[]
+      }
       admin_stats: { Args: never; Returns: Json }
       admin_users: {
         Args: never

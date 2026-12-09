@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, PackageCheck, Radio, ChevronLeft, ChevronRight, FileUp, Inbox, ListChecks, Mail, MessageSquare, Pencil, Plus, Search, Shield, Star, Trash2, Users, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, BarChart3, PackageCheck, Radio, ChevronLeft, ChevronRight, FileUp, Inbox, ListChecks, Mail, MessageSquare, Pencil, Plus, Search, Shield, Star, Trash2, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { EmptyState, PageTitle, Panel, PillTabs, StatCard } from "@/components/act/ui";
@@ -13,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { periodTrend } from "@/lib/trend";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
@@ -87,6 +88,7 @@ function Stats() {
         </div>
       )}
       {!site.isError && <DailyActive />}
+      {!site.isError && <DailyTrends />}
       <Panel>
         <h2 className="text-lg font-semibold">Questions by subject</h2>
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -148,6 +150,86 @@ function DailyActive() {
         </ChartContainer>
       )}
     </Panel>
+  );
+}
+
+type Series = { day: string; answers: number; visitors: number };
+const TREND_CHARTS = [
+  { key: "answers", title: "Questions solved per day", subtitle: "Answers from all students, last 30 days", config: { answers: { label: "Questions", color: "var(--primary)" } } },
+  { key: "visitors", title: "Students signed in per day", subtitle: "Signed-in students who opened the site, last 30 days", config: { visitors: { label: "Students", color: "var(--primary)" } } },
+] as const satisfies readonly { key: keyof Omit<Series, "day">; title: string; subtitle: string; config: ChartConfig }[];
+
+/** Questions solved and students signed in per day, each with its change vs the week before. */
+function DailyTrends() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const series = useQuery({
+    queryKey: ["admin-daily-series", tz],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("admin_daily_series", { days: 30, tz });
+      if (error) throw error;
+      return data.map((r): Series => ({ day: r.day, answers: Number(r.answers), visitors: Number(r.visitors) }));
+    },
+    retry: false,
+  });
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {TREND_CHARTS.map((c) => {
+        const rows = series.data ?? [];
+        const trend = periodTrend(rows.map((r) => r[c.key]));
+        return (
+          <Panel key={c.key}>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold">{c.title}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{c.subtitle}</p>
+              </div>
+              {series.data && (
+                <div className="shrink-0 text-right">
+                  <p className="text-3xl font-bold tabular-nums">{rows.at(-1)?.[c.key] ?? 0}<span className="ml-1 text-sm font-normal text-muted-foreground">today</span></p>
+                  <TrendPill pct={trend.pct} />
+                </div>
+              )}
+            </div>
+            {series.isPending ? (
+              <Skeleton className="mt-4 h-56 rounded-2xl" />
+            ) : series.isError ? (
+              <p className="mt-4 text-sm text-muted-foreground">Run <code>drizzle/migrations/0007_admin_daily_series.sql</code> in the Supabase SQL editor, then refresh.</p>
+            ) : (
+              <ChartContainer config={c.config} className="mt-4 aspect-auto h-56 w-full">
+                <AreaChart data={rows} margin={{ top: 8, right: 4, left: -4, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id={`fill-${c.key}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={`var(--color-${c.key})`} stopOpacity={0.28} />
+                      <stop offset="100%" stopColor={`var(--color-${c.key})`} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis dataKey="day" tickLine={false} axisLine={false} minTickGap={24} tickFormatter={(d: string) => dayLabel(d, { month: "short", day: "numeric" })} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={44} />
+                  <ChartTooltip cursor={{ strokeDasharray: "3 3" }} content={<ChartTooltipContent labelFormatter={(d) => dayLabel(String(d), { weekday: "short", month: "short", day: "numeric" })} />} />
+                  <Area dataKey={c.key} type="monotone" stroke={`var(--color-${c.key})`} strokeWidth={2.5} fill={`url(#fill-${c.key})`} activeDot={{ r: 5, strokeWidth: 0 }} />
+                </AreaChart>
+              </ChartContainer>
+            )}
+          </Panel>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Green up / red down change vs the previous 7 days. */
+function TrendPill({ pct }: { pct: number | null }) {
+  if (pct === null) return <p className="mt-1 text-xs text-muted-foreground">No data the week before</p>;
+  const up = pct >= 0;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
+  return (
+    <p className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+      <span className={cn("inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums", up ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive")}>
+        <Icon className="h-4 w-4" aria-hidden />{up ? "+" : ""}{pct}%
+      </span>
+      <span>vs last week</span>
+    </p>
   );
 }
 
