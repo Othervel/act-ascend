@@ -49,6 +49,7 @@ describe("plan details", () => {
   it("names the phase for each week", () => {
     expect(phaseFor(1, 1)).toBe("Final week");
     expect(phaseFor(1, 8)).toBe("Foundation");
+    expect(phaseFor(1, 3)).toBe("Foundation");
     expect(phaseFor(4, 8)).toBe("Build");
     expect(phaseFor(7, 8)).toBe("Test-ready");
     expect(phaseFor(8, 8)).toBe("Final week");

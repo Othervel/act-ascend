@@ -12,10 +12,10 @@ export function PageTitle({ title, icon: Icon, subtitle, children }: { title: st
     <header className="animate-rise mb-6">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="display-wide flex flex-wrap items-center gap-3 text-[1.9rem] sm:text-5xl">
             {title}
             {Icon && (
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground">
+              <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground sm:inline-flex">
                 <Icon className="h-5 w-5" />
               </span>
             )}

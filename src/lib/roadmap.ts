@@ -72,9 +72,10 @@ export const PHASES: { name: Phase; blurb: string }[] = [
   { name: "Final week", blurb: "Light review, rest, and go." },
 ];
 
-/** First quarter Foundation, to three quarters Build, then Test-ready; the last week is always Final week. */
+/** Week 1 and the first quarter are Foundation, to three quarters Build, then Test-ready; the last week is always Final week. */
 export function phaseFor(week: number, weeks: number): Phase {
   if (week >= weeks) return "Final week";
+  if (week === 1) return "Foundation";
   const f = week / weeks;
   return f <= 0.25 ? "Foundation" : f <= 0.75 ? "Build" : "Test-ready";
 }

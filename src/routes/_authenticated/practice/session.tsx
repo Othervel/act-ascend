@@ -354,9 +354,10 @@ function Results({ search, results }: { search: PracticeSearch; results: Result[
     <div className="grid gap-4">
       <Panel className="text-center">
         {best === "new" && <p className="animate-pop-in mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-1.5 text-sm font-bold text-accent-foreground"><Trophy className="h-4 w-4" />New personal best!</p>}
-        <h1 className="text-3xl font-bold">{mode === "diagnostic" ? "Diagnostic complete" : mode === "full_test" ? "Practice test complete" : mode === "missed" ? "Review complete" : "Set complete"}</h1>
+        <h1 className="display-wide text-3xl sm:text-4xl">{mode === "diagnostic" ? "Diagnostic complete" : mode === "full_test" ? "Practice test complete" : mode === "missed" ? "Review complete" : "Set complete"}</h1>
         <div className="mt-6 flex justify-center"><ProgressRing value={pct} size={160} label="Accuracy" /></div>
         <p className="mt-2 text-muted-foreground">{right} of {results.length} correct</p>
+        <p className="mx-auto mt-1 max-w-sm font-medium">{pct >= 85 ? "Excellent. Try a harder set next." : pct >= 65 ? "Solid work. Review the misses to lock it in." : pct >= 40 ? "Good practice. The misses show what to study next." : "Tough set. Read the explanations, then try again."}</p>
         <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2">
           <Stat icon={Target} label="Accuracy" value={`${pct}%`} />
           <Stat icon={Clock} label="Avg / question" value={avg === null ? "—" : `${avg}s`} />
@@ -365,7 +366,7 @@ function Results({ search, results }: { search: PracticeSearch; results: Result[
         {sectioned && composite !== null && (
           <>
             <p className="mt-6 text-sm font-medium text-muted-foreground">Estimated composite</p>
-            <p className="text-6xl font-extrabold tracking-tight"><CountUp value={reduced ? String(composite) : composite} /></p>
+            <p className="display-wide text-6xl tabular-nums"><CountUp value={reduced ? String(composite) : composite} /></p>
             <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left">
               {sections.map((x) => (
                 <li key={x.subject} className="animate-rise grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl bg-secondary px-4 py-3">

@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
 });
 
 const FEATURES = [
-  { icon: Map, title: "A road to test day", body: "Your plan drawn as a winding road with a stop each week, built from your weakest topics and your test date." },
+  { icon: Map, title: "A road to test day", body: "A week-by-week plan from your weakest topics and your test date, with a date, a time and a reason for every task, plus a calendar view and a test-day checklist." },
   { icon: Lightbulb, title: "Explanations that teach", body: "Every answer shows why it's right, plus the mistake behind each wrong choice." },
   { icon: Calculator, title: "Desmos built in", body: "The graphing calculator sits next to math questions, just like on test day." },
   { icon: Layers, title: "Formulas and flashcards", body: "98 math formulas and every grammar rule, with flip cards to drill them." },
@@ -46,7 +46,8 @@ function Landing() {
   useEffect(() => {
     if (shouldShowIntro(() => window.localStorage, () => window.sessionStorage)) setIntroOpen(true);
   }, []);
-  const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.1 + i * 0.12, type: "spring" as const, stiffness: 120, damping: 20 } });
+  // Always animate to visible: SSR renders the hidden start state before reduced motion is known, so a reduced-motion visitor still needs the (instant) move to opacity 1.
+  const rise = (i: number) => ({ initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: reduce ? { duration: 0 } : { delay: 0.1 + i * 0.12, type: "spring" as const, stiffness: 120, damping: 20 } });
   const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-12 rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
   return (
     <main id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
@@ -88,7 +89,7 @@ function Landing() {
       <section id="try" className="mx-auto grid max-w-6xl scroll-mt-6 gap-8 px-5 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
         <div>
           <h2 className="display-wide text-4xl sm:text-5xl">Try one.</h2>
-          <p className="mt-4 max-w-sm text-muted-foreground">This is what practice feels like: pick an answer and see why it's right right away. Every question on {APP_NAME} is original and written in the style of the real test.</p>
+          <p className="mt-4 max-w-sm text-muted-foreground">This is what practice feels like: pick an answer and see the explanation straight away. Every question on {APP_NAME} is original and written in the style of the real test.</p>
         </div>
         <TryQuestion cta={signup("Get your full diagnostic")} />
       </section>
@@ -115,10 +116,8 @@ function Landing() {
           {FEATURES.map((f, i) => (
             <motion.li
               key={f.title}
-              initial={reduce ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ delay: (i % 3) * 0.08, type: "spring", stiffness: 140, damping: 20 }}
+              initial={{ opacity: 0, y: 24 }}
+              {...(reduce ? { animate: { opacity: 1, y: 0 }, transition: { duration: 0 } } : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { delay: (i % 3) * 0.08, type: "spring" as const, stiffness: 140, damping: 20 } })}
               className={`feature-card group rounded-[1.75rem] p-6 ${i === 0 ? "bg-lime text-accent-foreground sm:col-span-2 sm:p-8 lg:row-span-2" : "bg-card"}`}
             >
               <span className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 ${i === 0 ? "bg-primary text-primary-foreground" : "bg-lime text-accent-foreground"}`}><f.icon className="h-5 w-5" /></span>
