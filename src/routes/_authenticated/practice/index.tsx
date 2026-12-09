@@ -5,7 +5,8 @@ import { ArrowRight, ClipboardCheck, Database, Target, Timer } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
-import { questionCountsQuery } from "@/lib/queries";
+import { attemptsQuery, questionCountsQuery } from "@/lib/queries";
+import { topicAccuracy } from "@/lib/stats";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
 import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds } from "@/lib/sections";
 import { PACKS, packQuestions } from "@/content/packs";
@@ -35,7 +36,10 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 function Practice() {
+  const { user } = Route.useRouteContext();
   const counts = useQuery(questionCountsQuery(true));
+  const attempts = useQuery(attemptsQuery(user.id));
+  const mine = topicAccuracy((attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct })));
   const [subject, setSubject] = useState<Subject>("math");
   const [topic, setTopic] = useState("all");
   const [difficulty, setDifficulty] = useState<string>("mixed");
@@ -44,6 +48,8 @@ function Practice() {
 
   const rows = counts.data ?? [];
   const inSubject = rows.filter((r) => r.subject === subject);
+  const tried = TOPICS[subject].map((t) => ({ t, s: mine.get(t) })).filter((x) => x.s && x.s.total >= 3);
+  const weakest = tried.sort((a, b) => (a.s?.pct ?? 0) - (b.s?.pct ?? 0))[0]?.t;
   const available = inSubject.filter((r) => (topic === "all" || r.topic === topic) && (difficulty === "mixed" || r.difficulty === difficulty)).length;
 
   return (
@@ -94,11 +100,18 @@ function Practice() {
               <ul className="grid gap-2 sm:grid-cols-2">
                 {["all", ...TOPICS[subject]].map((t) => {
                   const n = t === "all" ? inSubject.length : inSubject.filter((r) => r.topic === t).length;
+                  const stat = t === "all" ? undefined : mine.get(t);
                   return (
                     <li key={t}>
                       <button aria-pressed={topic === t} onClick={() => setTopic(t)} className={cn("grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-2xl px-4 py-3 text-left transition-colors", topic === t ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
-                        <span className="truncate font-medium">{t === "all" ? "All topics" : t}</span>
-                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", topic === t ? "bg-lime text-accent-foreground" : "bg-card")}>{n}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{t === "all" ? "All topics" : t}</span>
+                          <span className={cn("block text-xs", topic === t ? "opacity-80" : "text-muted-foreground")}>
+                            {t === "all" ? "A mix from the whole section" : stat ? `${stat.pct}% right over ${stat.total} answered` : "Not tried yet"}
+                            {t === weakest && <span className="ml-1.5 rounded-full tone-weak px-1.5 py-px font-semibold">Weakest</span>}
+                          </span>
+                        </span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", topic === t ? "bg-lime text-accent-foreground" : "bg-card")} aria-label={`${n} questions`}>{n}</span>
                       </button>
                     </li>
                   );

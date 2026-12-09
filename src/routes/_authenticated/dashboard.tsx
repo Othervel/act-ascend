@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowRight, BarChart3, BookOpen, Bookmark, CalendarDays, CheckCircle2, ClipboardCheck, Flame, Map as MapIcon, Target, TrendingUp } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Bookmark, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Flame, Map as MapIcon, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp } from "@/components/act/ui";
@@ -14,6 +14,7 @@ import { accuracy, currentStreak, daysUntil, estimateComposite, lastSevenDays } 
 import { APP_NAME, SUBJECTS, subjectLabel, type Subject } from "@/config/app";
 import { cn } from "@/lib/utils";
 import { ClimbMeter } from "@/components/act/Landing";
+import { currentWeek, taskDetail, taskSearch, weekDetails } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: `Dashboard — ${APP_NAME}` }, { name: "description", content: "Your ACT progress and goals." }, { property: "og:title", content: `Dashboard — ${APP_NAME}` }, { property: "og:description", content: "Your ACT progress and goals." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -119,6 +120,8 @@ function Dashboard() {
             <ClimbMeter score={composite} goal={profile.data?.target_score ?? null} />
           </Panel>
 
+          <ThisWeek tasks={roadmap.data} attempts={all} start={composite} goal={profile.data?.target_score ?? null} />
+
           <Badges list={badges(all)} />
 
           <div className="mt-2"><PillTabs label="Filter by section" value={tab} onChange={setTab} options={[{ value: "all", label: "All" }, ...SUBJECTS.map((s) => ({ value: s.id, label: s.label }))]} /></div>
@@ -157,7 +160,7 @@ function Dashboard() {
                         <p className="truncate font-medium">{t.topic}</p>
                         <p className="text-xs text-muted-foreground">{subjectLabel(t.subject)} · {t.total} answered</p>
                       </div>
-                      <span className={cn("rounded-full px-3 py-1 text-sm font-semibold", t.acc >= 75 ? "bg-lime text-accent-foreground" : t.acc >= 50 ? "bg-secondary" : "bg-destructive/15 text-destructive")}>{t.acc}%</span>
+                      <span className={cn("rounded-full px-3 py-1 text-sm font-semibold", t.acc >= 75 ? "bg-lime text-accent-foreground" : t.acc >= 50 ? "bg-secondary" : "tone-weak")}>{t.acc}%</span>
                     </li>
                   ))}
                 </ul>
@@ -198,5 +201,55 @@ function Dashboard() {
         </div>
       )}
     </div>
+  );
+}
+
+type RoadTask = { id: string; week: number; title: string; type: string; topic: string | null; completed: boolean; created_at: string };
+
+/** This week's slice of the roadmap, so the plan is one tap away from the dashboard. */
+function ThisWeek({ tasks, attempts, start, goal }: { tasks: RoadTask[] | undefined; attempts: { topic: string | null; correct: boolean }[]; start: number | null; goal: number | null }) {
+  if (!tasks) return null;
+  if (tasks.length === 0) {
+    return (
+      <Panel className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold">Plan your weeks</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Build a roadmap and you'll see exactly what to do each week until test day.</p>
+        </div>
+        <Button asChild className="rounded-full"><Link to="/roadmap">Build my roadmap <ArrowRight /></Link></Button>
+      </Panel>
+    );
+  }
+  const week = currentWeek(tasks);
+  const detail = weekDetails(tasks, start, goal).find((d) => d.week === week);
+  const items = tasks.filter((t) => t.week === week);
+  const next = items.find((t) => !t.completed);
+  const info = next ? taskDetail(next, attempts) : null;
+  const done = items.filter((t) => t.completed).length;
+  return (
+    <Panel aria-labelledby="this-week">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-muted-foreground">Week {week} · {detail?.phase}</p>
+          <h2 id="this-week" className="display-wide mt-1 text-2xl">{detail?.theme}</h2>
+        </div>
+        <Link to="/roadmap" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-secondary px-4 text-sm font-medium hover:bg-secondary/70">Open roadmap <ArrowRight className="h-4 w-4" /></Link>
+      </div>
+      <div className="mt-4"><SegmentedBar value={items.length ? (done / items.length) * 100 : 0} segments={Math.max(items.length, 1)} label="This week's progress" /></div>
+      <p className="mt-2 text-sm text-muted-foreground">{done} of {items.length} done this week{detail?.checkpoint ? ` · aim for ${detail.checkpoint} by the end of it` : ""}</p>
+      {next && info ? (
+        <div className="mt-4 grid grid-cols-1 items-center gap-3 rounded-2xl bg-secondary p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0">
+            <p className="font-semibold">{next.title}</p>
+            <p className="mt-1 text-sm text-muted-foreground"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{info.minutes} min · {info.why}</p>
+          </div>
+          <Button asChild className="rounded-full">
+            <Link to="/practice/session" search={taskSearch(next)}>Start <ArrowRight /></Link>
+          </Button>
+        </div>
+      ) : (
+        <p className="mt-4 rounded-2xl bg-lime p-4 font-semibold text-accent-foreground">This week is done. Nice work.</p>
+      )}
+    </Panel>
   );
 }

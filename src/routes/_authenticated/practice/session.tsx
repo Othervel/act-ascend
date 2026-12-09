@@ -255,7 +255,7 @@ function Session() {
         <div className="flex items-center gap-3">
           {cur.subject === "math" && calc.button}
           {remaining !== null && (
-            <span role="timer" aria-label={`${remaining} seconds left`} className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold tabular-nums", remaining <= 10 ? "bg-destructive/15 text-destructive" : "bg-card")}>
+            <span role="timer" aria-label={`${remaining} seconds left`} className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold tabular-nums", remaining <= 10 ? "tone-weak" : "bg-card")}>
               <Timer className="h-4 w-4" />{formatClock(remaining)}
             </span>
           )}

@@ -121,3 +121,19 @@ export function taskDate(start: Date, week: number, type: string, index: number)
   else d.setDate(d.getDate() + Math.min(index * 2, 6));
   return d;
 }
+
+/** Plan week we're in now, counted from the plan's first task and capped at the last week. */
+export function currentWeek(tasks: { week: number; created_at: string }[], now = Date.now()) {
+  if (tasks.length === 0) return 1;
+  const startedAt = Math.min(...tasks.map((t) => new Date(t.created_at).getTime()));
+  const last = Math.max(...tasks.map((t) => t.week));
+  return Math.max(1, Math.min(Math.floor((now - startedAt) / (7 * 86400000)) + 1, last));
+}
+
+/** Practice-session search params that start a roadmap task. */
+export function taskSearch(t: { type: string; topic: string | null }) {
+  const base = { topic: "all", difficulty: "mixed", count: 10 };
+  return t.type === "practice" && t.topic
+    ? { ...base, subject: topicSubject(t.topic) ?? "all", topic: t.topic, mode: "untimed" }
+    : { ...base, subject: "all", mode: t.type === "full_test" ? "full_test" : "missed" };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRoadmap, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
+import { buildRoadmap, currentWeek, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
 import { lastWeeks } from "@/lib/stats";
 
 describe("roadmap", () => {
@@ -93,5 +93,16 @@ describe("taskDate", () => {
     expect(taskDate(start, 1, "review", 2).getDate()).toBe(13);
     expect(taskDate(start, 1, "practice", 9).getDate()).toBe(15);
     expect(taskDate(start, 2, "full_test", 0).getDate()).toBe(19);
+  });
+});
+
+describe("currentWeek", () => {
+  it("counts weeks from the first task and caps at the last week", () => {
+    const at = "2026-12-01T00:00:00Z";
+    const tasks = [{ week: 1, created_at: at }, { week: 3, created_at: at }];
+    expect(currentWeek(tasks, Date.parse("2026-12-03T00:00:00Z"))).toBe(1);
+    expect(currentWeek(tasks, Date.parse("2026-12-09T00:00:00Z"))).toBe(2);
+    expect(currentWeek(tasks, Date.parse("2027-02-01T00:00:00Z"))).toBe(3);
+    expect(currentWeek([], Date.now())).toBe(1);
   });
 });

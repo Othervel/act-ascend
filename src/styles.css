@@ -343,3 +343,9 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 
 /* Wide, heavy display type for headlines and big numbers. */
 .display-wide { font-family: var(--font-display); font-stretch: 125%; font-weight: 800; letter-spacing: -0.02em; line-height: 0.98; }
+
+/* Weak-score chip: the destructive red on a light wash, darkened enough to pass AA contrast. */
+@utility tone-weak {
+  background-color: color-mix(in oklch, var(--destructive) 14%, transparent);
+  color: color-mix(in oklch, var(--destructive) 62%, var(--foreground));
+}

@@ -7,8 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp, EmptyState, PageTitle, Panel, SegmentedBar } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
 import { attemptsQuery } from "@/lib/queries";
-import { accuracy, lastWeeks } from "@/lib/stats";
-import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
+import { accuracy, lastWeeks, topicAccuracy } from "@/lib/stats";
+import { APP_NAME, SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/analytics")({
   head: () => ({ meta: [{ title: `Analytics — ${APP_NAME}` }, { name: "description", content: "Your ACT accuracy, pace and trends." }, { property: "og:title", content: `Analytics — ${APP_NAME}` }, { property: "og:description", content: "Your ACT accuracy, pace and trends." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -71,6 +72,7 @@ function Analytics() {
           );
         })}
       </div>
+      <TopicMap stats={topicAccuracy(all)} />
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Panel>
           <div className="mb-6 flex items-center justify-between">
@@ -88,7 +90,7 @@ function Analytics() {
               {mostMissed.map((t) => (
                 <li key={t.topic} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                   <div className="min-w-0"><p className="truncate font-medium">{t.topic}</p><p className="text-xs text-muted-foreground">{subjectLabel(t.subject)}</p></div>
-                  <span className="rounded-full bg-destructive/15 px-3 py-1 text-sm font-semibold text-destructive">{t.wrong} of {t.total}</span>
+                  <span className="rounded-full tone-weak px-3 py-1 text-sm font-semibold">{t.wrong} of {t.total}</span>
                 </li>
               ))}
             </ul>
@@ -114,5 +116,47 @@ function Analytics() {
         )}
       </Panel>
     </div>
+  );
+}
+
+const BANDS = [
+  { min: 75, label: "Strong", cell: "bg-lime text-accent-foreground" },
+  { min: 50, label: "Getting there", cell: "bg-secondary" },
+  { min: 0, label: "Needs work", cell: "tone-weak" },
+];
+
+/** Every topic on the test, shaded by accuracy, with the number printed so color isn't the only cue. */
+function TopicMap({ stats }: { stats: Map<string, { right: number; total: number; pct: number }> }) {
+  return (
+    <Panel aria-labelledby="topic-map">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="topic-map" className="text-lg font-semibold">Topic map</h2>
+        <ul className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+          {BANDS.map((b) => <li key={b.label} className="flex items-center gap-1.5"><span className={cn("h-3 w-3 rounded-full", b.cell)} />{b.label}{b.min ? ` (${b.min}%+)` : ""}</li>)}
+          <li className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border border-dashed border-muted-foreground" />Not tried</li>
+        </ul>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {SUBJECTS.map((s) => (
+          <div key={s.id}>
+            <h3 className="mb-2 text-sm font-semibold">{s.label}</h3>
+            <ul className="grid gap-1.5">
+              {TOPICS[s.id].map((t) => {
+                const st = stats.get(t);
+                const band = st ? BANDS.find((b) => st.pct >= b.min) : undefined;
+                return (
+                  <li key={t}>
+                    <Link to="/practice/session" search={{ subject: s.id, topic: t, difficulty: "mixed", count: 10, mode: "untimed" }} aria-label={`${t}: ${st ? `${st.pct}% right over ${st.total}` : "not tried"}. Practice it`} className={cn("flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-transform hover:-translate-y-0.5 motion-reduce:transition-none", band ? band.cell : "border border-dashed border-border text-muted-foreground")}>
+                      <span className="truncate font-medium">{t}</span>
+                      <span className="shrink-0 tabular-nums font-semibold">{st ? `${st.pct}%` : "—"}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }

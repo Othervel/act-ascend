@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { PageTitle, Panel, PillTabs, SegmentedBar } from "@/components/act/ui";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
-import { PHASES, ROAD_W, buildRoadmap, taskDate, planWeeks, rankTopics, roadPath, roadStops, taskDetail, topicSubject, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
+import { PHASES, ROAD_W, buildRoadmap, currentWeek, taskDate, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
 import { daysUntil, estimateComposite } from "@/lib/stats";
 import { TEST_DAY } from "@/config/testday";
 import { play } from "@/lib/sfx";
@@ -30,9 +30,6 @@ export const Route = createFileRoute("/_authenticated/roadmap")({
 const SEARCH = { topic: "all", difficulty: "mixed", count: 10 };
 type Task = Tables<"roadmap_tasks">;
 const GAP = 150;
-
-const taskSearch = (t: Task) =>
-  t.type === "practice" && t.topic ? { ...SEARCH, subject: topicSubject(t.topic) ?? "all", topic: t.topic, mode: "untimed" } : { ...SEARCH, subject: "all", mode: t.type === "full_test" ? "full_test" : "missed" };
 
 function Roadmap() {
   const { user } = Route.useRouteContext();
@@ -103,7 +100,7 @@ function Roadmap() {
 
   const startedAt = Math.min(...list.map((t) => new Date(t.created_at).getTime()));
   const weekNumbers = [...new Set(list.map((t) => t.week))];
-  const thisWeek = Math.min(Math.floor((Date.now() - startedAt) / (7 * 86400000)) + 1, weekNumbers.length);
+  const thisWeek = currentWeek(list);
   const doneCount = list.filter((t) => t.completed).length;
   const daysLeft = daysUntil(profile.data?.test_date);
   const flat = (attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct }));
