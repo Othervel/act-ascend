@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRoadmap, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
+import { buildRoadmap, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
 import { lastWeeks } from "@/lib/stats";
 
 describe("roadmap", () => {
@@ -77,11 +77,21 @@ describe("plan details", () => {
   it("explains each task", () => {
     const attempts = [...Array(10)].map((_, i) => ({ topic: "Algebra", correct: i < 4 }));
     const t = { week: 1, type: "practice", topic: "Algebra" };
-    expect(taskDetail(t, 0, attempts).why).toBe("You got 4 of 10 right on Algebra.");
-    expect(taskDetail(t, 0, []).why).toBe("You haven't tried Algebra yet.");
-    expect(taskDetail(t, 0, []).reviewFirst).toBe("/tools");
-    expect(taskDetail({ week: 1, type: "practice", topic: "Inferences" }, 0, []).reviewFirst).toBeNull();
-    expect(taskDetail({ week: 1, type: "full_test", topic: null }, 0, []).day).toBe("Saturday");
-    expect(taskDetail(t, 1, []).day).toBe("Wednesday");
+    expect(taskDetail(t, attempts).why).toBe("You got 4 of 10 right on Algebra.");
+    expect(taskDetail(t, []).why).toBe("You haven't tried Algebra yet.");
+    expect(taskDetail(t, []).reviewFirst).toBe("Study the formulas first");
+    expect(taskDetail({ week: 1, type: "practice", topic: "Punctuation" }, []).reviewFirst).toBe("Review the rules first");
+    expect(taskDetail({ week: 1, type: "practice", topic: "Inferences" }, []).reviewFirst).toBeNull();
+    expect(taskDetail({ week: 1, type: "full_test", topic: null }, []).minutes).toBe(125);
+  });
+});
+
+describe("taskDate", () => {
+  it("spaces tasks from the plan start and puts full tests on Saturday", () => {
+    const start = new Date(2026, 11, 9); // a Wednesday
+    expect(taskDate(start, 1, "practice", 0).getDate()).toBe(9);
+    expect(taskDate(start, 1, "review", 2).getDate()).toBe(13);
+    expect(taskDate(start, 1, "practice", 9).getDate()).toBe(15);
+    expect(taskDate(start, 2, "full_test", 0).getDate()).toBe(19);
   });
 });

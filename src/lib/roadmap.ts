@@ -61,7 +61,7 @@ export function roadPath(stops: { x: number; y: number }[]) {
 }
 
 export type Phase = "Foundation" | "Build" | "Test-ready" | "Final week";
-export type TaskDetail = { minutes: number; day: string; why: string; reviewFirst: string | null };
+export type TaskDetail = { minutes: number; why: string; reviewFirst: string | null };
 export type WeekDetail = { week: number; phase: Phase; theme: string; checkpoint: number | null; minutes: number };
 type TaskLike = { week: number; type: string; topic: string | null };
 
@@ -99,16 +99,25 @@ export function weekDetails(tasks: TaskLike[], start: number | null, goal: numbe
   });
 }
 
-const DAYS = ["Monday", "Wednesday", "Friday", "Sunday"];
-
-/** `index` is the task's position among its week's tasks. Full tests go on Saturday, the usual ACT day. */
-export function taskDetail(task: TaskLike, index: number, attempts: { topic?: string | null; correct: boolean }[]): TaskDetail {
+export function taskDetail(task: TaskLike, attempts: { topic?: string | null; correct: boolean }[]): TaskDetail {
   const minutes = taskMinutes(task.type);
-  if (task.type === "full_test") return { minutes, day: "Saturday", why: "A timed run of English, Math and Reading to check your score.", reviewFirst: null };
-  const day = DAYS[index % DAYS.length] ?? "Monday";
-  if (task.type !== "practice" || !task.topic) return { minutes, day, why: "Redo what you missed so the same mistakes don't come back.", reviewFirst: null };
+  if (task.type === "full_test") return { minutes, why: "A timed run of English, Math and Reading to check your score.", reviewFirst: null };
+  if (task.type !== "practice" || !task.topic) return { minutes, why: "Redo what you missed so the same mistakes don't come back.", reviewFirst: null };
   const tried = attempts.filter((a) => a.topic === task.topic);
   const right = tried.filter((a) => a.correct).length;
   const why = tried.length ? `You got ${right} of ${tried.length} right on ${task.topic}.` : `You haven't tried ${task.topic} yet.`;
-  return { minutes, day, why, reviewFirst: MATH_FORMULAS[task.topic] || GRAMMAR_RULES[task.topic] ? "/tools" : null };
+  return { minutes, why, reviewFirst: MATH_FORMULAS[task.topic] ? "Study the formulas first" : GRAMMAR_RULES[task.topic] ? "Review the rules first" : null };
+}
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/**
+ * Suggested date for a task. Week 1 starts the day the plan was built. Other tasks go two days apart in the
+ * order they were planned (`index` counts the week's tasks that aren't full tests); full tests go on that week's Saturday.
+ */
+export function taskDate(start: Date, week: number, type: string, index: number) {
+  const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (week - 1) * 7);
+  if (type === "full_test") d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+  else d.setDate(d.getDate() + Math.min(index * 2, 6));
+  return d;
 }
