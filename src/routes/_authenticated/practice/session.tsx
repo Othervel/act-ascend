@@ -246,7 +246,7 @@ function Session() {
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(cur.subject, i + 1, choices.length);
-  const lesson = lessonFor(cur.subject, cur.topic);
+  const lesson = lessonFor(cur.subject, cur.topic, cur.skill);
 
   return (
     <div className="grid gap-4">

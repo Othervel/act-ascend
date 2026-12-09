@@ -287,7 +287,7 @@ function Lessons() {
   return (
     <Panel className="mx-auto mt-6 max-w-xl">
       <h2 className="mb-3 text-lg font-semibold">Lessons</h2>
-      <div className="grid gap-2">{LESSONS.map((l) => <LessonCard key={l.youtubeId} lesson={l} compact />)}</div>
+      <div className="grid gap-2">{LESSONS.filter((l) => !l.topic).map((l) => <LessonCard key={l.youtubeId} lesson={l} compact />)}</div>
     </Panel>
   );
 }

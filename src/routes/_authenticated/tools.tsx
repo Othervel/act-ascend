@@ -6,7 +6,7 @@ import { LESSONS } from "@/config/lessons";
 import { Button } from "@/components/ui/button";
 import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
-import { APP_NAME, TOPICS } from "@/config/app";
+import { APP_NAME, SUBJECTS, TOPICS } from "@/config/app";
 import { MATH_FORMULAS } from "@/config/formulas";
 import { GRAMMAR_RULES } from "@/config/grammar";
 import { cn } from "@/lib/utils";
@@ -63,7 +63,12 @@ function Tools({ initial, topic }: { initial: Tool | null; topic?: string | unde
           {open === "math" && <MathSheet initial={topic} />}
           {open === "grammar" && <GrammarSheet initial={topic} />}
           {open === "cards" && <Flashcards />}
-          {open === "lessons" && LESSONS.map((l) => <Panel key={l.youtubeId}><LessonCard lesson={l} /></Panel>)}
+          {open === "lessons" && SUBJECTS.map((sub) => (
+            <Panel key={sub.id}>
+              <h2 className="mb-3 text-lg font-semibold">{sub.label}</h2>
+              <div className="grid gap-2">{LESSONS.filter((l) => l.subject === sub.id).map((l) => <LessonCard key={l.youtubeId} lesson={l} compact />)}</div>
+            </Panel>
+          ))}
         </div>
       )}
     </div>
