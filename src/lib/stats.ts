@@ -78,3 +78,17 @@ export function dayIndex(day: string, count: number) {
   for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return count > 0 ? h % count : 0;
 }
+
+/** Right, total and percent for each topic; attempts without a topic are skipped. */
+export function topicAccuracy(list: { topic?: string | null; correct: boolean }[]) {
+  const out = new Map<string, { right: number; total: number; pct: number }>();
+  for (const a of list) {
+    if (!a.topic) continue;
+    const s = out.get(a.topic) ?? { right: 0, total: 0, pct: 0 };
+    s.total++;
+    if (a.correct) s.right++;
+    s.pct = Math.round((s.right / s.total) * 100);
+    out.set(a.topic, s);
+  }
+  return out;
+}

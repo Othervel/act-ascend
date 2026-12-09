@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRoadmap, planWeeks, rankTopics, roadPath, roadStops, topicSubject } from "@/lib/roadmap";
+import { buildRoadmap, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
 import { lastWeeks } from "@/lib/stats";
 
 describe("roadmap", () => {
@@ -42,5 +42,46 @@ describe("road layout", () => {
     expect(d.match(/ C /g)).toHaveLength(2);
     expect(d.endsWith("110 370")).toBe(true);
     expect(roadPath([])).toBe("");
+  });
+});
+
+describe("plan details", () => {
+  it("names the phase for each week", () => {
+    expect(phaseFor(1, 1)).toBe("Final week");
+    expect(phaseFor(1, 8)).toBe("Foundation");
+    expect(phaseFor(4, 8)).toBe("Build");
+    expect(phaseFor(7, 8)).toBe("Test-ready");
+    expect(phaseFor(8, 8)).toBe("Final week");
+  });
+
+  it("estimates minutes per task", () => {
+    expect(taskMinutes("practice")).toBe(15);
+    expect(taskMinutes("review")).toBe(20);
+    expect(taskMinutes("full_test")).toBe(125);
+  });
+
+  it("themes weeks and steps checkpoints up to the goal", () => {
+    const tasks = buildRoadmap(4, ["Algebra", "Punctuation", "Inferences", "Geometry", "Functions", "Main Ideas"]);
+    const weeks = weekDetails(tasks, 20, 28);
+    expect(weeks.map((w) => w.week)).toEqual([1, 2, 3, 4]);
+    expect(weeks[0]?.theme).toBe("Algebra + Punctuation");
+    expect(weeks[3]?.theme).toBe("Full test and review");
+    const cps = weeks.map((w) => w.checkpoint ?? 0);
+    expect(cps.at(-1)).toBe(28);
+    expect(cps.every((c, i) => i === 0 || c >= (cps[i - 1] ?? 0))).toBe(true);
+    expect(weeks[0]?.minutes).toBe(50);
+    expect(weekDetails(tasks, null, 28)[0]?.checkpoint).toBeNull();
+    expect(weekDetails(tasks, 20, null)[0]?.checkpoint).toBeNull();
+  });
+
+  it("explains each task", () => {
+    const attempts = [...Array(10)].map((_, i) => ({ topic: "Algebra", correct: i < 4 }));
+    const t = { week: 1, type: "practice", topic: "Algebra" };
+    expect(taskDetail(t, 0, attempts).why).toBe("You got 4 of 10 right on Algebra.");
+    expect(taskDetail(t, 0, []).why).toBe("You haven't tried Algebra yet.");
+    expect(taskDetail(t, 0, []).reviewFirst).toBe("/tools");
+    expect(taskDetail({ week: 1, type: "practice", topic: "Inferences" }, 0, []).reviewFirst).toBeNull();
+    expect(taskDetail({ week: 1, type: "full_test", topic: null }, 0, []).day).toBe("Saturday");
+    expect(taskDetail(t, 1, []).day).toBe("Wednesday");
   });
 });

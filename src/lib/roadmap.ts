@@ -1,4 +1,6 @@
 import { TOPICS, type Subject } from "@/config/app";
+import { MATH_FORMULAS } from "@/config/formulas";
+import { GRAMMAR_RULES } from "@/config/grammar";
 import { daysUntil } from "./stats";
 
 export type PlanTask = { week: number; title: string; topic: string | null; type: "practice" | "review" | "full_test" };
@@ -56,4 +58,57 @@ export function roadPath(stops: { x: number; y: number }[]) {
     prev = p;
   }
   return d;
+}
+
+export type Phase = "Foundation" | "Build" | "Test-ready" | "Final week";
+export type TaskDetail = { minutes: number; day: string; why: string; reviewFirst: string | null };
+export type WeekDetail = { week: number; phase: Phase; theme: string; checkpoint: number | null; minutes: number };
+type TaskLike = { week: number; type: string; topic: string | null };
+
+export const PHASES: { name: Phase; blurb: string }[] = [
+  { name: "Foundation", blurb: "Fix your weakest topics first." },
+  { name: "Build", blurb: "Widen out and build speed." },
+  { name: "Test-ready", blurb: "Full tests under real timing." },
+  { name: "Final week", blurb: "Light review, rest, and go." },
+];
+
+/** First quarter Foundation, to three quarters Build, then Test-ready; the last week is always Final week. */
+export function phaseFor(week: number, weeks: number): Phase {
+  if (week >= weeks) return "Final week";
+  const f = week / weeks;
+  return f <= 0.25 ? "Foundation" : f <= 0.75 ? "Build" : "Test-ready";
+}
+
+export const taskMinutes = (type: string) => (type === "full_test" ? 125 : type === "review" ? 20 : 15);
+
+/** Theme, phase, minutes and a score checkpoint stepping evenly from `start` to `goal` for each week. */
+export function weekDetails(tasks: TaskLike[], start: number | null, goal: number | null): WeekDetail[] {
+  const weeks = [...new Set(tasks.map((t) => t.week))].sort((a, b) => a - b);
+  const total = weeks.length;
+  return weeks.map((week, i) => {
+    const items = tasks.filter((t) => t.week === week);
+    const topics = items.filter((t) => t.type === "practice" && t.topic).map((t) => t.topic as string);
+    const checkpoint = start === null || goal === null ? null : Math.round(start + ((goal - start) * (i + 1)) / total);
+    return {
+      week,
+      phase: phaseFor(i + 1, total),
+      theme: topics.length ? topics.join(" + ") : "Full test and review",
+      checkpoint,
+      minutes: items.reduce((n, t) => n + taskMinutes(t.type), 0),
+    };
+  });
+}
+
+const DAYS = ["Monday", "Wednesday", "Friday", "Sunday"];
+
+/** `index` is the task's position among its week's tasks. Full tests go on Saturday, the usual ACT day. */
+export function taskDetail(task: TaskLike, index: number, attempts: { topic?: string | null; correct: boolean }[]): TaskDetail {
+  const minutes = taskMinutes(task.type);
+  if (task.type === "full_test") return { minutes, day: "Saturday", why: "A timed run of English, Math and Reading to check your score.", reviewFirst: null };
+  const day = DAYS[index % DAYS.length] ?? "Monday";
+  if (task.type !== "practice" || !task.topic) return { minutes, day, why: "Redo what you missed so the same mistakes don't come back.", reviewFirst: null };
+  const tried = attempts.filter((a) => a.topic === task.topic);
+  const right = tried.filter((a) => a.correct).length;
+  const why = tried.length ? `You got ${right} of ${tried.length} right on ${task.topic}.` : `You haven't tried ${task.topic} yet.`;
+  return { minutes, day, why, reviewFirst: MATH_FORMULAS[task.topic] || GRAMMAR_RULES[task.topic] ? "/tools" : null };
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { accuracy, currentStreak, estimateComposite, daysUntil, stillMissed } from "@/lib/stats";
+import { accuracy, currentStreak, estimateComposite, daysUntil, stillMissed, topicAccuracy } from "@/lib/stats";
 import { choiceLetters } from "@/config/app";
 
 describe("stats", () => {
@@ -39,5 +39,13 @@ describe("stillMissed", () => {
       { question_id: "never", correct: false, created_at: "2026-01-01" },
     ];
     expect(stillMissed(rows).sort()).toEqual(["never", "relapsed"]);
+  });
+});
+
+describe("topicAccuracy", () => {
+  it("groups attempts by topic", () => {
+    const m = topicAccuracy([{ topic: "Algebra", correct: true }, { topic: "Algebra", correct: false }, { topic: null, correct: true }]);
+    expect(m.get("Algebra")).toEqual({ right: 1, total: 2, pct: 50 });
+    expect(m.size).toBe(1);
   });
 });
