@@ -3,7 +3,7 @@ export const APP_NAME = "ACT Ascend";
 export const APP_TAGLINE = "Aim higher. Climb your ACT score.";
 
 /** Public address of the site, used for link previews. Change it (and public/sitemap.xml, public/robots.txt) when the custom domain is live. */
-export const SITE_URL = "https://othervel-act-ascend.zpmclaude.workers.dev";
+export const SITE_URL = "https://myactascend.com";
 
 /** Link-preview tags for pages that should show the branded card when shared. */
 export const SHARE_IMAGE_META = [
