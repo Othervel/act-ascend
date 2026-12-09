@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRoadmap, currentWeek, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
+import { buildRoadmap, currentWeek, startingEstimate, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
 import { lastWeeks } from "@/lib/stats";
 
 describe("roadmap", () => {
@@ -73,6 +73,7 @@ describe("plan details", () => {
     expect(weeks[0]?.minutes).toBe(50);
     expect(weekDetails(tasks, null, 28)[0]?.checkpoint).toBeNull();
     expect(weekDetails(tasks, 20, null)[0]?.checkpoint).toBeNull();
+    expect(weekDetails(tasks, 30, 28)[0]?.checkpoint).toBeNull();
   });
 
   it("explains each task", () => {
@@ -80,8 +81,9 @@ describe("plan details", () => {
     const t = { week: 1, type: "practice", topic: "Algebra" };
     expect(taskDetail(t, attempts).why).toBe("You got 4 of 10 right on Algebra.");
     expect(taskDetail(t, []).why).toBe("You haven't tried Algebra yet.");
-    expect(taskDetail(t, []).reviewFirst).toBe("Study the formulas first");
-    expect(taskDetail({ week: 1, type: "practice", topic: "Punctuation" }, []).reviewFirst).toBe("Review the rules first");
+    expect(taskDetail(t, []).reviewFirst).toEqual({ label: "Study the formulas first", tool: "math" });
+    expect(taskDetail({ week: 1, type: "practice", topic: "Punctuation" }, []).reviewFirst?.tool).toBe("grammar");
+    expect(taskDetail({ week: 1, type: "practice", topic: "constructor" }, []).reviewFirst).toBeNull();
     expect(taskDetail({ week: 1, type: "practice", topic: "Inferences" }, []).reviewFirst).toBeNull();
     expect(taskDetail({ week: 1, type: "full_test", topic: null }, []).minutes).toBe(125);
   });
@@ -94,6 +96,9 @@ describe("taskDate", () => {
     expect(taskDate(start, 1, "review", 2).getDate()).toBe(13);
     expect(taskDate(start, 1, "practice", 9).getDate()).toBe(15);
     expect(taskDate(start, 2, "full_test", 0).getDate()).toBe(19);
+    // Test on Thu Dec 17: week 2's Saturday full test moves to the 16th.
+    expect(taskDate(start, 2, "full_test", 0, "2026-12-17").getDate()).toBe(16);
+    expect(taskDate(start, 1, "practice", 0, "2026-12-17").getDate()).toBe(9);
   });
 });
 
@@ -105,5 +110,14 @@ describe("currentWeek", () => {
     expect(currentWeek(tasks, Date.parse("2026-12-09T00:00:00Z"))).toBe(2);
     expect(currentWeek(tasks, Date.parse("2027-02-01T00:00:00Z"))).toBe(3);
     expect(currentWeek([], Date.now())).toBe(1);
+  });
+});
+
+describe("startingEstimate", () => {
+  it("uses answers from before the plan began", () => {
+    const before = [...Array(10)].map(() => ({ correct: false, created_at: "2026-11-01T00:00:00Z" }));
+    const after = [...Array(10)].map(() => ({ correct: true, created_at: "2026-12-05T00:00:00Z" }));
+    expect(startingEstimate([...before, ...after], Date.parse("2026-12-01T00:00:00Z"))).toBe(1);
+    expect(startingEstimate(after, Date.parse("2026-12-01T00:00:00Z"))).toBe(36);
   });
 });

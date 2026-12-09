@@ -12,8 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { PageTitle, Panel, PillTabs, SegmentedBar } from "@/components/act/ui";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
-import { PHASES, ROAD_W, buildRoadmap, currentWeek, taskDate, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
-import { daysUntil, estimateComposite } from "@/lib/stats";
+import { PHASES, ROAD_W, buildRoadmap, currentWeek, taskDate, startingEstimate, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
+import { daysUntil } from "@/lib/stats";
 import { TEST_DAY } from "@/config/testday";
 import { play } from "@/lib/sfx";
 import { confetti } from "@/lib/confetti";
@@ -47,7 +47,9 @@ function Roadmap() {
       const plan = buildRoadmap(planWeeks(profile.data?.test_date), topics);
       const del = await supabase.from("roadmap_tasks").delete().eq("user_id", user.id);
       if (del.error) throw del.error;
-      const { error } = await supabase.from("roadmap_tasks").insert(plan.map((t) => ({ ...t, user_id: user.id })));
+      // Stagger created_at by a millisecond so the plan keeps its order when read back (rows sort by week, then created_at).
+      const at = Date.now();
+      const { error } = await supabase.from("roadmap_tasks").insert(plan.map((t, k) => ({ ...t, user_id: user.id, created_at: new Date(at + k).toISOString() })));
       if (error) throw error;
     },
     onSuccess: () => { play("chime"); void qc.invalidateQueries({ queryKey: key }); },
@@ -103,11 +105,11 @@ function Roadmap() {
   const thisWeek = currentWeek(list);
   const doneCount = list.filter((t) => t.completed).length;
   const daysLeft = daysUntil(profile.data?.test_date);
-  const flat = (attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct }));
-  const details = weekDetails(list, estimateComposite(flat), profile.data?.target_score ?? null);
+  const flat = (attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct, created_at: a.created_at }));
+  const details = weekDetails(list, startingEstimate(flat, startedAt), profile.data?.target_score ?? null);
   const detailOf = (w: number) => details.find((d) => d.week === w);
   const start = new Date(startedAt);
-  const dateOf = (t: Task) => taskDate(start, t.week, t.type, list.filter((x) => x.week === t.week && x.type !== "full_test").indexOf(t));
+  const dateOf = (t: Task) => taskDate(start, t.week, t.type, list.filter((x) => x.week === t.week && x.type !== "full_test").indexOf(t), profile.data?.test_date);
   const taskInfo = new globalThis.Map(list.map((t) => [t.id, { ...taskDetail(t, flat), date: shortDate(dateOf(t)) }]));
   const now = details.find((d) => d.week === thisWeek);
   const nowTasks = list.filter((t) => t.week === thisWeek);
@@ -330,7 +332,7 @@ function TaskRow({ task: t, info, onToggle }: { task: Task; info: TaskInfo | und
         {info && (
           <p className="mt-1 text-xs text-muted-foreground">
             {info.date} · {formatMinutes(info.minutes)} · {info.why}
-            {info.reviewFirst && <> <Link to="/tools" className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"><BookOpen className="h-3 w-3" />{info.reviewFirst}</Link></>}
+            {info.reviewFirst && <> <Link to="/tools" search={{ tool: info.reviewFirst.tool, ...(t.topic ? { topic: t.topic } : {}) }} className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"><BookOpen className="h-3 w-3" />{info.reviewFirst.label}</Link></>}
           </p>
         )}
       </div>

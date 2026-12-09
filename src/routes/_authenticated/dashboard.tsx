@@ -14,7 +14,7 @@ import { accuracy, currentStreak, daysUntil, estimateComposite, lastSevenDays } 
 import { APP_NAME, SUBJECTS, subjectLabel, type Subject } from "@/config/app";
 import { cn } from "@/lib/utils";
 import { ClimbMeter } from "@/components/act/Landing";
-import { currentWeek, taskDetail, taskSearch, weekDetails } from "@/lib/roadmap";
+import { currentWeek, startingEstimate, taskDetail, taskSearch, weekDetails } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: `Dashboard — ${APP_NAME}` }, { name: "description", content: "Your ACT progress and goals." }, { property: "og:title", content: `Dashboard — ${APP_NAME}` }, { property: "og:description", content: "Your ACT progress and goals." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -120,7 +120,7 @@ function Dashboard() {
             <ClimbMeter score={composite} goal={profile.data?.target_score ?? null} />
           </Panel>
 
-          <ThisWeek tasks={roadmap.data} attempts={all} start={composite} goal={profile.data?.target_score ?? null} />
+          <ThisWeek tasks={roadmap.data} attempts={all} goal={profile.data?.target_score ?? null} />
 
           <Badges list={badges(all)} />
 
@@ -207,7 +207,7 @@ function Dashboard() {
 type RoadTask = { id: string; week: number; title: string; type: string; topic: string | null; completed: boolean; created_at: string };
 
 /** This week's slice of the roadmap, so the plan is one tap away from the dashboard. */
-function ThisWeek({ tasks, attempts, start, goal }: { tasks: RoadTask[] | undefined; attempts: { topic: string | null; correct: boolean }[]; start: number | null; goal: number | null }) {
+function ThisWeek({ tasks, attempts, goal }: { tasks: RoadTask[] | undefined; attempts: { topic: string | null; correct: boolean; created_at: string }[]; goal: number | null }) {
   if (!tasks) return null;
   if (tasks.length === 0) {
     return (
@@ -221,7 +221,8 @@ function ThisWeek({ tasks, attempts, start, goal }: { tasks: RoadTask[] | undefi
     );
   }
   const week = currentWeek(tasks);
-  const detail = weekDetails(tasks, start, goal).find((d) => d.week === week);
+  const startedAt = Math.min(...tasks.map((t) => new Date(t.created_at).getTime()));
+  const detail = weekDetails(tasks, startingEstimate(attempts, startedAt), goal).find((d) => d.week === week);
   const items = tasks.filter((t) => t.week === week);
   const next = items.find((t) => !t.completed);
   const info = next ? taskDetail(next, attempts) : null;
@@ -247,9 +248,9 @@ function ThisWeek({ tasks, attempts, start, goal }: { tasks: RoadTask[] | undefi
             <Link to="/practice/session" search={taskSearch(next)}>Start <ArrowRight /></Link>
           </Button>
         </div>
-      ) : (
+      ) : items.length > 0 ? (
         <p className="mt-4 rounded-2xl bg-lime p-4 font-semibold text-accent-foreground">This week is done. Nice work.</p>
-      )}
+      ) : null}
     </Panel>
   );
 }

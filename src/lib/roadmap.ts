@@ -1,7 +1,7 @@
 import { TOPICS, type Subject } from "@/config/app";
 import { MATH_FORMULAS } from "@/config/formulas";
 import { GRAMMAR_RULES } from "@/config/grammar";
-import { daysUntil } from "./stats";
+import { daysUntil, estimateComposite } from "./stats";
 
 export type PlanTask = { week: number; title: string; topic: string | null; type: "practice" | "review" | "full_test" };
 
@@ -61,7 +61,7 @@ export function roadPath(stops: { x: number; y: number }[]) {
 }
 
 export type Phase = "Foundation" | "Build" | "Test-ready" | "Final week";
-export type TaskDetail = { minutes: number; why: string; reviewFirst: string | null };
+export type TaskDetail = { minutes: number; why: string; reviewFirst: { label: string; tool: "math" | "grammar" } | null };
 export type WeekDetail = { week: number; phase: Phase; theme: string; checkpoint: number | null; minutes: number };
 type TaskLike = { week: number; type: string; topic: string | null };
 
@@ -82,14 +82,14 @@ export function phaseFor(week: number, weeks: number): Phase {
 
 export const taskMinutes = (type: string) => (type === "full_test" ? 125 : type === "review" ? 20 : 15);
 
-/** Theme, phase, minutes and a score checkpoint stepping evenly from `start` to `goal` for each week. */
+/** Theme, phase, minutes and a score checkpoint stepping evenly from `start` (the estimate when the plan began) up to `goal`. */
 export function weekDetails(tasks: TaskLike[], start: number | null, goal: number | null): WeekDetail[] {
   const weeks = [...new Set(tasks.map((t) => t.week))].sort((a, b) => a - b);
   const total = weeks.length;
   return weeks.map((week, i) => {
     const items = tasks.filter((t) => t.week === week);
     const topics = items.filter((t) => t.type === "practice" && t.topic).map((t) => t.topic as string);
-    const checkpoint = start === null || goal === null ? null : Math.round(start + ((goal - start) * (i + 1)) / total);
+    const checkpoint = start === null || goal === null || goal <= start ? null : Math.round(start + ((goal - start) * (i + 1)) / total);
     return {
       week,
       phase: phaseFor(i + 1, total),
@@ -107,7 +107,8 @@ export function taskDetail(task: TaskLike, attempts: { topic?: string | null; co
   const tried = attempts.filter((a) => a.topic === task.topic);
   const right = tried.filter((a) => a.correct).length;
   const why = tried.length ? `You got ${right} of ${tried.length} right on ${task.topic}.` : `You haven't tried ${task.topic} yet.`;
-  return { minutes, why, reviewFirst: MATH_FORMULAS[task.topic] ? "Study the formulas first" : GRAMMAR_RULES[task.topic] ? "Review the rules first" : null };
+  const reviewFirst = Object.hasOwn(MATH_FORMULAS, task.topic) ? { label: "Study the formulas first", tool: "math" as const } : Object.hasOwn(GRAMMAR_RULES, task.topic) ? { label: "Review the rules first", tool: "grammar" as const } : null;
+  return { minutes, why, reviewFirst };
 }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -116,11 +117,22 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
  * Suggested date for a task. Week 1 starts the day the plan was built. Other tasks go two days apart in the
  * order they were planned (`index` counts the week's tasks that aren't full tests); full tests go on that week's Saturday.
  */
-export function taskDate(start: Date, week: number, type: string, index: number) {
+export function taskDate(start: Date, week: number, type: string, index: number, testDate?: string | null) {
   const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (week - 1) * 7);
   if (type === "full_test") d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
   else d.setDate(d.getDate() + Math.min(index * 2, 6));
+  // Never after the real test: cap at the day before it (but not before the plan began).
+  if (testDate) {
+    const t = new Date(testDate + "T00:00:00");
+    const eve = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
+    if (d > eve && eve >= new Date(start.getFullYear(), start.getMonth(), start.getDate())) return eve;
+  }
   return d;
+}
+
+/** Composite estimate from answers made before the plan was built, so checkpoints don't drift; falls back to today's estimate. */
+export function startingEstimate(attempts: { correct: boolean; created_at: string }[], planStartedAt: number) {
+  return estimateComposite(attempts.filter((a) => new Date(a.created_at).getTime() < planStartedAt)) ?? estimateComposite(attempts);
 }
 
 /** Plan week we're in now, counted from the plan's first task and capped at the last week. */

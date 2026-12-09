@@ -52,7 +52,7 @@ export const roadmapQuery = (userId: string) =>
   queryOptions({
     queryKey: ["roadmap", userId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("roadmap_tasks").select("*").eq("user_id", userId).order("week").order("created_at");
+      const { data, error } = await supabase.from("roadmap_tasks").select("*").eq("user_id", userId).order("week").order("created_at").order("id");
       if (error) throw error;
       return data ?? [];
     },

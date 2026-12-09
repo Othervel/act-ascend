@@ -49,7 +49,9 @@ function Practice() {
   const rows = counts.data ?? [];
   const inSubject = rows.filter((r) => r.subject === subject);
   const tried = TOPICS[subject].map((t) => ({ t, s: mine.get(t) })).filter((x) => x.s && x.s.total >= 3);
-  const weakest = tried.sort((a, b) => (a.s?.pct ?? 0) - (b.s?.pct ?? 0))[0]?.t;
+  // Only call a topic "weakest" when there's something to compare and it's actually shaky.
+  const low = tried.sort((a, b) => (a.s?.pct ?? 0) - (b.s?.pct ?? 0))[0];
+  const weakest = tried.length >= 2 && (low?.s?.pct ?? 100) < 75 ? low?.t : undefined;
   const available = inSubject.filter((r) => (topic === "all" || r.topic === topic) && (difficulty === "mixed" || r.difficulty === difficulty)).length;
 
   return (
