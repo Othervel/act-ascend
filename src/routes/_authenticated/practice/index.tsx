@@ -9,7 +9,7 @@ import { attemptsQuery, questionCountsQuery } from "@/lib/queries";
 import { topicAccuracy } from "@/lib/stats";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
 import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds } from "@/lib/sections";
-import { PACKS, packQuestions } from "@/content/packs";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/")({
@@ -39,6 +39,17 @@ function Practice() {
   const { user } = Route.useRouteContext();
   const counts = useQuery(questionCountsQuery(true));
   const attempts = useQuery(attemptsQuery(user.id));
+  // Section diagnostics are whatever diag-<subject> questions are loaded; packs (with their answers) stay on the server.
+  const diag = useQuery({
+    queryKey: ["diagnostic-counts"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("questions").select("source_tag").like("source_tag", "diag-%");
+      if (error) throw error;
+      const n = new Map<string, number>();
+      for (const r of data ?? []) n.set(r.source_tag ?? "", (n.get(r.source_tag ?? "") ?? 0) + 1);
+      return n;
+    },
+  });
   const mine = topicAccuracy((attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct })));
   const [subject, setSubject] = useState<Subject>("math");
   const [topic, setTopic] = useState("all");
@@ -74,11 +85,10 @@ function Practice() {
         <p className="mt-1 text-sm text-muted-foreground">A fixed, timed test for one section with a full score report: difficulty, problem types, ACT categories and every skill.</p>
         <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {SUBJECTS.map((sub) => {
-            const pack = PACKS.find((p) => p.id === `diag-${sub.id}`);
-            const n = pack ? packQuestions(pack).length : 0;
+            const n = diag.data?.get(`diag-${sub.id}`) ?? 0;
             return (
               <li key={sub.id}>
-                {pack ? (
+                {n > 0 ? (
                   <Link to="/practice/session" search={{ subject: sub.id, topic: "all", difficulty: "mixed", count: n, mode: "diagnostic" }} className="lift flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 hover:bg-lime hover:text-accent-foreground">
                     <span className="font-semibold">{sub.label}</span>
                     <span className="text-xs opacity-75">{n} questions · {Math.round((n * perQuestionSeconds(sub.id)) / 60)} min</span>
@@ -126,6 +136,7 @@ function Practice() {
           </div>
           <div className="grid content-start gap-4">
             <Step n={3} title="Number of questions">
+              {subject !== "math" && <p className="mb-3 text-sm text-muted-foreground">{SUBJECTS.find((x) => x.id === subject)?.label} keeps each passage's questions together, so a set can run longer than the number you pick.</p>}
               <div className="flex flex-wrap gap-2">{COUNTS.map((c) => <button key={c} aria-pressed={count === c} onClick={() => setCount(c)} className={cn("h-11 w-14 rounded-full text-sm font-semibold", count === c ? "bg-primary text-primary-foreground" : "bg-secondary")}>{c}</button>)}</div>
             </Step>
             <Step n={4} title="Mode">
@@ -136,7 +147,7 @@ function Practice() {
             ) : (
               <Button asChild size="lg" className="h-14 rounded-full text-base">
                 <Link to="/practice/session" search={{ subject, topic, difficulty, count, mode }}>
-                  Start {mode === "missed" ? "review" : `${Math.min(count, available)} questions`} <ArrowRight />
+                  Start {mode === "missed" ? "review" : subject === "math" ? `${Math.min(count, available)} questions` : `${Math.min(count, available)}+ questions`} <ArrowRight />
                 </Link>
               </Button>
             )}

@@ -349,3 +349,8 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
   background-color: color-mix(in oklch, var(--destructive) 14%, transparent);
   color: color-mix(in oklch, var(--destructive) 62%, var(--foreground));
 }
+/* Phones: no bottom menu bar while answering questions; Exit sits at the top of the set. */
+@media (width < 48rem) {
+  html[data-practice] .app-nav { display: none; }
+  html[data-practice] .app-main { padding-top: 1rem; padding-bottom: 1.5rem; }
+}

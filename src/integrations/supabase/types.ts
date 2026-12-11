@@ -405,6 +405,14 @@ export type Database = {
         Returns: { id: string; email: string; name: string | null; created_at: string; last_seen_at: string | null; answers: number }[]
       }
       touch_presence: { Args: never; Returns: undefined }
+      question_keys: {
+        Args: { ids: string[] }
+        Returns: { id: string; correct_index: number; explanation: string | null }[]
+      }
+      submit_answers: {
+        Args: { answers: Json; p_session?: string; p_mode?: string; p_seconds?: number }
+        Returns: { question_id: string; correct: boolean; correct_index: number; explanation: string | null }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

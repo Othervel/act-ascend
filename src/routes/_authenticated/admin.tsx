@@ -18,10 +18,10 @@ import { periodTrend } from "@/lib/trend";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
-import { isAdminQuery, questionCountsQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, answerKeys, isAdminQuery, questionCountsQuery } from "@/lib/queries";
 import { IMPORT_COLUMNS, QuestionDraft, firstIssue, parseImport } from "@/lib/question-import";
 import { cn } from "@/lib/utils";
-import { PACKS, packQuestions, packRows, type Pack } from "@/content/packs";
+import { listPacks, loadPack } from "@/lib/packs";
 
 const DESCRIPTION = "Manage questions, import in bulk, read feedback and see site stats.";
 
@@ -245,12 +245,14 @@ function Questions() {
   const list = useQuery({
     queryKey: ["admin-questions", subject, search, page],
     queryFn: async () => {
-      let q = supabase.from("questions").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
+      let q = supabase.from("questions").select(QUESTION_COLUMNS, { count: "exact" }).order("created_at", { ascending: false }).range(page * PAGE, page * PAGE + PAGE - 1);
       if (subject !== "all") q = q.eq("subject", subject);
       if (search.trim()) q = q.ilike("question_text", `%${search.trim()}%`);
       const { data, error, count } = await q;
       if (error) throw error;
-      return { rows: data ?? [], count: count ?? 0 };
+      // Answer keys aren't readable as columns; admins get them from question_keys.
+      const keys = await answerKeys((data ?? []).map((r) => r.id));
+      return { rows: (data ?? []).map((r): Question => ({ ...r, correct_index: 0, explanation: null, ...keys.get(r.id) })), count: count ?? 0 };
     },
     placeholderData: (prev) => prev,
   });
@@ -465,21 +467,24 @@ function BulkImport({ onDone }: { onDone: () => void }) {
 
 /* ---------- Question packs ---------- */
 
+type PackInfo = Awaited<ReturnType<typeof listPacks>>[number];
+
 function Packs() {
+  const packs = useQuery({ queryKey: ["packs"], queryFn: () => listPacks(), staleTime: Infinity });
   return (
     <>
       <Panel>
         <h2 className="flex items-center gap-2 text-lg font-semibold"><PackageCheck className="h-5 w-5" />Question packs</h2>
         <p className="mt-2 text-sm text-muted-foreground">Ready-made sets that ship with the site. Load adds them to the question bank; after an update, Load again to refresh them. Students' answers are kept.</p>
       </Panel>
-      {PACKS.map((p) => <PackRow key={p.id} pack={p} />)}
+      {packs.isPending ? <Skeleton className="h-28 rounded-3xl" /> : packs.isError ? <Panel><p className="text-destructive">Couldn't load the pack list.</p></Panel> : packs.data.map((p) => <PackRow key={p.id} pack={p} />)}
     </>
   );
 }
 
-function PackRow({ pack }: { pack: Pack }) {
+function PackRow({ pack }: { pack: PackInfo }) {
   const qc = useQueryClient();
-  const total = packQuestions(pack).length;
+  const total = pack.total;
   const loaded = useQuery({
     queryKey: ["pack-count", pack.id],
     queryFn: async () => {
@@ -489,13 +494,7 @@ function PackRow({ pack }: { pack: Pack }) {
     },
   });
   const load = useMutation({
-    mutationFn: async () => {
-      const { passages, questions } = await packRows(pack);
-      // Upsert by stable ids: never delete, so attempts that point at these questions survive.
-      if (passages.length) { const { error } = await supabase.from("passages").upsert(passages); if (error) throw error; }
-      const { error } = await supabase.from("questions").upsert(questions);
-      if (error) throw error;
-    },
+    mutationFn: () => loadPack({ data: pack.id }),
     onSuccess: () => { for (const key of [["pack-count", pack.id], ["admin-questions"], ["question-counts"]]) qc.invalidateQueries({ queryKey: key }); toast.success(`${pack.title} loaded`); },
     onError: (e) => toast.error(`Couldn't load: ${e.message}`),
   });

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CountUp, Panel } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
-import { CATEGORIES } from "@/content/packs";
+import { CATEGORIES } from "@/content/packs/types";
 import { choiceLetters, subjectLabel, type Subject } from "@/config/app";
 import { diagnosticBreakdown, type Group } from "@/lib/diagnostic";
 import { scaleScore } from "@/lib/sections";

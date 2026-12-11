@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,8 @@ export const Route = createFileRoute("/reset-password")({
 });
 
 function Reset() {
+  // A submit before hydration would reload the page and lose what was typed.
+  const hydrated = useHydrated();
   const navigate = useNavigate();
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -45,7 +47,7 @@ function Reset() {
           <Label htmlFor="pw">New password</Label>
           <Input id="pw" type="password" autoComplete="new-password" className="h-12 rounded-2xl" value={pw} onChange={(e) => setPw(e.target.value)} />
           {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
-          <Button type="submit" className="h-12 rounded-full">Update password</Button>
+          <Button type="submit" disabled={!hydrated} className="h-12 rounded-full">Update password</Button>
         </form>
       </div>
     </div>

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MathText } from "@/components/act/MathText";
-import { attemptsQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, attemptsQuery, submitAnswers, type AnswerKey } from "@/lib/queries";
 import { dayIndex } from "@/lib/stats";
 import { choiceLetters, subjectLabel } from "@/config/app";
 import { withLetters } from "@/lib/explain";
@@ -29,23 +29,32 @@ export function DailyQuestion({ userId }: { userId: string }) {
       if (error) throw error;
       if (!count) return null;
       const k = dayIndex(today, count);
-      const { data, error: e2 } = await supabase.from("questions").select("*").is("passage_id", null).order("id").range(k, k);
+      const { data, error: e2 } = await supabase.from("questions").select(QUESTION_COLUMNS).is("passage_id", null).order("id").range(k, k);
       if (e2) throw e2;
       return data?.[0] ?? null;
     },
     staleTime: Infinity,
   });
   const [sel, setSel] = useState<number | null>(null);
-  const [answered, setAnswered] = useState(false);
+  const [key, setKey] = useState<AnswerKey | null>(null);
+  const [busy, setBusy] = useState(false);
+  const answered = key !== null;
 
   async function submit() {
-    if (!q.data || sel === null) return;
-    const correct = sel === q.data.correct_index;
-    setAnswered(true);
-    if (correct) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
-    const { error } = await supabase.from("attempts").insert({ user_id: userId, question_id: q.data.id, selected_index: sel, correct, time_spent_sec: 0, mode: "daily" });
-    if (error) toast.error("Couldn't save your answer.");
-    else void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey });
+    if (!q.data || sel === null || busy) return;
+    setBusy(true);
+    try {
+      // The database grades the answer and only then reveals the key.
+      const [row] = await submitAnswers([{ question_id: q.data.id, selected: sel }], { mode: "daily" });
+      if (!row) throw new Error("No result");
+      setKey({ correct_index: row.correct_index, explanation: row.explanation });
+      if (row.correct) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
+      void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey });
+    } catch {
+      toast.error("Couldn't save your answer.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   const wrap = (body: React.ReactNode) => (
@@ -76,7 +85,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
       <MathText text={d.question_text} className="font-medium" />
       <ul className="mt-4 grid gap-2">
         {choices.map((c, k) => {
-          const right = answered && k === d.correct_index;
+          const right = answered && k === key?.correct_index;
           const wrong = answered && k === sel && !right;
           return (
             <li key={k}>
@@ -90,11 +99,11 @@ export function DailyQuestion({ userId }: { userId: string }) {
       </ul>
       {answered ? (
         <div className="animate-rise mt-4 rounded-2xl bg-secondary p-3 text-sm">
-          <p className="font-semibold">{sel === d.correct_index ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
-          {d.explanation && <MathText text={withLetters(d.explanation, letters)} className="mt-1 block" />}
+          <p className="font-semibold">{sel === key?.correct_index ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
+          {key?.explanation && <MathText text={withLetters(key.explanation, letters)} className="mt-1 block" />}
         </div>
       ) : (
-        <Button className="mt-4 self-end rounded-full" disabled={sel === null} onClick={submit}>Check answer</Button>
+        <Button className="mt-4 self-end rounded-full" disabled={sel === null || busy} onClick={submit}>{busy ? "Checking…" : "Check answer"}</Button>
       )}
     </>,
   );

@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -34,6 +34,8 @@ const GoogleG = () => (
 );
 
 function AuthPage() {
+  // A submit before hydration would reload the page and lose what was typed.
+  const hydrated = useHydrated();
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup" | "forgot">(search.mode === "signup" ? "signup" : "signin");
@@ -126,7 +128,7 @@ function AuthPage() {
                   </div>
                 )}
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-                <Button type="submit" disabled={busy} className="h-12 rounded-full text-base">
+                <Button type="submit" disabled={busy || !hydrated} className="h-12 rounded-full text-base">
                   {busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : "Sign in"}
                 </Button>
               </form>
