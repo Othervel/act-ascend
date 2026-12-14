@@ -153,14 +153,16 @@ function Dashboard() {
               {topics.length === 0 ? (
                 <EmptyState icon={BarChart3} title="No answers yet" body="Take your diagnostic and your strengths and weak spots will show up here." action={<Button asChild className="rounded-full"><Link to="/practice">Start practicing</Link></Button>} />
               ) : (
-                <ul className="grid gap-3">
+                <ul className="grid gap-1">
                   {topics.slice(0, 8).map((t) => (
-                    <li key={t.subject + t.topic} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                    <li key={t.subject + t.topic}>
+                      <Link to="/practice/session" search={{ subject: t.subject, topic: t.topic, difficulty: "mixed", count: 10, mode: "untimed" }} aria-label={`${t.topic}: ${t.acc}% right. Practice it`} className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
                       <div className="min-w-0">
                         <p className="truncate font-medium">{t.topic}</p>
                         <p className="text-xs text-muted-foreground">{subjectLabel(t.subject)} · {t.total} answered</p>
                       </div>
                       <span className={cn("rounded-full px-3 py-1 text-sm font-semibold", t.acc >= 75 ? "bg-lime text-accent-foreground" : t.acc >= 50 ? "bg-secondary" : "tone-weak")}>{t.acc}%</span>
+                      </Link>
                     </li>
                   ))}
                 </ul>

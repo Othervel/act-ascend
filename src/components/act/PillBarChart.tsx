@@ -11,8 +11,8 @@ export function PillBarChart({ data }: { data: { label: string; count: number; a
           <div key={d.label} className="group flex h-full flex-1 flex-col items-center justify-end gap-2">
             <div className="relative flex w-full max-w-12 flex-1 items-end">
               {d.count > 0 && (
-                <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-                  {d.accuracy}%
+                <span className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 translate-y-1 whitespace-nowrap rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground opacity-0 transition-[opacity,translate] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 motion-reduce:transition-none">
+                  {d.count} done, {d.accuracy}% right
                 </span>
               )}
               <div

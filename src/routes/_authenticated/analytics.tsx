@@ -86,11 +86,13 @@ function Analytics() {
           {mostMissed.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing missed yet. Nice.</p>
           ) : (
-            <ul className="grid gap-3">
+            <ul className="grid gap-1">
               {mostMissed.map((t) => (
-                <li key={t.topic} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <li key={t.topic}>
+                  <Link to="/practice/session" search={{ subject: t.subject, topic: t.topic, difficulty: "mixed", count: 10, mode: "untimed" }} aria-label={`${t.topic}: missed ${t.wrong} of ${t.total}. Practice it`} className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
                   <div className="min-w-0"><p className="truncate font-medium">{t.topic}</p><p className="text-xs text-muted-foreground">{subjectLabel(t.subject)}</p></div>
                   <span className="rounded-full tone-weak px-3 py-1 text-sm font-semibold">{t.wrong} of {t.total}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

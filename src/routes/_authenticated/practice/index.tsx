@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowRight, ClipboardCheck, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
+import { EmptyState, PageTitle, Panel, PillTabs, SlideMark } from "@/components/act/ui";
 import { attemptsQuery, questionCountsQuery } from "@/lib/queries";
 import { topicAccuracy } from "@/lib/stats";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
@@ -121,15 +121,15 @@ function Practice() {
               </ul>
             </Step>
             <Step n={2} title="Difficulty">
-              <div className="flex flex-wrap gap-2">{DIFFS.map((d) => <button key={d} aria-pressed={difficulty === d} onClick={() => setDifficulty(d)} className={cn("h-11 rounded-full px-5 text-sm font-medium capitalize", difficulty === d ? "bg-primary text-primary-foreground" : "bg-secondary")}>{d}</button>)}</div>
+              <div className="flex flex-wrap gap-2">{DIFFS.map((d) => <button key={d} aria-pressed={difficulty === d} onClick={() => setDifficulty(d)} className={cn("relative isolate h-11 rounded-full px-5 text-sm font-medium capitalize", difficulty === d ? "text-primary-foreground" : "bg-secondary")}>{difficulty === d && <SlideMark group="practice-difficulty" className="bg-primary" />}{d}</button>)}</div>
             </Step>
           </div>
           <div className="grid content-start gap-4">
             <Step n={3} title="Number of questions">
-              <div className="flex flex-wrap gap-2">{COUNTS.map((c) => <button key={c} aria-pressed={count === c} onClick={() => setCount(c)} className={cn("h-11 w-14 rounded-full text-sm font-semibold", count === c ? "bg-primary text-primary-foreground" : "bg-secondary")}>{c}</button>)}</div>
+              <div className="flex flex-wrap gap-2">{COUNTS.map((c) => <button key={c} aria-pressed={count === c} onClick={() => setCount(c)} className={cn("relative isolate h-11 w-14 rounded-full text-sm font-semibold", count === c ? "text-primary-foreground" : "bg-secondary")}>{count === c && <SlideMark group="practice-count" className="bg-primary" />}{c}</button>)}</div>
             </Step>
             <Step n={4} title="Mode">
-              <div className="grid gap-2">{MODES.map((m) => <button key={m.id} aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={cn("rounded-2xl px-4 py-3 text-left", mode === m.id ? "bg-lime text-accent-foreground" : "bg-secondary")}><p className="font-semibold">{m.label}</p><p className="text-sm opacity-75">{m.body}</p></button>)}</div>
+              <div className="grid gap-2">{MODES.map((m) => <button key={m.id} aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={cn("relative isolate rounded-2xl px-4 py-3 text-left", mode === m.id ? "text-accent-foreground" : "bg-secondary")}>{mode === m.id && <SlideMark group="practice-mode" className="bg-lime" />}<p className="font-semibold">{m.label}</p><p className="text-sm opacity-75">{m.body}</p></button>)}</div>
             </Step>
             {available === 0 && mode !== "missed" ? (
               <EmptyState icon={Database} title="No questions yet" body="The question bank is still being built. Check back soon." />

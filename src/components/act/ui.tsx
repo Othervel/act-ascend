@@ -1,5 +1,5 @@
-import { useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { animate, useReducedMotion } from "motion/react";
+import { useEffect, useId, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
+import { animate, motion, useReducedMotion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,14 @@ export function PageTitle({ title, icon: Icon, subtitle, children }: { title: st
   );
 }
 
+/** The selected-state background that slides between options in a group. Put it inside the selected button (relative isolate). */
+export function SlideMark({ group, className }: { group: string; className?: string }) {
+  const reduced = useReducedMotion() === true;
+  return <motion.span aria-hidden="true" layoutId={group} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }} className={cn("absolute inset-0 -z-10 rounded-[inherit]", className)} />;
+}
+
 export function PillTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
+  const group = useId();
   return (
     <div role="tablist" aria-label={label} className="flex gap-2 overflow-x-auto pb-1">
       {options.map((o) => (
@@ -38,10 +45,11 @@ export function PillTabs<T extends string>({ value, onChange, options, label }: 
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "h-10 shrink-0 rounded-full px-5 pointer-coarse:h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-            value === o.value ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-secondary",
+            "relative isolate h-10 shrink-0 rounded-full px-5 pointer-coarse:h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            value === o.value ? "text-primary-foreground" : "bg-card text-foreground hover:bg-secondary",
           )}
         >
+          {value === o.value && <SlideMark group={group} className="bg-primary" />}
           {o.label}
         </button>
       ))}

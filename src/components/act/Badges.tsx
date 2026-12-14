@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Award, BookCheck, CalendarCheck, Crosshair, Flame, Footprints, Medal, Rocket, Sparkles, Stethoscope, Timer, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Panel } from "@/components/act/ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Badge, BadgeId } from "@/lib/badges";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
 import { cn } from "@/lib/utils";
@@ -35,16 +36,34 @@ export function Badges({ list }: { list: Badge[] }) {
         {list.map((b, k) => {
           const Icon = ICON[b.id];
           return (
-            <li key={b.id} title={`${b.title}: ${b.body}`} className="flex flex-col items-center gap-1.5 text-center">
-              <span
-                style={fresh.includes(b.id) ? { animationDelay: `${k * 80}ms` } : undefined}
-                className={cn("relative flex h-14 w-14 items-center justify-center rounded-2xl transition-transform hover:-rotate-6 hover:scale-110", b.earned ? "bg-lime text-accent-foreground shadow-sm" : "bg-secondary text-muted-foreground/50", fresh.includes(b.id) && "animate-pop-in")}
-              >
-                <Icon className="h-6 w-6" />
-                {!b.earned && b.need > 1 && <span className="absolute inset-x-2 bottom-1.5 h-1 overflow-hidden rounded-full bg-muted-foreground/15"><span className="block h-full rounded-full bg-muted-foreground/50" style={{ width: `${(b.have / b.need) * 100}%` }} /></span>}
-              </span>
-              <span className={cn("text-xs font-medium leading-tight", !b.earned && "text-muted-foreground")}>{b.title}</span>
-              <span className="sr-only">{b.earned ? "Earned" : `${b.body}. Progress ${b.have} of ${b.need}`}</span>
+            <li key={b.id}>
+              <Popover>
+                <PopoverTrigger className="group flex w-full flex-col items-center gap-1.5 rounded-2xl p-1 text-center outline-ring focus-visible:outline-2">
+                  <span
+                    style={fresh.includes(b.id) ? { animationDelay: `${k * 80}ms` } : undefined}
+                    className={cn("relative flex h-14 w-14 items-center justify-center rounded-2xl transition-transform group-hover:-rotate-6 group-hover:scale-110 group-data-[state=open]:-rotate-6 group-data-[state=open]:scale-110 motion-reduce:transition-none", b.earned ? "bg-lime text-accent-foreground shadow-sm" : "bg-secondary text-muted-foreground/50", fresh.includes(b.id) && "animate-pop-in")}
+                  >
+                    <Icon className="h-6 w-6" />
+                    {!b.earned && b.need > 1 && <span className="absolute inset-x-2 bottom-1.5 h-1 overflow-hidden rounded-full bg-muted-foreground/15"><span className="block h-full rounded-full bg-muted-foreground/50" style={{ width: `${(b.have / b.need) * 100}%` }} /></span>}
+                  </span>
+                  <span className={cn("text-xs font-medium leading-tight", !b.earned && "text-muted-foreground")}>{b.title}</span>
+                  <span className="sr-only">{b.earned ? "Earned" : "Not earned yet"}</span>
+                </PopoverTrigger>
+                <PopoverContent className="w-60 rounded-2xl p-4 text-sm">
+                  <p className="font-semibold">{b.title}</p>
+                  <p className="mt-1 text-muted-foreground">{b.body}</p>
+                  {b.earned ? (
+                    <p className="mt-3 inline-flex rounded-full bg-lime px-2.5 py-0.5 text-xs font-semibold text-accent-foreground">Earned</p>
+                  ) : b.need > 1 ? (
+                    <div className="mt-3">
+                      <div className="h-2 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary dark:bg-lime" style={{ width: `${(b.have / b.need) * 100}%` }} /></div>
+                      <p className="mt-1.5 text-xs text-muted-foreground">{b.have} of {b.need}</p>
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-xs text-muted-foreground">Not earned yet</p>
+                  )}
+                </PopoverContent>
+              </Popover>
             </li>
           );
         })}
