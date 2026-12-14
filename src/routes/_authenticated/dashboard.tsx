@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, BarChart3, BookOpen, Bookmark, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Flame, Map as MapIcon, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp } from "@/components/act/ui";
+import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp, trackPointer } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
 import { badges } from "@/lib/badges";
@@ -76,7 +76,8 @@ function Dashboard() {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <section className="animate-rise relative overflow-hidden rounded-3xl bg-lime p-6 text-accent-foreground sm:p-8">
+            <section onPointerMove={trackPointer} className="group/up animate-rise relative overflow-hidden rounded-3xl bg-lime p-6 text-accent-foreground sm:p-8">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_280px_at_var(--px,80%)_var(--py,20%),rgb(255_255_255/0.4),transparent)] opacity-0 transition-opacity duration-500 group-hover/up:opacity-100" />
               <span aria-hidden="true" className="animate-float absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/25" />
               <span aria-hidden="true" className="animate-float absolute -bottom-14 right-24 h-28 w-28 rounded-full bg-white/15 [animation-delay:1.2s]" />
               <div className="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">

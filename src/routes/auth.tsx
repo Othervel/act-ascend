@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META } from "@/config/app";
+import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 import { friendlyAuthError } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/auth")({
@@ -16,13 +16,14 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: `Sign in — ${APP_NAME}` },
-      { name: "description", content: `Sign in or create your ${APP_NAME} account.` },
+      { name: "description", content: `Sign in or create your free ${APP_NAME} account to get your ACT diagnostic, roadmap and practice.` },
       { property: "og:title", content: `Sign in — ${APP_NAME}` },
-      { property: "og:description", content: `Sign in or create your ${APP_NAME} account.` },
+      { property: "og:description", content: `Sign in or create your free ${APP_NAME} account to get your ACT diagnostic, roadmap and practice.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       ...SHARE_IMAGE_META,
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/auth` }],
   }),
   component: AuthPage,
 });

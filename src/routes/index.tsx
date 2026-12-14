@@ -3,8 +3,8 @@ import { Heart } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME, SHARE_IMAGE_META, SUBJECTS } from "@/config/app";
-import { ProductTour, ScoreRidge, TryQuestion, WordFill, type TourStep } from "@/components/act/Landing";
+import { APP_NAME, SHARE_IMAGE_META, SITE_URL, SUBJECTS } from "@/config/app";
+import { ContourPanel, ProductTour, ScoreRidge, TryQuestion, WordFill, type TourStep } from "@/components/act/Landing";
 import { useEffect, useState } from "react";
 import { WelcomeIntro } from "@/components/act/WelcomeIntro";
 import { DonateDialog, FeedbackDialog } from "@/components/act/SupportDialogs";
@@ -20,7 +20,9 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       ...SHARE_IMAGE_META,
+      { "script:ld+json": { "@context": "https://schema.org", "@type": "WebSite", name: APP_NAME, url: SITE_URL, description: "Free ACT prep: a diagnostic, a week-by-week roadmap and practice for every section with explanations." } },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
   component: Landing,
 });
@@ -129,11 +131,11 @@ function Landing() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-16">
-        <div className="relative overflow-hidden rounded-[2rem] bg-primary px-6 py-14 text-primary-foreground sm:px-12 sm:py-20">
+        <ContourPanel className="rounded-[2rem] bg-primary px-6 py-14 text-primary-foreground sm:px-12 sm:py-20">
           <h2 className="display-wide max-w-2xl text-4xl sm:text-6xl">Your next point starts today.</h2>
           <p className="mt-5 max-w-lg text-primary-foreground/75">The diagnostic takes about 15 minutes. You'll leave with a plan built for your test date.</p>
           {signup("Start the free diagnostic", "mt-8 bg-lime text-accent-foreground hover:bg-lime/90")}
-        </div>
+        </ContourPanel>
       </section>
 
       <footer className="border-t border-border">

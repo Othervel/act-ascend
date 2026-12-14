@@ -1,24 +1,26 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME } from "@/config/app";
+import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
       { title: `Privacy Policy — ${APP_NAME}` },
-      { name: "description", content: `Privacy Policy for ${APP_NAME}.` },
+      { name: "description", content: "What ACT Ascend, the free ACT prep site, collects about you, why it's needed, who can see it and how to delete it." },
       { property: "og:title", content: `Privacy Policy — ${APP_NAME}` },
-      { property: "og:description", content: `Privacy Policy for ${APP_NAME}.` },
+      { property: "og:description", content: "What ACT Ascend, the free ACT prep site, collects about you, why it's needed, who can see it and how to delete it." },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "twitter:card", content: "summary_large_image" },
+      ...SHARE_IMAGE_META,
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/privacy` }],
   }),
   component: Page,
 });
 
 function Page() {
   return (
-    <div className="min-h-screen bg-background px-5 py-8">
+    <main id="main" className="min-h-screen bg-background px-5 py-8">
       <div className="mx-auto max-w-2xl">
         <Link to="/"><Logo /></Link>
         <article className="mt-8 space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
@@ -67,6 +69,6 @@ function Page() {
           <p>If we change this policy, we'll update the date at the top. Big changes will be announced on the site.</p>
         </article>
       </div>
-    </div>
+    </main>
   );
 }

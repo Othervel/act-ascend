@@ -1,5 +1,5 @@
-import { useEffect, useId, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { animate, motion, useReducedMotion } from "motion/react";
+import { useEffect, useId, useState, type ComponentProps, type PointerEvent, type CSSProperties, type ReactNode } from "react";
+import { animate, motion, useMotionTemplate, useReducedMotion, useSpring, type MotionValue } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -133,4 +133,36 @@ export function CountUp({ value }: { value: ReactNode }) {
     return () => controls.stop();
   }, [target, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
   return match ? <>{n}{match[2]}</> : <>{value}</>;
+}
+
+/** Leans its child toward a mouse pointer in 3D, with an optional sheen. Touch and reduced motion get a flat child. */
+export function Tilt({ children, className, max = 7, glare = false, style }: { children: ReactNode; className?: string; max?: number; glare?: boolean; style?: { rotateX: MotionValue<number>; scale: MotionValue<number> } }) {
+  const reduced = useReducedMotion() === true;
+  const spring = { stiffness: 180, damping: 22, mass: 0.6 };
+  const rx = useSpring(0, spring), ry = useSpring(0, spring), gx = useSpring(50, spring), gy = useSpring(20, spring), go = useSpring(0, spring);
+  const sheen = useMotionTemplate`radial-gradient(circle at ${gx}% ${gy}%, rgb(255 255 255 / 0.22), transparent 55%)`;
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    ry.set((x - 0.5) * max * 2); rx.set((0.5 - y) * max * 2); gx.set(x * 100); gy.set(y * 100); go.set(1);
+  };
+  const leave = () => { rx.set(0); ry.set(0); go.set(0); };
+  return (
+    <div className={cn("[perspective:1200px]", className)} onPointerMove={move} onPointerLeave={leave}>
+      <motion.div style={{ rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}>
+        <motion.div style={style ?? {}} className="relative">
+          {children}
+          {glare && <motion.div aria-hidden="true" style={{ backgroundImage: sheen, opacity: go }} className="pointer-events-none absolute inset-0 rounded-[2.6rem] mix-blend-soft-light" />}
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+/** Tracks the pointer as --px/--py (px) on the element, for CSS spotlights. */
+export function trackPointer(e: PointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--px", `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty("--py", `${e.clientY - r.top}px`);
 }

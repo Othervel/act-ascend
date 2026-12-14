@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { Check, X as XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Tilt, trackPointer } from "@/components/act/ui";
 
 /* Elevation profile: the ACT's 1–36 scale as a mountain the score climbs over the weeks to test day. */
 const W = 640, H = 440, PAD_L = 44, PAD_B = 40, TOP = 24;
@@ -181,6 +182,12 @@ export type TourStep = { title: string; body: string; screen: string; alt: strin
 export function ProductTour({ steps }: { steps: TourStep[] }) {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
+  const grid = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion() === true;
+  // The phone lies back and stands up as the tour scrolls in.
+  const { scrollYProgress } = useScroll({ target: grid, offset: ["start end", "start 20%"] });
+  const lean = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [28, 0]);
+  const grow = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [0.88, 1]);
   useEffect(() => {
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset["step"]));
@@ -190,7 +197,7 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
   }, []);
   return (
     <>
-      <div className="mt-10 hidden gap-12 lg:grid lg:grid-cols-[1fr_minmax(0,22rem)]">
+      <div ref={grid} className="mt-10 hidden gap-12 lg:grid lg:grid-cols-[1fr_minmax(0,22rem)]">
         <ol>
           {steps.map((s, i) => (
             <li key={s.title} ref={(el) => { refs.current[i] = el; }} data-step={i} className="flex min-h-[70vh] flex-col justify-center first:min-h-[50vh] last:min-h-[60vh]">
@@ -202,6 +209,7 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
           ))}
         </ol>
         <div className="sticky top-[12vh] self-start py-4">
+          <Tilt glare style={{ rotateX: lean, scale: grow }}>
           <PhoneFrame>
             {steps.map((s, i) => (
               <img
@@ -211,6 +219,8 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
                 aria-hidden={i !== active}
                 loading={i ? "lazy" : "eager"}
                 decoding="async"
+                width={645}
+                height={1146}
                 style={{ zIndex: i }}
                 className={cn(
                   "absolute inset-0 h-full w-full object-cover transition-[clip-path,transform] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-[opacity] motion-reduce:duration-200",
@@ -219,6 +229,7 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
               />
             ))}
           </PhoneFrame>
+          </Tilt>
           <div className="mt-5 flex justify-center gap-1.5" aria-hidden="true">
             {steps.map((s, i) => <span key={s.title} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-500", i === active ? "w-6 bg-foreground" : "w-1.5 bg-foreground/25")} />)}
           </div>
@@ -227,7 +238,7 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
       <ul className="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 lg:hidden" aria-label="Features">
         {steps.map((s) => (
           <li key={s.title} className="w-[78%] max-w-xs shrink-0 snap-start">
-            <PhoneFrame><img src={s.screen} alt={s.alt} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" /></PhoneFrame>
+            <PhoneFrame><img src={s.screen} alt={s.alt} loading="lazy" decoding="async" width={645} height={1146} className="absolute inset-0 h-full w-full object-cover" /></PhoneFrame>
             <h3 className="mt-5 text-xl font-semibold">{s.title}</h3>
             <p className="mt-2 text-muted-foreground">{s.body}</p>
           </li>
@@ -241,6 +252,32 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-[22rem] rounded-[2.6rem] bg-[#0b0b0b] p-2.5 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.45)] ring-1 ring-foreground/15">
       <div className="relative aspect-[645/1146] overflow-hidden rounded-[2.1rem] bg-[#141414]">{children}</div>
+    </div>
+  );
+}
+
+/* Topographic rings for the closing panel, built once. */
+const RINGS = Array.from({ length: 14 }, (_, k) => {
+  const r = 50 + k * 46;
+  return Array.from({ length: 49 }, (_, j) => {
+    const a = (j / 48) * Math.PI * 2;
+    const w = 1 + 0.09 * Math.sin(a * 3 + k * 0.7) + 0.05 * Math.sin(a * 5 - k);
+    return `${j ? "L" : "M"}${(r * 1.35 * w * Math.cos(a)).toFixed(1)},${(r * w * Math.sin(a)).toFixed(1)}`;
+  }).join(" ") + "Z";
+});
+
+/** A dark panel whose contour lines light up around the pointer. */
+export function ContourPanel({ children, className }: { children: React.ReactNode; className?: string }) {
+  const rings = (cls: string) => (
+    <svg aria-hidden="true" className={cn("pointer-events-none absolute inset-0 h-full w-full", cls)} preserveAspectRatio="xMaxYMax slice" viewBox="-900 -560 1000 620">
+      {RINGS.map((d) => <path key={d} d={d} fill="none" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />)}
+    </svg>
+  );
+  return (
+    <div onPointerMove={trackPointer} className={cn("group/contour relative overflow-hidden", className)}>
+      {rings("stroke-primary-foreground/10")}
+      {rings("stroke-lime opacity-0 transition-opacity duration-500 [mask-image:radial-gradient(circle_220px_at_var(--px,50%)_var(--py,50%),black,transparent)] group-hover/contour:opacity-100")}
+      <div className="relative">{children}</div>
     </div>
   );
 }
