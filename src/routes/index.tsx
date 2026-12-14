@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Calculator, Flame, Heart, Layers, Lightbulb, Map, RotateCcw } from "lucide-react";
+import { Heart } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME, SHARE_IMAGE_META, SUBJECTS } from "@/config/app";
-import { ScoreRidge, TryQuestion, WordFill } from "@/components/act/Landing";
+import { ProductTour, ScoreRidge, TryQuestion, WordFill, type TourStep } from "@/components/act/Landing";
 import { useEffect, useState } from "react";
 import { WelcomeIntro } from "@/components/act/WelcomeIntro";
 import { DonateDialog, FeedbackDialog } from "@/components/act/SupportDialogs";
@@ -25,13 +25,12 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-const FEATURES = [
-  { icon: Map, title: "A road to test day", body: "A week-by-week plan from your weakest topics and your test date, with a date, a time and a reason for every task, plus a calendar view and a test-day checklist." },
-  { icon: Lightbulb, title: "Explanations that teach", body: "Every answer shows why it's right, plus the mistake behind each wrong choice." },
-  { icon: Calculator, title: "Desmos built in", body: "The graphing calculator sits next to math questions, just like on test day." },
-  { icon: Layers, title: "Formulas and flashcards", body: "98 math formulas and every grammar rule, with flip cards to drill them." },
-  { icon: Flame, title: "Streaks and badges", body: "A daily goal and a question of the day keep you coming back." },
-  { icon: RotateCcw, title: "Mistakes come back", body: "Questions you miss return until you get them right." },
+const TOUR: TourStep[] = [
+  { title: "A road to test day", body: "A week-by-week plan from your weakest topics and your test date, with a date, a time and a reason for every task, plus a calendar view and a test-day checklist.", screen: "/tour/roadmap.webp", alt: "The roadmap page: this week's focus, time left and overall progress" },
+  { title: "Explanations that teach", body: "Every answer shows why it's right, plus the mistake behind each wrong choice. Questions you miss come back until you get them right.", screen: "/tour/explain.webp", alt: "An answered math question with its worked explanation and a lesson link" },
+  { title: "Desmos built in", body: "The graphing calculator sits next to math questions, just like on test day.", screen: "/tour/desmos.webp", alt: "The Desmos graphing calculator showing two graphs crossing at two points" },
+  { title: "Formulas and flashcards", body: "98 math formulas and every grammar rule, with flip cards to drill them.", screen: "/tour/cards.webp", alt: "A math formula flashcard: same base, add the exponents" },
+  { title: "Streaks and a daily goal", body: "A daily goal and a question of the day keep you coming back.", screen: "/tour/goal.webp", alt: "The dashboard with the next step, days to test day and today's goal" },
 ];
 
 const STEPS = [
@@ -112,21 +111,7 @@ function Landing() {
 
       <section className="mx-auto max-w-6xl px-5 pb-20">
         <h2 className="display-wide text-4xl sm:text-5xl">Everything for the climb</h2>
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f, i) => (
-            <motion.li
-              key={f.title}
-              initial={{ opacity: 0, y: 24 }}
-              {...(reduce ? { animate: { opacity: 1, y: 0 }, transition: { duration: 0 } } : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" }, transition: { delay: (i % 3) * 0.08, type: "spring" as const, stiffness: 140, damping: 20 } })}
-              className={`feature-card group rounded-[1.75rem] p-6 ${i === 0 ? "bg-lime text-accent-foreground sm:col-span-2 sm:p-8 lg:row-span-2" : "bg-card"}`}
-            >
-              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110 ${i === 0 ? "bg-primary text-primary-foreground" : "bg-lime text-accent-foreground"}`}><f.icon className="h-5 w-5" /></span>
-              <h3 className={`mt-5 font-semibold ${i === 0 ? "display-wide text-3xl sm:text-4xl" : "text-lg"}`}>{f.title}</h3>
-              <p className={`mt-2 ${i === 0 ? "max-w-md text-lg" : "text-sm text-muted-foreground"}`}>{f.body}</p>
-              {i === 0 && <RoadSketch />}
-            </motion.li>
-          ))}
-        </ul>
+        <ProductTour steps={TOUR} />
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-24">
@@ -136,7 +121,7 @@ function Landing() {
 
       <section className="mx-auto max-w-6xl px-5 pb-20">
         <h2 className="mb-5 text-2xl font-bold">Questions people ask</h2>
-        <div className="divide-y divide-border border-y border-border">
+        <div className="landing-faq divide-y divide-border border-y border-border">
           <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Is it really free?</summary><p className="mt-3 max-w-3xl text-muted-foreground">Yes. Practice questions, diagnostics, full-length tests and your roadmap are all free. Donations help keep it running, but they're optional and unlock nothing extra.</p></details>
           <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Are these official ACT questions?</summary><p className="mt-3 max-w-3xl text-muted-foreground">No. Questions are original, ACT-style practice written for {APP_NAME}, with AI assistance and review.</p></details>
           <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Does it cover Science?</summary><p className="mt-3 max-w-3xl text-muted-foreground">Yes. Science practice uses real-looking tables and graphs, and the composite score follows the new ACT, which counts English, Math and Reading.</p></details>
@@ -158,16 +143,5 @@ function Landing() {
         </div>
       </footer>
     </main>
-  );
-}
-
-/** A small winding road with weekly stops, echoing the roadmap page. */
-function RoadSketch() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 520 120" className="mt-8 h-auto w-full">
-      <path d="M10 95 C 90 95, 110 30, 190 30 S 300 95, 370 80 S 470 20, 510 22" fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" opacity=".9" />
-      <path d="M10 95 C 90 95, 110 30, 190 30 S 300 95, 370 80 S 470 20, 510 22" fill="none" stroke="var(--lime)" strokeWidth="2" strokeDasharray="10 12" strokeLinecap="round" />
-      {[[10, 95], [190, 30], [370, 80], [510, 22]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill={i === 3 ? "var(--card)" : "currentColor"} stroke="currentColor" strokeWidth="3" />)}
-    </svg>
   );
 }
