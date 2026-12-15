@@ -366,7 +366,7 @@ Some critics worry that borrowed items will be damaged or never returned. [[46|A
             "Electric drills were invented more than a century ago.",
           ],
           answer: "B",
-          explanation: "1. Note the goal: support the claim that libraries of things save money.\n2. The next sentence says borrowing costs nothing, so this sentence should show the cost of buying.\n3. A rarely used drill that costs $100 or more does that.\nAnswer: {B}, \"A drill that a family might use only a few times a year can cost a hundred dollars or more to buy.\"\nWhy the others are wrong:\n{A}: Drill sizes say nothing about cost.\n{C}: Enjoying building is off topic.\n{D}: The drill's history is off topic.\nTip: When the question names a claim to support, the answer must mention that claim's key idea (here, money).",
+          explanation: "1. Note the goal: support the claim that libraries of things save money.\n2. The next sentence says borrowing costs nothing, so this sentence should show the cost of buying.\n3. A rarely used drill that costs a hundred dollars or more does that.\nAnswer: {B}, \"A drill that a family might use only a few times a year can cost a hundred dollars or more to buy.\"\nWhy the others are wrong:\n{A}: Drill sizes say nothing about cost.\n{C}: Enjoying building is off topic.\n{D}: The drill's history is off topic.\nTip: When the question names a claim to support, the answer must mention that claim's key idea (here, money).",
         },
         {
           key: "e3-43", topic: "Punctuation", skill: "Commas", category: CSE, difficulty: "medium",
