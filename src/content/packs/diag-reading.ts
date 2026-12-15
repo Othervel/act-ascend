@@ -41,7 +41,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "the narrator's decision to become a professional musician.",
           ],
           answer: "A",
-          explanation: "The story follows the narrator from impatience (forgetting tools, checking the clock) to hearing the \"wobble everywhere.\" There is no argument with Tomas ({C}), the piano's history is barely mentioned ({B}), and the narrator never decides on a career ({D}).",
+          explanation: "1. Sum up how the narrator changes from start to finish: at first the narrator forgets tools, hopes for beach days and watches the clock. By the end, the narrator hears the \"wobble\" everywhere and talks like Tomas.\n2. A main-idea answer must cover that whole arc, not one scene.\n3. Only {A} describes gradual learning of patience and listening through a craft.\nAnswer: {A}, a teenager gradually learning patience and close listening while practicing a craft.\nWhy the others are wrong:\n{B}: The piano's age and the coffee ring are brief details. Its owners and history are never the focus.\n{C}: Tomas and the narrator never argue. Tomas just waits and lets the narrator learn.\n{D}: The narrator learns to tune pianos, not play them, and never chooses a career.\nTip: For main-idea questions, cross out choices that are too narrow (one detail) or that add something the passage never says.",
         },
         {
           key: "r02", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
@@ -53,13 +53,13 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "was curious about how pianos are built.",
           ],
           answer: "C",
-          explanation: "Paragraph 2 says the narrator \"agreed mostly because Tomas lived near the ocean\" and imagined \"long afternoons on the beach.\" The other reasons are never stated.",
+          explanation: "1. Find the part of the passage about why the narrator came: paragraph 2.\n2. Read the exact words: the narrator \"agreed mostly because Tomas lived near the ocean\" and pictured \"long afternoons on the beach.\"\n3. Match that to the choices.\nAnswer: {C}, expected to spend time at the beach near Tomas's home.\nWhy the others are wrong:\n{A}: The narrator never says they wanted to learn piano. The mother wanted them to do something with their hands.\n{B}: Money is never mentioned.\n{D}: Curiosity about how pianos are built is never given as a reason.\nTip: \"According to the passage\" means the answer is stated directly. Find the line and match it; don't infer.",
         },
         {
           key: "r03", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
           question: "As it is used in paragraph 4, the word *agree* most nearly means:",
           choices: ["consent.", "negotiate.", "approve.", "match."], answer: "D",
-          explanation: "Tomas is talking about two strings that should play the same note but don't. Making them \"agree\" means making their pitches match. The strings can't consent, negotiate or approve.",
+          explanation: "1. Go back to paragraph 4 and read the sentence: Tomas wants the narrator to make two out-of-tune strings \"agree.\"\n2. Replace \"agree\" with each choice and see which fits strings that should play the same note.\n3. The strings need to sound the same, so \"agree\" means \"match.\"\nAnswer: {D}, match.\nWhy the others are wrong:\n{A}: \"Consent\" means to give permission, which strings can't do.\n{B}: \"Negotiate\" means to bargain, which doesn't fit.\n{C}: \"Approve\" means to judge something favorably, which doesn't fit.\nTip: For word-in-context questions, ignore the word's usual meaning. Cover it, think of your own word that fits, then find the closest choice.",
         },
         {
           key: "r04", topic: "Inferences", skill: "Character Motivation", category: KID, difficulty: "medium",
@@ -71,7 +71,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "has damaged the piano by turning the pin too far.",
           ],
           answer: "C",
-          explanation: "Tomas deliberately doesn't help, keeps working nearby, and speaks only when the narrator succeeds, then praises what the narrator learned. That suggests he thinks struggling through it is the lesson. He clearly thinks the narrator is ready ({A}), since he allowed the attempt.",
+          explanation: "1. Note what Tomas does in paragraph 5: he doesn't help, keeps working nearby, and speaks only when the wobble is gone.\n2. Note what he says then: \"Now you've heard silence inside a sound.\" He praises what the narrator learned by doing it.\n3. Put it together: he holds back on purpose because he thinks struggling alone is how the narrator will learn.\nAnswer: {C}, will learn best by working through the problem alone.\nWhy the others are wrong:\n{A}: He let the narrator try and praised the result, so he clearly thought the narrator was ready.\n{B}: Tomas glues hammer shanks himself. Nothing suggests the narrator should switch jobs.\n{D}: The narrator turned the pin too far and started over. Tomas never treats this as damage.\nTip: For character questions, base your answer on what the character does and says. Avoid choices that need extra assumptions.",
         },
         {
           key: "r05", topic: "Author's Purpose", skill: "Function of Details", category: CS, difficulty: "medium",
@@ -83,7 +83,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "list the noises that interfered with tuning the piano.",
           ],
           answer: "A",
-          explanation: "The narrator is \"listening for the wobble everywhere,\" and the examples are everyday sounds outside the work itself. They show a habit of attention the narrator has gained, not a distraction.",
+          explanation: "1. Reread the sentence: the narrator was \"listening for the wobble everywhere,\" then lists a refrigerator, car horns and gulls.\n2. Notice these are everyday sounds outside the shop.\n3. So the examples show that the new habit of close listening spread into the narrator's whole life.\nAnswer: {A}, show how the narrator's new way of listening extended beyond the shop.\nWhy the others are wrong:\n{B}: The narrator stops checking the clock in this paragraph, the opposite of losing concentration.\n{C}: Nothing suggests the narrator misses home.\n{D}: These sounds didn't interfere with tuning. They are where the narrator now hears the wobble.\nTip: When a question asks why the author included examples, look at the sentence just before them. It usually names the point they support.",
         },
         {
           key: "r06", topic: "Inferences", skill: "Interpreting Dialogue", category: CS, difficulty: "hard",
@@ -95,7 +95,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "believes the piano was easier to fix than expected.",
           ],
           answer: "C",
-          explanation: "\"The patient\" is Tomas's phrase from paragraph 1. When the narrator uses it, Tomas laughs with delight, suggesting he recognizes that the narrator now sees the work the way he does. The narrator had just wanted to give Tomas credit, so {A} is backwards.",
+          explanation: "1. Find where \"patient\" first appears: paragraph 1, where Tomas calls every piano \"the patient.\"\n2. Note Tomas's reaction when the narrator says it: he laughs so hard he has to sit down. He is delighted.\n3. Put it together: by using Tomas's own word, the narrator shows that they now see the work the way Tomas does.\nAnswer: {C}, has come to share Tomas's way of thinking about the work.\nWhy the others are wrong:\n{A}: It's backward. The narrator wanted to give Tomas credit, not hide his part.\n{B}: The narrator understands the question and chooses a clever answer.\n{D}: The narrator says it took all summer and a hundred mistakes, so it wasn't easy.\nTip: When a story's ending repeats a word or phrase from the beginning, ask what has changed. That change is usually the point.",
         },
         {
           key: "r07", topic: "Author's Purpose", skill: "Point of View", category: CS, difficulty: "easy",
@@ -107,7 +107,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "Tomas, recalling his first apprentice.",
           ],
           answer: "B",
-          explanation: "The narrator uses \"I\" and the past tense (\"I had come to stay,\" \"I wish I could say I fell in love with the work right away\"), so this is a participant looking back. Tomas is described from the outside, so he is not the narrator.",
+          explanation: "1. Check the pronouns: the narrator uses \"I,\" so they are a character in the story.\n2. Check the tense: \"I had come to stay,\" \"I wish I could say I fell in love.\" That is past tense, with reflection from later.\n3. Check who the narrator is: Tomas is described from outside, so the narrator isn't Tomas.\nAnswer: {B}, looking back on a summer spent in Tomas's shop.\nWhy the others are wrong:\n{A}: The story is told in the past tense, not the present.\n{C}: The narrator is the apprentice, not someone watching.\n{D}: Tomas is \"he\" throughout, so he isn't the one telling the story.\nTip: For point-of-view questions, check two things: the pronoun (I, he, she) and the tense (now or looking back).",
         },
         {
           key: "r08", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
@@ -119,7 +119,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "two strings sounding slightly different pitches.",
           ],
           answer: "D",
-          explanation: "Tomas says the beat comes from \"two strings that think they're playing the same note but aren't.\" The crack ({A}) is mentioned only as a description of the piano's appearance.",
+          explanation: "1. Find where Tomas explains the beat: the end of paragraph 4.\n2. Read his words: \"Two strings that think they're playing the same note but aren't.\"\n3. Match that to the choices: two strings at slightly different pitches.\nAnswer: {D}, two strings sounding slightly different pitches.\nWhy the others are wrong:\n{A}: The crack in the veneer only describes how the piano looks.\n{B}: Striking the key harder is never mentioned.\n{C}: The tuning pin is how you fix the beat, not what causes it.\nTip: When a question quotes a term in quotation marks, find where the passage defines it. The answer is usually a paraphrase of that line.",
         },
       ]),
     },
@@ -148,7 +148,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "criticize the use of location data in city planning.",
           ],
           answer: "B",
-          explanation: "The passage defines desire paths, then traces old and new planning responses. The last paragraph rejects paving every path ({A}), and no single campus is described ({C}).",
+          explanation: "1. Skim the topic of each paragraph: what desire paths are (1-2), old responses (3), new responses (4), who shapes space (5), limits (6).\n2. Put them together: the passage explains desire paths and how planners have dealt with them.\n3. Check that the choice isn't too strong. The author is explaining, not demanding.\nAnswer: {B}, explain what desire paths are and how planners have responded to them.\nWhy the others are wrong:\n{A}: The last paragraph says \"not every desire path should become a sidewalk.\"\n{C}: No single campus is described.\n{D}: The author presents location data as useful, not as something to criticize.\nTip: Words like \"every,\" \"always\" or \"never\" in a main-idea choice are often too extreme. Check them against the passage.",
         },
         {
           key: "r10", topic: "Inferences", skill: "Figurative Language", category: CS, difficulty: "medium",
@@ -160,7 +160,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "each walker's choice influences the choices of later walkers.",
           ],
           answer: "D",
-          explanation: "The paragraph explains that each footstep makes the route more visible, so \"the next person is a little more likely to follow it.\" The \"conversation\" is this chain of influence, not literal talking.",
+          explanation: "1. Reread paragraph 2: each person's step makes the route a bit more visible, so \"the next person is a little more likely to follow it.\"\n2. That is a chain where each walker affects the next, without anyone talking.\n3. So the \"conversation\" is a metaphor for that influence.\nAnswer: {D}, each walker's choice influences the choices of later walkers.\nWhy the others are wrong:\n{A}: It's a metaphor. The walkers never actually talk (\"strangers who never meet\").\n{B}: Planning meetings come up in a different paragraph.\n{C}: The path starts with \"a single shortcut\" by one person, not groups of friends.\nTip: For figurative language, look at the sentences right before. They usually explain the literal idea behind the figure of speech.",
         },
         {
           key: "r11", topic: "Supporting Details", skill: "Cause and Effect", category: KID, difficulty: "easy",
@@ -172,13 +172,13 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "they blocked maintenance vehicles.",
           ],
           answer: "C",
-          explanation: "Paragraph 3 says walkers \"stepped over low fences, trampled the shrubs, or simply carved a new path a few feet away.\" Cost and rules are never mentioned.",
+          explanation: "1. Find the part about fences and shrubs: paragraph 3.\n2. Read what walkers did: they \"stepped over low fences, trampled the shrubs, or simply carved a new path a few feet away.\"\n3. That means they went over, through or around the barriers.\nAnswer: {C}, walkers went over, through or around them anyway.\nWhy the others are wrong:\n{A}: Cost of maintenance is never mentioned.\n{B}: No rules about fences are mentioned.\n{D}: Maintenance vehicles are never mentioned.\nTip: Detail questions reward going back to the text. If you can't point to the line, it's not the answer.",
         },
         {
           key: "r12", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
           question: "As it is used in paragraph 3, the word *stubborn* most nearly means:",
           choices: ["rude.", "foolish.", "quiet.", "persistent."], answer: "D",
-          explanation: "The shortcut kept coming back no matter what designers did, so it was persistent. A path can't be rude or foolish.",
+          explanation: "1. Reread the sentence: \"The shortcut, it turned out, was more stubborn than the landscaping.\"\n2. The context: the path kept coming back despite fences and shrubs.\n3. Something that keeps coming back is persistent.\nAnswer: {D}, persistent.\nWhy the others are wrong:\n{A}: \"Rude\" is a meaning of stubborn for people, but a path can't be rude.\n{B}: \"Foolish\" doesn't fit a path that wins out in the end.\n{C}: \"Quiet\" has nothing to do with the context.\nTip: In word-meaning questions, the most common meaning of a word is often a trap. Use the sentence's context instead.",
         },
         {
           key: "r13", topic: "Author's Purpose", skill: "Paragraph Structure", category: CS, difficulty: "medium",
@@ -190,7 +190,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "list the steps for building a sidewalk.",
           ],
           answer: "B",
-          explanation: "The paragraph introduces waiting before paving, gives the supporters' arguments, then the critics' concerns. No individual planner or country is named.",
+          explanation: "1. Trace paragraph 4 sentence by sentence: a new approach (wait, then pave), then supporters' reasons, then critics' concerns.\n2. That is: present an idea, then weigh both sides.\nAnswer: {B}, present a planning approach and then weigh arguments for and against it.\nWhy the others are wrong:\n{A}: No individual planner is named.\n{C}: No countries are compared.\n{D}: The paragraph doesn't explain how to build a sidewalk.\nTip: For structure questions, label each sentence with a short tag (idea, pro, con) and then match the pattern.",
         },
         {
           key: "r14", topic: "Inferences", skill: "Evaluating Arguments", category: IKI, difficulty: "hard",
@@ -202,7 +202,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "Grass is always cheaper to maintain than pavement.",
           ],
           answer: "A",
-          explanation: "The critics worry that paths may suit \"the first year's walkers but not the next decade's,\" which assumes walking routes change. Nothing in their argument supports fences ({B}) or dismisses desire paths entirely ({C}).",
+          explanation: "1. Find what the critics say: waiting can cause muddy trails, and paths \"may suit the first year's walkers but not the next decade's.\"\n2. Ask what that worry assumes: that where people walk can change over the years.\n3. Find the choice that states that assumption.\nAnswer: {A}, The routes people walk can change over time.\nWhy the others are wrong:\n{B}: The critics never mention fences, and the passage says fences often failed.\n{C}: The critics don't say desire paths are useless, only that one year's paths may not last.\n{D}: The critics never compare the cost of grass and pavement.\nTip: \"Would most likely agree\" questions ask what a group's argument assumes. Ask: what must they believe for their concern to make sense?",
         },
         {
           key: "r15", topic: "Inferences", skill: "Author's Claims", category: IKI, difficulty: "medium",
@@ -214,7 +214,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "are easy to photograph from the air.",
           ],
           answer: "A",
-          explanation: "The author notes that commuters' habits \"may never come up at a planning meeting,\" yet their paths reveal those needs. Aerial photos ({D}) are a tool for studying paths, not the reason they matter.",
+          explanation: "1. Reread paragraph 5: commuters' paths reflect the needs of people \"whose habits may never come up at a planning meeting.\"\n2. So the paths are valuable because they show what those people need, even though they never speak up.\nAnswer: {A}, reveal the needs of people who may not take part in formal planning.\nWhy the others are wrong:\n{B}: Bus stops are mentioned, but saving money on bus routes is not.\n{C}: Fragile habitats come up in paragraph 6 as a reason not to pave some paths.\n{D}: Aerial photos are how cities study the paths, not why the paths matter.\nTip: Watch for choices that use words from the passage (bus, habitats, aerial) but connect them wrongly.",
         },
         {
           key: "r16", topic: "Author's Purpose", skill: "Function of Conclusion", category: CS, difficulty: "medium",
@@ -226,7 +226,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "suggest that designers should become better public speakers.",
           ],
           answer: "B",
-          explanation: "The comparison to a listener restates the passage's main point: watch what people do (their paths) before deciding what to build. It isn't really about speaking or meetings.",
+          explanation: "1. Reread the sentence: \"A good designer, like a good listener, pays attention before deciding what to say.\"\n2. Translate the comparison: listening means watching where people walk. \"Deciding what to say\" means deciding what to build.\n3. That restates the passage's main point: observe how people behave before designing.\nAnswer: {B}, sum up the author's view that designers should observe how people behave before making choices.\nWhy the others are wrong:\n{A}: It's a comparison, not a new topic about communication.\n{C}: Public meetings aren't mentioned in the last paragraph.\n{D}: Taking the comparison literally misses the point. It isn't about speaking.\nTip: A passage's last sentence often sums up the main idea in a fresh way. Translate any comparison back into the topic.",
         },
       ]),
     },
@@ -255,7 +255,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "how to collect tardigrades from moss and soil.",
           ],
           answer: "C",
-          explanation: "Most paragraphs explain survival abilities (anhydrobiosis, space, radiation), and the last paragraph explains their limits. The bear comparison ({B}) is only about their appearance.",
+          explanation: "1. List what each paragraph covers: appearance, drying out, special proteins, space and radiation tests, the Dsup protein, and finally limits.\n2. Almost everything is about surviving extreme conditions, and the last paragraph covers where that ability stops.\nAnswer: {C}, how tardigrades survive extreme conditions and the limits of that ability.\nWhy the others are wrong:\n{A}: No discoverer is named.\n{B}: They are called water bears only because they look like tiny bears. They aren't related.\n{D}: Moss and soil are mentioned as homes, not as places to collect tardigrades.\nTip: A good main-idea answer covers the last paragraph too. If a passage ends with \"however,\" the answer often includes that twist.",
         },
         {
           key: "r18", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
@@ -267,7 +267,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "curls into a tun and loses most of its body water.",
           ],
           answer: "D",
-          explanation: "Paragraph 2 says the animal \"curls into a shriveled ball called a tun, and loses almost all of the water in its body.\" Its metabolism slows down, not up ({C}).",
+          explanation: "1. Find the description of anhydrobiosis: paragraph 2.\n2. Read what happens: the animal \"pulls in its legs, curls into a shriveled ball called a tun, and loses almost all of the water in its body.\" Its metabolism slows.\n3. Match that to the choices.\nAnswer: {D}, curls into a tun and loses most of its body water.\nWhy the others are wrong:\n{A}: The passage never mentions a shell.\n{B}: Anhydrobiosis happens when water disappears. The animal can't swim anywhere.\n{C}: Its metabolism slows down, not up.\nTip: Watch for choices that flip a detail, like \"speeds up\" for \"slows.\" Check the direction of every verb.",
         },
         {
           key: "r19", topic: "Author's Purpose", skill: "Analogies", category: CS, difficulty: "medium",
@@ -279,7 +279,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "fossil tardigrades were discovered.",
           ],
           answer: "C",
-          explanation: "Just as amber holds an insect in place, the glassy proteins hold \"delicate molecules in place until water returns.\" The comparison is about preservation, not color or food.",
+          explanation: "1. Reread the sentence: some proteins form a glassy solid, \"holding delicate molecules in place until water returns, much as amber preserves an insect.\"\n2. The comparison: amber holds an insect in place, and the proteins hold cell parts in place.\n3. So the analogy shows how proteins may preserve cell structures during drying.\nAnswer: {C}, certain proteins may hold cell structures in place during drying.\nWhy the others are wrong:\n{A}: Tardigrades don't trap insects. The insect is in the comparison only.\n{B}: The passage never says they turn yellow. Amber's color isn't the point.\n{D}: Fossils are never mentioned.\nTip: For analogies, name the shared quality in one word (here, \"preserving\") and pick the choice that matches it.",
         },
         {
           key: "r20", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
@@ -291,7 +291,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "had become active while still in orbit.",
           ],
           answer: "B",
-          explanation: "Paragraph 4 says that after rehydration \"some recovered and even produced healthy offspring.\" Dsup ({C}) is discussed in a different paragraph about a single species.",
+          explanation: "1. Find the 2007 experiment: paragraph 4.\n2. Read the result: after rehydration, \"some recovered and even produced healthy offspring.\"\nAnswer: {B}, recovered and produced healthy offspring.\nWhy the others are wrong:\n{A}: The passage says some recovered. It doesn't say they died within hours.\n{C}: Dsup is found in one species in paragraph 5. The space experiment doesn't mention it.\n{D}: They were dried during the trip and became active only after rehydration on Earth.\nTip: Be careful with details that appear in a different paragraph. The right answer must come from the part the question names.",
         },
         {
           key: "r21", topic: "Inferences", skill: "Evaluating Evidence", category: IKI, difficulty: "medium",
@@ -303,13 +303,13 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "X-rays cannot harm tardigrades in any state.",
           ],
           answer: "B",
-          explanation: "Human cells given the Dsup gene \"suffered noticeably less DNA damage from X-rays,\" so the protein helped in a different kind of cell. Ordinary human cells lack it ({A}), and the experiment tested radiation, not drying ({C}).",
+          explanation: "1. Reread paragraph 5: scientists put the Dsup gene into human cells, and those cells had \"noticeably less DNA damage from X-rays.\"\n2. What this shows: the protein still protected cells even outside a tardigrade.\n3. Keep the answer as cautious as the evidence: \"some protection,\" not total protection.\nAnswer: {B}, Dsup can provide some protection from radiation even outside a tardigrade.\nWhy the others are wrong:\n{A}: The scientists had to add the gene, so humans don't naturally make it.\n{C}: The experiment tested X-rays, not drying out.\n{D}: The passage says active tardigrades are fragile, and the experiment wasn't on tardigrades at all.\nTip: \"Suggests\" questions want a careful conclusion. Avoid choices that go further than the experiment shows, like \"cannot harm ... in any state.\"",
         },
         {
           key: "r22", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
           question: "As it is used in paragraph 6, the word *feats* most nearly means:",
           choices: ["meals.", "limbs.", "achievements.", "mistakes."], answer: "C",
-          explanation: "\"Famous feats\" refers to the survival abilities described earlier, such as surviving space and radiation. Those are achievements. \"Feats\" is not \"feet\" ({B}).",
+          explanation: "1. Reread the sentence: \"Most of their famous feats happen only in the dried tun state.\"\n2. The \"feats\" are the impressive survival abilities from earlier: space, radiation, cold.\n3. Impressive things someone manages to do are achievements.\nAnswer: {C}, achievements.\nWhy the others are wrong:\n{A}: \"Meals\" doesn't fit. Nothing about eating is being described.\n{B}: \"Limbs\" confuses \"feats\" with \"feet.\"\n{D}: \"Mistakes\" is the opposite of what the passage describes.\nTip: Watch for sound-alike traps, like \"feats\" and \"feet.\" Read the word carefully.",
         },
         {
           key: "r23", topic: "Author's Purpose", skill: "Paragraph Function", category: CS, difficulty: "hard",
@@ -321,7 +321,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "introduce a competing theory about anhydrobiosis.",
           ],
           answer: "A",
-          explanation: "The paragraph opens with \"It would be a mistake, however, to call tardigrades indestructible\" and then lists their limits. That qualifies, or limits, the impressive claims made earlier.",
+          explanation: "1. Read the first sentence of paragraph 6: \"It would be a mistake, however, to call tardigrades indestructible.\"\n2. Note what follows: active tardigrades are fragile, heat harms many, and all need water.\n3. That limits, or qualifies, the impressive claims from the earlier paragraphs.\nAnswer: {A}, qualify the earlier claims by pointing out tardigrades' weaknesses.\nWhy the others are wrong:\n{B}: The paragraph says the opposite: they are not indestructible.\n{C}: Reproduction is mentioned only once, as something that needs water.\n{D}: No competing theory is presented.\nTip: \"However\" at the start of a paragraph usually signals that it will qualify or push back on what came before.",
         },
         {
           key: "r24", topic: "Inferences", skill: "Author's Claims", category: IKI, difficulty: "hard",
@@ -333,7 +333,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "ability to suspend activity until conditions improve.",
           ],
           answer: "D",
-          explanation: "The final sentence says their real lesson is \"the ability to pause life almost entirely and wait for better conditions.\" The passage says warm temperatures harm them ({B}), and they are under a millimeter long ({A}).",
+          explanation: "1. Look at the final sentence: their real lesson is \"the ability to pause life almost entirely and wait for better conditions.\"\n2. The author says this matters more than toughness.\n3. Find the choice about suspending activity until things improve.\nAnswer: {D}, ability to suspend activity until conditions improve.\nWhy the others are wrong:\n{A}: They are less than a millimeter long, so they aren't large.\n{B}: The passage says many are harmed by warm temperatures.\n{C}: Claws are part of the description of their appearance, not their survival.\nTip: When a question asks what the author thinks is most important, check the last paragraph. Authors often state their main view at the end.",
         },
       ]),
     },
