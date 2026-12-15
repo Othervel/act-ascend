@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp, EmptyState, PageTitle, Panel, SegmentedBar } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
+import { DayPartPanel, DifficultyPanel, InsightPanel, PacePanel, StudyCalendar } from "@/components/act/Patterns";
 import { attemptsQuery } from "@/lib/queries";
 import { accuracy, lastWeeks, topicAccuracy } from "@/lib/stats";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
@@ -33,7 +34,7 @@ function Analytics() {
   if (attemptsQ.isPending) return <Skeleton className="h-96 rounded-3xl" />;
   if (attemptsQ.isError) return <Panel><p className="text-destructive">Couldn't load your analytics. Refresh to try again.</p></Panel>;
 
-  const all = attemptsQ.data.map((a) => ({ correct: a.correct, created_at: a.created_at, time: a.time_spent_sec, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null }));
+  const all = attemptsQ.data.map((a) => ({ correct: a.correct, created_at: a.created_at, time: a.time_spent_sec, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null, difficulty: a.questions?.difficulty ?? null }));
   if (all.length === 0) {
     return (
       <div>
@@ -72,7 +73,16 @@ function Analytics() {
           );
         })}
       </div>
+      <InsightPanel list={all} />
       <TopicMap stats={topicAccuracy(all)} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid content-start gap-4">
+          <DifficultyPanel list={all} />
+          <StudyCalendar list={all} />
+        </div>
+        <PacePanel list={all} />
+        <DayPartPanel list={all} />
+      </div>
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Panel>
           <div className="mb-6 flex items-center justify-between">
