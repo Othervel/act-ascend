@@ -610,7 +610,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "home to no living animals.",
           ],
           answer: "C",
-          explanation: "1. Find paragraph 1: below about 1,000 meters, \"the water is, for practical purposes, completely black.\"\nAnswer: {C}, effectively completely black.\nWhy the others are wrong:\n{A}: Most deep-sea light is blue.\n{B}: Plants stop growing below about 200 meters.\n{D}: The passage describes many animals living there.\nTip: Keep numbers straight: 200 m is where plants stop, 1,000 m is total darkness.",
+          explanation: "1. Find paragraph 1: below about 1,000 meters, \"the water is, for practical purposes, completely black.\"\n2. \"For practical purposes\" means effectively: no useful sunlight reaches that depth.\nAnswer: {C}, effectively completely black.\nWhy the others are wrong:\n{A}: Most deep-sea light is blue.\n{B}: Plants stop growing below about 200 meters.\n{D}: The passage describes many animals living there.\nTip: Keep numbers straight: 200 m is where plants stop, 1,000 m is total darkness.",
         },
         {
           key: "r2-44", topic: "Supporting Details", skill: "Cause and Effect", category: KID, difficulty: "medium",
