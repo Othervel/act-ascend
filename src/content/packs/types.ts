@@ -21,6 +21,16 @@ export type PackQuestion = {
   question: string;
   choices: string[];
   answer: "A" | "B" | "C" | "D";
+  /**
+   * A worked explanation that teaches, one item per line (rendered by components/act/Explanation.tsx):
+   *   optional one-line intro (what the question is really asking, or the rule in play)
+   *   1. step   2. step   ... (at least two, numbered from 1)
+   *   Answer: {X} ...   (X is the answer letter)
+   *   Why the others are wrong:
+   *   {L}: reason   (one line per wrong choice, in A-D order)
+   *   Tip: the strategy or rule to remember next time
+   * Name choices only as {A}-{D}: even-numbered questions show F-J.
+   */
   explanation: string;
   /** Picture under public/figures, e.g. "math/diag-07.svg". */
   figure?: string;

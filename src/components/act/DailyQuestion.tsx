@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MathText } from "@/components/act/MathText";
+import { Explanation } from "@/components/act/Explanation";
 import { attemptsQuery } from "@/lib/queries";
 import { dayIndex } from "@/lib/stats";
 import { choiceLetters, subjectLabel } from "@/config/app";
@@ -91,7 +92,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
       {answered ? (
         <div className="animate-rise mt-4 rounded-2xl bg-secondary p-3 text-sm">
           <p className="font-semibold">{sel === d.correct_index ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
-          {d.explanation && <MathText text={withLetters(d.explanation, letters)} className="mt-1 block" />}
+          {d.explanation && <Explanation text={withLetters(d.explanation, letters)} className="mt-2" />}
         </div>
       ) : (
         <Button className="mt-4 self-end rounded-full" disabled={sel === null} onClick={submit}>Check answer</Button>

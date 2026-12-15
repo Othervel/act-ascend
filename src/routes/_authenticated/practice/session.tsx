@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp, EmptyState, Panel, ProgressRing } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
+import { Explanation } from "@/components/act/Explanation";
 import { LessonCard } from "@/components/act/LessonCard";
 import { lessonFor } from "@/config/lessons";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
@@ -306,7 +307,7 @@ function Session() {
           {done && (
             <div className="animate-rise mt-5 rounded-2xl bg-secondary p-4">
               <p className="mb-1 font-semibold">{sel === null ? "Time's up." : sel === cur.correct_index ? "Correct!" : "Not quite."}</p>
-              {cur.explanation && <MathText text={withLetters(cur.explanation, letters)} />}
+              {cur.explanation && <Explanation text={withLetters(cur.explanation, letters)} />}
             </div>
           )}
           {done && lesson && <div className="mt-3"><LessonCard key={cur.id} lesson={lesson} compact /></div>}
