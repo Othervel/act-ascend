@@ -6,7 +6,7 @@ import { CATEGORIES, PACKS, packQuestions, packRows } from "@/content/packs";
 import { QuestionDraft } from "@/lib/question-import";
 
 // Packs whose explanations use the worked step-by-step format (see PackQuestion.explanation).
-const STEPPED = new Set<string>(["diag-math", "diag-english", "diag-reading", "practice-math-1", "practice-math-2", "practice-math-3"]);
+const STEPPED = new Set<string>(["diag-math", "diag-english", "diag-reading", "practice-math-1", "practice-math-2", "practice-math-3", "practice-english-1"]);
 
 const mathParts = (s: string) => s.replace(/\\\$/g, "").match(/\$\$[\s\S]+?\$\$|\$[^$]+?\$/g) ?? [];
 
