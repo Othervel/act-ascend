@@ -6,7 +6,6 @@ import { CATEGORIES, PACKS, packQuestions, packRows } from "@/content/packs";
 import { QuestionDraft } from "@/lib/question-import";
 
 // Packs whose explanations use the worked step-by-step format (see PackQuestion.explanation).
-const STEPPED = new Set<string>(["diag-math", "diag-english", "diag-reading", "practice-math-1", "practice-math-2", "practice-math-3", "practice-english-1", "practice-english-2", "practice-english-3", "practice-reading-1", "practice-reading-2", "practice-reading-3"]);
 
 const mathParts = (s: string) => s.replace(/\\\$/g, "").match(/\$\$[\s\S]+?\$\$|\$[^$]+?\$/g) ?? [];
 
@@ -34,7 +33,6 @@ describe.each(PACKS.map((p) => [p.id, p] as const))("pack %s", (_id, pack) => {
   });
 
   it("explanations teach step by step, and their answer and wrong-choice lines match the key", () => {
-    if (!STEPPED.has(pack.id)) return;
     for (const q of qs) {
       const lines = q.explanation.split("\n");
       const steps = lines.filter((l) => /^\d+\. /.test(l)).map((l) => Number(l.split(".")[0]));
