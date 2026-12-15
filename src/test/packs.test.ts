@@ -5,8 +5,6 @@ import { TOPICS } from "@/config/app";
 import { CATEGORIES, PACKS, packQuestions, packRows } from "@/content/packs";
 import { QuestionDraft } from "@/lib/question-import";
 
-// Packs whose explanations use the worked step-by-step format (see PackQuestion.explanation).
-
 const mathParts = (s: string) => s.replace(/\\\$/g, "").match(/\$\$[\s\S]+?\$\$|\$[^$]+?\$/g) ?? [];
 
 describe.each(PACKS.map((p) => [p.id, p] as const))("pack %s", (_id, pack) => {
