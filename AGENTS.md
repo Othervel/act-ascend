@@ -14,7 +14,7 @@ depends on Lovable any more.
   `attachSupabaseAuth` registered in `src/start.ts`.
 
 - Keep the welcome tour in a landing-only component using Radix Dialog primitives for focus trapping; do not alter shared dialogs for tour-specific presentation.
-- Check intro storage only after hydration through the visit tracker, with session and in-memory fallbacks, to avoid SSR access and repeat first-visit prompts.
+- The welcome tour opens only when a visitor asks for it (hero and footer buttons), never on load: it hid the landing page from first-time visitors.
 - Use abstract practice-card artwork without sample questions in the intro, so illustrative animation never creates a placeholder ACT question.
 - Use Motion for welcome springs and counters, and CSS view transitions for navigation; respect reduced-motion preferences to avoid unnecessary movement.
 - Persist welcome goal drafts and mute only after hydration or user events, with storage fallbacks; carry drafts into existing profile onboarding and clear them after saving.

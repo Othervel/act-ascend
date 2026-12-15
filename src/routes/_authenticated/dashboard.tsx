@@ -94,7 +94,7 @@ function Dashboard() {
                   </Button>
                   <div className="mt-5 flex flex-wrap gap-2 text-sm">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><CalendarDays className="h-4 w-4" />{days === null ? "No test date set" : days < 0 ? "Test date passed" : <><CountUp value={days} /> days to test day</>}</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><Flame className="h-4 w-4" />{streak}-day streak</span>
+                    {streak > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><Flame className="h-4 w-4" />{streak}-day streak</span>}
                     {nextTask && <Link to="/roadmap" className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium hover:bg-white/70"><MapIcon className="h-4 w-4 shrink-0" /><span className="truncate">Roadmap: {roadDone}/{roadmap.data?.length} done</span></Link>}
                   </div>
                 </div>
@@ -121,8 +121,10 @@ function Dashboard() {
             <ClimbMeter score={composite} goal={profile.data?.target_score ?? null} />
           </Panel>
 
-          <ThisWeek tasks={roadmap.data} attempts={all} goal={profile.data?.target_score ?? null} />
+          {/* A new account sees three steps, not a wall of zeros. Stats appear after the first answer. */}
+          {!hasData && !roadmap.data?.length ? <GettingStarted /> : <ThisWeek tasks={roadmap.data} attempts={all} goal={profile.data?.target_score ?? null} />}
 
+          {hasData && <>
           <Badges list={badges(all)} />
 
           <div className="mt-2"><PillTabs label="Filter by section" value={tab} onChange={setTab} options={[{ value: "all", label: "All" }, ...SUBJECTS.map((s) => ({ value: s.id, label: s.label }))]} /></div>
@@ -170,6 +172,7 @@ function Dashboard() {
               )}
             </Panel>
           </div>
+          </>}
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
@@ -185,7 +188,7 @@ function Dashboard() {
             ))}
           </div>
 
-          <Panel>
+          {hasData && <Panel>
             <h2 className="mb-4 text-lg font-semibold">Recent activity</h2>
             {all.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing yet — your answers will appear here.</p>
@@ -200,10 +203,36 @@ function Dashboard() {
                 ))}
               </ul>
             )}
-          </Panel>
+          </Panel>}
         </div>
       )}
     </div>
+  );
+}
+
+const START_STEPS = [
+  { title: "Take the diagnostic", body: "About 15 minutes across all four sections. It finds your weak spots.", to: "/practice/session" as const, search: { subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" } as const },
+  { title: "Build your roadmap", body: "A week-by-week plan from your test date, target score and results.", to: "/roadmap" as const },
+  { title: "Open the study tools", body: "Math formulas, grammar rules, flashcards and short lessons.", to: "/tools" as const },
+];
+
+function GettingStarted() {
+  return (
+    <Panel aria-labelledby="start">
+      <h2 id="start" className="display-wide text-2xl sm:text-3xl">Get started in three steps</h2>
+      <ol className="relative mt-6 grid gap-3 md:grid-cols-3">
+        {START_STEPS.map((st, i) => (
+          <li key={st.title}>
+            <Link to={st.to} {...("search" in st ? { search: st.search } : {})} className="group flex h-full flex-col rounded-2xl bg-secondary p-5 transition-colors hover:bg-lime hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring">
+              <span className={cn("flex h-9 w-9 items-center justify-center rounded-full font-display font-extrabold", i === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>{i + 1}</span>
+              <span className="mt-4 font-semibold">{st.title}</span>
+              <span className="mt-1 text-sm text-muted-foreground group-hover:text-accent-foreground/75">{st.body}</span>
+              <ArrowRight className="mt-4 h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 

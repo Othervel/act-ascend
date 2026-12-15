@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Logo } from "@/components/act/Logo";
+import { ContourPanel } from "@/components/act/Landing";
 import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 import { friendlyAuthError } from "@/lib/auth-errors";
 
@@ -90,9 +91,22 @@ function AuthPage() {
   const title = mode === "signup" ? "Create your account" : mode === "forgot" ? "Reset your password" : "Welcome back";
 
   return (
-    <main id="main" className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <main id="main" className="grid min-h-screen bg-background p-3 lg:grid-cols-[1fr_1fr] lg:gap-3">
+      <ContourPanel className="hidden rounded-[2rem] bg-[#141414] p-12 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 lg:flex lg:flex-col [&>div.relative]:flex [&>div.relative]:h-full [&>div.relative]:flex-col">
+        <Link to="/" aria-label={`${APP_NAME} home`} className="self-start"><Logo className="text-lg" /></Link>
+        <div className="mt-auto">
+          <h2 className="display-wide max-w-md text-5xl leading-[1]">Your plan to test day starts here.</h2>
+          <ul className="mt-8 grid max-w-md gap-3 text-[#f5f5f2]/80">
+            {["A diagnostic that finds your weak spots", "A week-by-week roadmap for your test date", "Practice with an explanation for every answer"].map((t) => (
+              <li key={t} className="flex items-start gap-3"><span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" />{t}</li>
+            ))}
+          </ul>
+          <p className="mt-10 text-sm text-[#f5f5f2]/60">Free for every student. No ads, no trial.</p>
+        </div>
+      </ContourPanel>
+      <div className="flex items-center justify-center px-1 py-7 sm:px-4">
       <div className="w-full max-w-md">
-        <Link to="/" className="mb-6 inline-block"><Logo /></Link>
+        <Link to="/" className="mb-6 inline-block lg:hidden"><Logo /></Link>
         <div className="rounded-[2rem] bg-card p-7 sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
           {sent ? (
@@ -133,7 +147,7 @@ function AuthPage() {
               </form>
             </>
           )}
-          <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm">
+          <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm [&>button]:min-h-8 [&>button]:py-1">
             {mode === "signin" ? (
               <>
                 <button className="font-medium underline-offset-4 hover:underline" onClick={() => { setMode("signup"); setSent(null); }}>Create an account</button>
@@ -144,6 +158,7 @@ function AuthPage() {
             )}
           </div>
         </div>
+      </div>
       </div>
     </main>
   );

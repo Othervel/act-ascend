@@ -47,6 +47,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -107,6 +108,7 @@
   --accent: oklch(0.94 0.13 112);
   --accent-foreground: oklch(0.18 0 0);
   --lime: oklch(0.94 0.13 112);
+  --primary-hover: var(--lime-strong);
   --lime-strong: oklch(0.88 0.17 115);
   --success: oklch(0.6 0.15 150);
   --destructive: oklch(0.577 0.22 27);
@@ -145,6 +147,7 @@
   --muted-foreground: oklch(0.7 0 0);
   --accent: oklch(0.94 0.13 112);
   --accent-foreground: oklch(0.18 0 0);
+  --primary-hover: oklch(0.985 0.03 112);
   --lime: oklch(0.94 0.13 112);
   --lime-strong: oklch(0.88 0.17 115);
   --success: oklch(0.7 0.15 150);
@@ -355,4 +358,9 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 @utility tone-weak {
   background-color: color-mix(in oklch, var(--destructive) 14%, transparent);
   color: color-mix(in oklch, var(--destructive) 62%, var(--foreground));
+}
+
+@media print {
+  @page { margin: 0; }
+  html, body { background: #fff !important; }
 }

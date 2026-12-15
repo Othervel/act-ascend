@@ -195,21 +195,22 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
     refs.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
   }, []);
+  // One list: a swipeable row of phones on small screens, scroll-told steps beside a sticky phone on large ones.
   return (
-    <>
-      <div ref={grid} className="mt-10 hidden gap-12 lg:grid lg:grid-cols-[1fr_minmax(0,22rem)]">
-        <ol>
-          {steps.map((s, i) => (
-            <li key={s.title} ref={(el) => { refs.current[i] = el; }} data-step={i} className="flex min-h-[70vh] flex-col justify-center first:min-h-[50vh] last:min-h-[60vh]">
-              <div className={cn("transition-[opacity,filter] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]", i === active ? "opacity-100" : "opacity-30 blur-[1px] motion-reduce:blur-none")}>
-                <h3 className="display-wide max-w-md text-4xl leading-[1.05]">{s.title}</h3>
-                <p className="mt-4 max-w-md text-lg text-muted-foreground">{s.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="sticky top-[12vh] self-start py-4">
-          <Tilt glare style={{ rotateX: lean, scale: grow }}>
+    <div ref={grid} className="mt-10 lg:grid lg:grid-cols-[1fr_minmax(0,22rem)] lg:gap-12">
+      <ol aria-label="Features" className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 lg:mx-0 lg:block lg:overflow-visible lg:p-0">
+        {steps.map((s, i) => (
+          <li key={s.title} ref={(el) => { refs.current[i] = el; }} data-step={i} className="w-[78%] max-w-xs shrink-0 snap-start lg:flex lg:min-h-[70vh] lg:w-auto lg:max-w-none lg:flex-col lg:justify-center lg:first:min-h-[50vh] lg:last:min-h-[60vh]">
+            <div className="lg:hidden"><PhoneFrame><img src={s.screen} alt={s.alt} loading="lazy" decoding="async" width={645} height={1146} className="absolute inset-0 h-full w-full object-cover" /></PhoneFrame></div>
+            <div className={cn("mt-5 transition-colors duration-500 lg:mt-0", i === active ? "" : "lg:[&>h3]:text-muted-foreground")}>
+              <h3 className="display-wide text-2xl leading-[1.05] lg:max-w-md lg:text-4xl">{s.title}</h3>
+              <p className="mt-2 text-muted-foreground lg:mt-4 lg:max-w-md lg:text-lg">{s.body}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="sticky top-[12vh] hidden self-start py-4 lg:block">
+        <Tilt glare style={{ rotateX: lean, scale: grow }}>
           <PhoneFrame>
             {steps.map((s, i) => (
               <img
@@ -229,22 +230,12 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
               />
             ))}
           </PhoneFrame>
-          </Tilt>
-          <div className="mt-5 flex justify-center gap-1.5" aria-hidden="true">
-            {steps.map((s, i) => <span key={s.title} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-500", i === active ? "w-6 bg-foreground" : "w-1.5 bg-foreground/25")} />)}
-          </div>
+        </Tilt>
+        <div className="mt-5 flex justify-center gap-1.5" aria-hidden="true">
+          {steps.map((s, i) => <span key={s.title} className={cn("h-1.5 rounded-full transition-[width,background-color] duration-500", i === active ? "w-6 bg-foreground" : "w-1.5 bg-foreground/25")} />)}
         </div>
       </div>
-      <ul className="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 lg:hidden" aria-label="Features">
-        {steps.map((s) => (
-          <li key={s.title} className="w-[78%] max-w-xs shrink-0 snap-start">
-            <PhoneFrame><img src={s.screen} alt={s.alt} loading="lazy" decoding="async" width={645} height={1146} className="absolute inset-0 h-full w-full object-cover" /></PhoneFrame>
-            <h3 className="mt-5 text-xl font-semibold">{s.title}</h3>
-            <p className="mt-2 text-muted-foreground">{s.body}</p>
-          </li>
-        ))}
-      </ul>
-    </>
+    </div>
   );
 }
 
@@ -275,7 +266,7 @@ export function ContourPanel({ children, className }: { children: React.ReactNod
   );
   return (
     <div onPointerMove={trackPointer} className={cn("group/contour relative overflow-hidden", className)}>
-      {rings("stroke-primary-foreground/10")}
+      {rings("stroke-white/10")}
       {rings("stroke-lime opacity-0 transition-opacity duration-500 [mask-image:radial-gradient(circle_220px_at_var(--px,50%)_var(--py,50%),black,transparent)] group-hover/contour:opacity-100")}
       <div className="relative">{children}</div>
     </div>
