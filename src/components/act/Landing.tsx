@@ -38,7 +38,7 @@ export function ScoreRidge() {
     const i = Math.min(SCORES.length - 1, Math.max(0, Math.round(((vx - PAD_L) / (W - PAD_L - 16)) * (SCORES.length - 1))));
     setHover({ i, dx: (W / 2 - vx) * 0.04 });
   };
-  const draw = { initial: replay ? { pathLength: 0 } : false as const, animate: { pathLength: 1 }, transition: skip ? { duration: 0 } : { duration: 1.8, ease: [0.65, 0, 0.35, 1] as const, delay: 0.25 } };
+  const draw = { initial: replay ? { pathLength: 0 } : false as const, animate: { pathLength: 1 }, transition: skip ? { duration: 0 } : { duration: 1.1, ease: [0.65, 0, 0.35, 1] as const } };
   const last = SCORES.length - 1;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full touch-pan-y select-none" role="img" aria-label="A score line climbing the 1 to 36 ACT scale from week one to test day, like a mountain ridge" onPointerMove={track} onPointerDown={track} onPointerLeave={() => setHover(null)}>
@@ -57,12 +57,12 @@ export function ScoreRidge() {
           <text x={PAD_L - 12} y={Y(s) + 4} textAnchor="end" className="fill-muted-foreground font-display text-[13px] font-bold tabular-nums">{s}</text>
         </g>
       ))}
-      <motion.path d={`${RIDGE} L${X(last)},${H - PAD_B} L${X(0)},${H - PAD_B} Z`} fill="url(#ridge-fill)" className="text-foreground" initial={replay ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={skip ? { duration: 0 } : { delay: 1.4, duration: 0.8 }} />
+      <motion.path d={`${RIDGE} L${X(last)},${H - PAD_B} L${X(0)},${H - PAD_B} Z`} fill="url(#ridge-fill)" className="text-foreground" initial={replay ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={skip ? { duration: 0 } : { delay: 0.7, duration: 0.5 }} />
       <motion.path d={RIDGE} fill="none" className="stroke-foreground" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" {...draw} />
       <line x1={PAD_L} x2={W - 8} y1={H - PAD_B} y2={H - PAD_B} className="stroke-foreground" strokeWidth="1.5" />
       <text x={X(0)} y={H - 14} className="fill-muted-foreground text-[13px]">Week 1</text>
       <text x={X(last)} y={H - 14} textAnchor="end" className="fill-muted-foreground text-[13px]">Test day</text>
-      <motion.g initial={replay ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={skip ? { duration: 0 } : { delay: 1.9, type: "spring", stiffness: 260, damping: 18 }}>
+      <motion.g initial={replay ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={skip ? { duration: 0 } : { delay: 1.05, type: "spring", stiffness: 260, damping: 18 }}>
         <line x1={X(last)} x2={X(last)} y1={Y(31)} y2={Y(31) - 46} className="stroke-foreground" strokeWidth="2.5" />
         <path d={`M${X(last)},${Y(31) - 46} l-34,9 l34,9 Z`} className="fill-lime stroke-foreground" strokeWidth="2" strokeLinejoin="round" />
         <circle cx={X(last)} cy={Y(31)} r="7" className="fill-lime stroke-foreground" strokeWidth="3" />

@@ -23,7 +23,7 @@ function Page() {
     <main id="main" className="min-h-screen bg-background">
       <SiteHeader />
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-6">
-        <article className="max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+        <article className="mx-auto max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
           <h1 className="display-wide text-4xl text-foreground sm:text-5xl">Privacy Policy</h1>
           <p className="pt-2 text-sm">Last updated December 4, 2026</p>
           <p>{APP_NAME} is a free ACT study site. This page explains, in plain words, what we collect, who can see it and what you can do about it.</p>

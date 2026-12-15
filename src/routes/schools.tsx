@@ -73,7 +73,7 @@ function Schools() {
   return (
     <main id="main" className="min-h-screen overflow-x-clip bg-background print:min-h-0 print:bg-white">
       <div className="print:hidden">
-        <SiteHeader cta="Try it free" />
+        <SiteHeader />
 
         <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:pt-14">
           <div>

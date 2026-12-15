@@ -68,6 +68,7 @@ function Landing() {
           <div className="mt-5">
             <Button variant="link" className="h-auto min-h-6 gap-2 p-0 text-muted-foreground hover:text-foreground" onClick={() => setIntroOpen(true)}><span className="flex h-7 w-7 items-center justify-center rounded-full bg-lime text-accent-foreground"><Play className="!size-3 fill-current" /></span>Take the 1-minute tour</Button>
           </div>
+          <p className="mt-6 text-sm text-muted-foreground">Counselor or teacher? <Link to="/schools" className="inline-block rounded-sm py-1 font-medium text-foreground underline decoration-lime-strong decoration-2 underline-offset-4 transition-colors hover:bg-lime hover:text-accent-foreground">Get the share kit for your school</Link></p>
         </div>
         <div className="-mx-2 sm:mx-0"><ScoreRidge /></div>
       </section>
