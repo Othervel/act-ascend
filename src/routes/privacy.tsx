@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Logo } from "@/components/act/Logo";
+import { SiteFooter, SiteHeader } from "@/components/act/SiteChrome";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 
 export const Route = createFileRoute("/privacy")({
@@ -20,12 +20,12 @@ export const Route = createFileRoute("/privacy")({
 
 function Page() {
   return (
-    <main id="main" className="min-h-screen bg-background px-5 py-8">
-      <div className="mx-auto max-w-2xl">
-        <Link to="/"><Logo /></Link>
-        <article className="mt-8 space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
-          <h1 className="text-3xl font-bold text-foreground">Privacy Policy</h1>
-          <p className="text-sm">Last updated December 4, 2026</p>
+    <main id="main" className="min-h-screen bg-background">
+      <SiteHeader />
+      <div className="mx-auto max-w-6xl px-5 pb-20 pt-6">
+        <article className="max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+          <h1 className="display-wide text-4xl text-foreground sm:text-5xl">Privacy Policy</h1>
+          <p className="pt-2 text-sm">Last updated December 4, 2026</p>
           <p>{APP_NAME} is a free ACT study site. This page explains, in plain words, what we collect, who can see it and what you can do about it.</p>
 
           <h2>Who can use {APP_NAME}</h2>
@@ -69,6 +69,7 @@ function Page() {
           <p>If we change this policy, we'll update the date at the top. Big changes will be announced on the site.</p>
         </article>
       </div>
+      <SiteFooter />
     </main>
   );
 }

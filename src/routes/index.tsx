@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart, Play } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL, SUBJECTS } from "@/config/app";
@@ -42,9 +41,6 @@ const STEPS = [
 
 function Landing() {
   const [introOpen, setIntroOpen] = useState(false);
-  const reduce = useReducedMotion();
-  // Always animate to visible: SSR renders the hidden start state before reduced motion is known, so a reduced-motion visitor still needs the (instant) move to opacity 1.
-  const rise = (i: number) => ({ initial: { opacity: 0, y: 28 }, animate: { opacity: 1, y: 0 }, transition: reduce ? { duration: 0 } : { delay: 0.1 + i * 0.12, type: "spring" as const, stiffness: 120, damping: 20 } });
   const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-12 rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
   return (
     <main id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
@@ -65,13 +61,13 @@ function Landing() {
           {/* The headline and intro paint with the HTML: they are the largest paint, so no entrance on them. */}
           <h1 className="display-wide text-[2.6rem] sm:text-6xl lg:text-[4.4rem]">Climb your ACT score.</h1>
           <p className="mt-6 max-w-md text-lg text-muted-foreground">One diagnostic finds your weak spots. A plan built for your test date tells you what to do each week. Every question explains itself. All of it is free.</p>
-          <motion.div {...rise(0)} className="mt-8 flex flex-wrap gap-3">
+          <div className="mt-8 flex flex-wrap gap-3">
             {signup("Start the free diagnostic")}
             <Button asChild size="lg" variant="ghost" className="h-12 rounded-full px-6 text-base"><a href="#try">Try a question first</a></Button>
-          </motion.div>
-          <motion.div {...rise(1)} className="mt-5">
+          </div>
+          <div className="mt-5">
             <Button variant="link" className="h-auto min-h-6 gap-2 p-0 text-muted-foreground hover:text-foreground" onClick={() => setIntroOpen(true)}><span className="flex h-7 w-7 items-center justify-center rounded-full bg-lime text-accent-foreground"><Play className="!size-3 fill-current" /></span>Take the 1-minute tour</Button>
-          </motion.div>
+          </div>
         </div>
         <div className="-mx-2 sm:mx-0"><ScoreRidge /></div>
       </section>
@@ -154,7 +150,7 @@ function Landing() {
         <ContourPanel className="rounded-[2rem] bg-[#141414] px-6 py-14 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:px-12 sm:py-20">
           <h2 className="display-wide max-w-2xl text-4xl sm:text-6xl">Your next point starts today.</h2>
           <p className="mt-5 max-w-lg text-[#f5f5f2]/75">The diagnostic takes about 15 minutes. You'll leave with a plan built for your test date.</p>
-          {signup("Start the free diagnostic", "mt-8 bg-lime text-accent-foreground hover:bg-lime/90")}
+          {signup("Start the free diagnostic", "mt-8 bg-lime text-accent-foreground hover:bg-white hover:text-[#111] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0")}
         </ContourPanel>
       </section>
 

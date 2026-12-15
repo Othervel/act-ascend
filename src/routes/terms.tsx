@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Logo } from "@/components/act/Logo";
+import { SiteFooter, SiteHeader } from "@/components/act/SiteChrome";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 
 export const Route = createFileRoute("/terms")({
@@ -20,12 +20,12 @@ export const Route = createFileRoute("/terms")({
 
 function Page() {
   return (
-    <main id="main" className="min-h-screen bg-background px-5 py-8">
-      <div className="mx-auto max-w-2xl">
-        <Link to="/"><Logo /></Link>
-        <article className="mt-8 space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
-          <h1 className="text-3xl font-bold text-foreground">Terms of Service</h1>
-          <p className="text-sm">Last updated December 4, 2026</p>
+    <main id="main" className="min-h-screen bg-background">
+      <SiteHeader />
+      <div className="mx-auto max-w-6xl px-5 pb-20 pt-6">
+        <article className="max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
+          <h1 className="display-wide text-4xl text-foreground sm:text-5xl">Terms of Service</h1>
+          <p className="pt-2 text-sm">Last updated December 4, 2026</p>
           <p>By creating an account or using {APP_NAME}, you agree to these terms.</p>
 
           <h2>Who can use it</h2>
@@ -57,9 +57,10 @@ function Page() {
           <h2>Changes</h2>
           <p>We may update these terms and will change the date at the top when we do. If you keep using the site after a change, you accept the new terms.</p>
 
-          <p>See also our <Link to="/privacy" className="font-medium text-foreground underline underline-offset-4">Privacy Policy</Link>.</p>
+          <p>See also our <Link to="/privacy" className="rounded-sm font-medium text-foreground underline decoration-lime-strong decoration-2 underline-offset-4 transition-colors hover:bg-lime hover:text-accent-foreground">Privacy Policy</Link>.</p>
         </article>
       </div>
+      <SiteFooter />
     </main>
   );
 }

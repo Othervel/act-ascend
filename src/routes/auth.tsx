@@ -93,7 +93,7 @@ function AuthPage() {
   return (
     <main id="main" className="grid min-h-screen bg-background p-3 lg:grid-cols-[1fr_1fr] lg:gap-3">
       <ContourPanel className="hidden rounded-[2rem] bg-[#141414] p-12 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 lg:flex lg:flex-col [&>div.relative]:flex [&>div.relative]:h-full [&>div.relative]:flex-col">
-        <Link to="/" aria-label={`${APP_NAME} home`} className="self-start"><Logo className="text-lg" /></Link>
+        <Link to="/" aria-label={`${APP_NAME} home`} className="self-start rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-lime"><Logo className="text-lg" /></Link>
         <div className="mt-auto">
           <h2 className="display-wide max-w-md text-5xl leading-[1]">Your plan to test day starts here.</h2>
           <ul className="mt-8 grid max-w-md gap-3 text-[#f5f5f2]/80">
@@ -106,7 +106,11 @@ function AuthPage() {
       </ContourPanel>
       <div className="flex items-center justify-center px-1 py-7 sm:px-4">
       <div className="w-full max-w-md">
-        <Link to="/" className="mb-6 inline-block lg:hidden"><Logo /></Link>
+        <div className="mb-5 rounded-[2rem] bg-[#141414] p-6 text-[#f5f5f2] lg:hidden">
+          <Link to="/" aria-label={`${APP_NAME} home`} className="inline-block rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-lime"><Logo /></Link>
+          <p className="display-wide mt-6 text-[1.7rem] leading-[1.02]">Your plan to test day starts here.</p>
+          <p className="mt-2 text-sm text-[#f5f5f2]/70">Free for every student. No ads, no trial.</p>
+        </div>
         <div className="rounded-[2rem] bg-card p-7 sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
           {sent ? (
@@ -147,7 +151,7 @@ function AuthPage() {
               </form>
             </>
           )}
-          <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm [&>button]:min-h-8 [&>button]:py-1">
+          <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm [&>button]:-mx-3 [&>button]:min-h-9 [&>button]:rounded-full [&>button]:px-3 [&>button]:transition-colors [&>button:hover]:bg-lime [&>button:hover]:text-accent-foreground [&>button:hover]:no-underline">
             {mode === "signin" ? (
               <>
                 <button className="font-medium underline-offset-4 hover:underline" onClick={() => { setMode("signup"); setSent(null); }}>Create an account</button>

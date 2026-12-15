@@ -22,8 +22,15 @@ function contour(cx: number, cy: number, r: number, seed: number) {
 }
 const CONTOURS = [30, 62, 96, 132, 170, 212, 258, 306].map((r, i) => contour(X(SCORES.length - 1) - 40, Y(31) + 30, r, i * 0.9));
 
+// The ridge draws once per visit; coming back to the page shows it finished.
+let ridgeDrawn = false;
+
 export function ScoreRidge() {
   const reduce = useReducedMotion();
+  const [replay] = useState(() => !ridgeDrawn);
+  useEffect(() => { ridgeDrawn = true; }, []);
+  // Always animate to the finished state: reduced motion or a return visit just gets there instantly.
+  const skip = reduce === true || !replay;
   const [hover, setHover] = useState<{ i: number; dx: number } | null>(null);
   const track = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -31,7 +38,7 @@ export function ScoreRidge() {
     const i = Math.min(SCORES.length - 1, Math.max(0, Math.round(((vx - PAD_L) / (W - PAD_L - 16)) * (SCORES.length - 1))));
     setHover({ i, dx: (W / 2 - vx) * 0.04 });
   };
-  const draw = reduce ? { initial: false as const } : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: 1.8, ease: [0.65, 0, 0.35, 1] as const, delay: 0.25 } };
+  const draw = { initial: replay ? { pathLength: 0 } : false as const, animate: { pathLength: 1 }, transition: skip ? { duration: 0 } : { duration: 1.8, ease: [0.65, 0, 0.35, 1] as const, delay: 0.25 } };
   const last = SCORES.length - 1;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full touch-pan-y select-none" role="img" aria-label="A score line climbing the 1 to 36 ACT scale from week one to test day, like a mountain ridge" onPointerMove={track} onPointerDown={track} onPointerLeave={() => setHover(null)}>
@@ -50,12 +57,12 @@ export function ScoreRidge() {
           <text x={PAD_L - 12} y={Y(s) + 4} textAnchor="end" className="fill-muted-foreground font-display text-[13px] font-bold tabular-nums">{s}</text>
         </g>
       ))}
-      <motion.path d={`${RIDGE} L${X(last)},${H - PAD_B} L${X(0)},${H - PAD_B} Z`} fill="url(#ridge-fill)" className="text-foreground" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4, duration: 0.8 }} />
+      <motion.path d={`${RIDGE} L${X(last)},${H - PAD_B} L${X(0)},${H - PAD_B} Z`} fill="url(#ridge-fill)" className="text-foreground" initial={replay ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={skip ? { duration: 0 } : { delay: 1.4, duration: 0.8 }} />
       <motion.path d={RIDGE} fill="none" className="stroke-foreground" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" {...draw} />
       <line x1={PAD_L} x2={W - 8} y1={H - PAD_B} y2={H - PAD_B} className="stroke-foreground" strokeWidth="1.5" />
       <text x={X(0)} y={H - 14} className="fill-muted-foreground text-[13px]">Week 1</text>
       <text x={X(last)} y={H - 14} textAnchor="end" className="fill-muted-foreground text-[13px]">Test day</text>
-      <motion.g initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.9, type: "spring", stiffness: 260, damping: 18 }}>
+      <motion.g initial={replay ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={skip ? { duration: 0 } : { delay: 1.9, type: "spring", stiffness: 260, damping: 18 }}>
         <line x1={X(last)} x2={X(last)} y1={Y(31)} y2={Y(31) - 46} className="stroke-foreground" strokeWidth="2.5" />
         <path d={`M${X(last)},${Y(31) - 46} l-34,9 l34,9 Z`} className="fill-lime stroke-foreground" strokeWidth="2" strokeLinejoin="round" />
         <circle cx={X(last)} cy={Y(31)} r="7" className="fill-lime stroke-foreground" strokeWidth="3" />
@@ -200,7 +207,7 @@ export function ProductTour({ steps }: { steps: TourStep[] }) {
     <div ref={grid} className="mt-10 lg:grid lg:grid-cols-[1fr_minmax(0,22rem)] lg:gap-12">
       <ol aria-label="Features" className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-5 px-5 pb-4 lg:mx-0 lg:block lg:overflow-visible lg:p-0">
         {steps.map((s, i) => (
-          <li key={s.title} ref={(el) => { refs.current[i] = el; }} data-step={i} className="w-[78%] max-w-xs shrink-0 snap-start lg:flex lg:min-h-[70vh] lg:w-auto lg:max-w-none lg:flex-col lg:justify-center lg:first:min-h-[50vh] lg:last:min-h-[60vh]">
+          <li key={s.title} ref={(el) => { refs.current[i] = el; }} data-step={i} className="w-[78%] max-w-xs shrink-0 snap-start lg:flex lg:min-h-[58vh] lg:w-auto lg:max-w-none lg:flex-col lg:justify-center lg:first:min-h-[40vh] lg:last:min-h-[50vh]">
             <div className="lg:hidden"><PhoneFrame><img src={s.screen} alt={s.alt} loading="lazy" decoding="async" width={645} height={1146} className="absolute inset-0 h-full w-full object-cover" /></PhoneFrame></div>
             <div className={cn("mt-5 transition-colors duration-500 lg:mt-0", i === active ? "" : "lg:[&>h3]:text-muted-foreground")}>
               <h3 className="display-wide text-2xl leading-[1.05] lg:max-w-md lg:text-4xl">{s.title}</h3>

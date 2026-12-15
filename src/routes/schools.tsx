@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
 import { ContourPanel } from "@/components/act/Landing";
 import { FeedbackDialog } from "@/components/act/SupportDialogs";
+import { SiteFooter, SiteHeader } from "@/components/act/SiteChrome";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 
 const DESCRIPTION = `${APP_NAME} is free ACT prep you can share with every student: a diagnostic, a plan built for their test date and explained practice. No ads, no trackers, no paywall.`;
@@ -52,7 +53,7 @@ const STUDENT_GETS = [
 const FAQ = [
   ["Can I see my students' progress?", "Not at the moment. Each student's progress is private to their own account."],
   ["Is this official ACT material?", `No. ${APP_NAME} is independent and isn't affiliated with or endorsed by ACT, Inc. The questions are original and follow the style of the real test.`],
-  ["How is the composite estimated?", "From the student's accuracy so far, on the 1–36 scale. Like the new ACT, it averages English, Math and Reading; Science is reported on its own. It's a study guide, not a prediction."],
+  ["How is the composite estimated?", "From the student's accuracy so far, on the 1 to 36 scale. Like the new ACT, it averages English, Math and Reading; Science is reported on its own. It's a study guide, not a prediction."],
   ["Will it ever cost money?", "No. There's no paid tier. The site runs on optional donations."],
   ["How do we reach you?", "Use the feedback form below. Add an email address and we'll reply."],
 ] as const;
@@ -72,13 +73,7 @@ function Schools() {
   return (
     <main id="main" className="min-h-screen overflow-x-clip bg-background print:min-h-0 print:bg-white">
       <div className="print:hidden">
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-          <Link to="/" aria-label={`${APP_NAME} home`}><Logo className="text-lg" /></Link>
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" className="rounded-full"><Link to="/">For students</Link></Button>
-            <Button asChild className="rounded-full"><Link to="/auth" search={{ mode: "signup" }}>Try it free</Link></Button>
-          </div>
-        </header>
+        <SiteHeader cta="Try it free" />
 
         <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:pt-14">
           <div>
@@ -106,7 +101,7 @@ function Schools() {
                 </div>
               ))}
             </dl>
-            <p className="mt-6 text-sm text-muted-foreground">The full details are in the <Link to="/privacy" className="font-medium text-foreground underline underline-offset-4">privacy policy</Link> and <Link to="/terms" className="font-medium text-foreground underline underline-offset-4">terms</Link>, written in plain words.</p>
+            <p className="mt-6 text-sm text-muted-foreground">The full details are in the <Link to="/privacy" className="inline-block py-1 rounded-sm font-medium text-foreground underline decoration-lime-strong decoration-2 underline-offset-4 transition-colors hover:bg-lime hover:text-accent-foreground">privacy policy</Link> and <Link to="/terms" className="inline-block py-1 rounded-sm font-medium text-foreground underline decoration-lime-strong decoration-2 underline-offset-4 transition-colors hover:bg-lime hover:text-accent-foreground">terms</Link>, written in plain words.</p>
           </div>
         </section>
 
@@ -139,10 +134,10 @@ function Schools() {
             <div className="flex flex-col rounded-3xl bg-card p-6 sm:p-8">
               <h3 className="text-lg font-semibold">Flyer</h3>
               <p className="mt-1 text-sm text-muted-foreground">One page, black and white friendly, with a QR code that opens the site. Prints on Letter or A4.</p>
-              <div className="mt-5 flex flex-1 items-center gap-6 rounded-2xl bg-secondary p-5">
+              <div className="mt-5 flex flex-1 flex-col items-start gap-4 rounded-2xl bg-secondary p-5 sm:flex-row sm:items-center sm:gap-6">
                 <img src="/qr.svg" alt={`QR code that opens ${HOST}`} width={112} height={112} className="h-28 w-28 shrink-0 rounded-lg bg-white p-2" />
                 <div className="min-w-0">
-                  <p className="font-display text-2xl font-extrabold break-words">{HOST}</p>
+                  <p className="font-display text-xl font-extrabold break-all sm:text-2xl">{HOST}</p>
                   <p className="mt-1 text-sm text-muted-foreground">Point a phone camera at the code to open the site.</p>
                 </div>
               </div>
@@ -164,16 +159,11 @@ function Schools() {
           <ContourPanel className="rounded-[2rem] bg-[#141414] px-6 py-14 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:px-12 sm:py-16">
             <h2 className="display-wide max-w-2xl text-3xl sm:text-5xl">Questions, or want to tell us how your students use it?</h2>
             <p className="mt-5 max-w-lg text-[#f5f5f2]/75">Send us a note. Add your email address and we'll get back to you.</p>
-            <FeedbackDialog><Button size="lg" className="mt-8 h-12 rounded-full bg-lime px-6 text-base text-accent-foreground hover:bg-lime/90">Contact us</Button></FeedbackDialog>
+            <FeedbackDialog><Button size="lg" className="mt-8 h-12 rounded-full bg-lime px-6 text-base text-accent-foreground hover:bg-white hover:text-[#111] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0">Contact us</Button></FeedbackDialog>
           </ContourPanel>
         </section>
 
-        <footer className="border-t border-border">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted-foreground">
-            <span>© {new Date().getFullYear()} {APP_NAME}. Not affiliated with ACT, Inc.</span>
-            <nav className="flex flex-wrap gap-5"><Link to="/" className="hover:text-foreground">Home</Link><Link to="/terms" className="hover:text-foreground">Terms</Link><Link to="/privacy" className="hover:text-foreground">Privacy</Link></nav>
-          </div>
-        </footer>
+        <SiteFooter />
       </div>
 
       {/* Only the flyer prints. */}
@@ -185,7 +175,7 @@ function Schools() {
 /** The one-page handout. Light ground and ink lines so it reads in black and white. */
 function Flyer({ compact = false }: { compact?: boolean }) {
   return (
-    <article aria-label="Printable flyer" className={compact ? "rounded-[1.25rem] bg-white p-6 text-[#111]" : "flex h-screen flex-col bg-white p-[0.6in] text-[#111]"}>
+    <article aria-label={compact ? undefined : "Printable flyer"} aria-hidden={compact || undefined} className={compact ? "rounded-[1.25rem] bg-white p-6 text-[#111]" : "flex h-screen flex-col bg-white p-[0.6in] text-[#111]"}>
       <div className="flex items-center justify-between">
         <Logo className={compact ? "text-sm" : "text-2xl"} />
         <span className={compact ? "text-[0.6rem] font-semibold" : "text-sm font-semibold"}>Free for every student</span>
