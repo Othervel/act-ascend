@@ -30,6 +30,21 @@ describe.each(PACKS.map((p) => [p.id, p] as const))("pack %s", (_id, pack) => {
     for (const n of Object.values(counts)) expect(n, JSON.stringify(counts)).toBeGreaterThanOrEqual(Math.floor(qs.length / 4) - 2);
   });
 
+  it("explanations teach step by step, and their answer and wrong-choice lines match the key", () => {
+    for (const q of qs) {
+      const lines = q.explanation.split("\n");
+      const steps = lines.filter((l) => /^\d+\. /.test(l)).map((l) => Number(l.split(".")[0]));
+      expect(steps.length, `${q.key} needs at least two steps`).toBeGreaterThanOrEqual(2);
+      expect(steps, `${q.key} steps are numbered 1..n`).toEqual(steps.map((_, i) => i + 1));
+      expect(lines.find((l) => l.startsWith("Answer:")), `${q.key} answer line`).toMatch(new RegExp(`^Answer: \\{${q.answer}\\}`));
+      const h = lines.indexOf("Why the others are wrong:");
+      expect(h, `${q.key} wrong-choice section`).toBeGreaterThan(0);
+      const wrong = "ABCD".split("").filter((l) => l !== q.answer);
+      expect(lines.slice(h + 1, h + 4).map((l) => l.slice(0, 5)), q.key).toEqual(wrong.map((l) => `{${l}}: `));
+      expect(lines.at(-1), `${q.key} ends with a tip`).toMatch(/^Tip: \S/);
+    }
+  });
+
   it("all math renders without KaTeX errors", () => {
     for (const q of qs)
       for (const part of mathParts([q.question, ...q.choices, q.explanation].join(" ")))

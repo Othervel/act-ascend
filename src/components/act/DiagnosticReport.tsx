@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CountUp, Panel } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
+import { Explanation } from "@/components/act/Explanation";
 import { CATEGORIES } from "@/content/packs/types";
 import { choiceLetters, subjectLabel, type Subject } from "@/config/app";
 import { diagnosticBreakdown, type Group } from "@/lib/diagnostic";
@@ -197,7 +198,7 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
                   );
                 })}
               </ul>
-              {cur.q.explanation && <div className="rounded-2xl bg-secondary p-4 text-sm"><p className="mb-1 font-semibold">Explanation</p><MathText text={withLetters(cur.q.explanation, letters(cur.n, cur.choices.length))} /></div>}
+              {cur.q.explanation && <div className="rounded-2xl bg-secondary p-4 text-sm"><p className="mb-1 font-semibold">Explanation</p><Explanation text={withLetters(cur.q.explanation, letters(cur.n, cur.choices.length))} /></div>}
               <div className="flex justify-between gap-2">
                 <Button variant="ghost" className="rounded-full" disabled={cur.n === 0} onClick={() => setOpen(cur.n - 1)}>Previous</Button>
                 <Button variant="ghost" className="rounded-full" disabled={cur.n === rows.length - 1} onClick={() => setOpen(cur.n + 1)}>Next</Button>

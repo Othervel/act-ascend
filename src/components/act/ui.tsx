@@ -1,5 +1,5 @@
-import { useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { animate, useReducedMotion } from "motion/react";
+import { useEffect, useId, useState, type ComponentProps, type PointerEvent, type CSSProperties, type ReactNode } from "react";
+import { animate, motion, useMotionTemplate, useReducedMotion, useSpring, type MotionValue } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,14 @@ export function PageTitle({ title, icon: Icon, subtitle, children }: { title: st
   );
 }
 
+/** The selected-state background that slides between options in a group. Put it inside the selected button (relative isolate). */
+export function SlideMark({ group, className }: { group: string; className?: string }) {
+  const reduced = useReducedMotion() === true;
+  return <motion.span aria-hidden="true" layoutId={group} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }} className={cn("absolute inset-0 -z-10 rounded-[inherit]", className)} />;
+}
+
 export function PillTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
+  const group = useId();
   return (
     <div role="tablist" aria-label={label} className="flex gap-2 overflow-x-auto pb-1">
       {options.map((o) => (
@@ -38,10 +45,11 @@ export function PillTabs<T extends string>({ value, onChange, options, label }: 
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "h-10 shrink-0 rounded-full px-5 pointer-coarse:h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-            value === o.value ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-secondary",
+            "relative isolate h-10 shrink-0 rounded-full px-5 pointer-coarse:h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            value === o.value ? "text-primary-foreground" : "bg-card text-foreground hover:bg-secondary",
           )}
         >
+          {value === o.value && <SlideMark group={group} className="bg-primary" />}
           {o.label}
         </button>
       ))}
@@ -125,4 +133,36 @@ export function CountUp({ value }: { value: ReactNode }) {
     return () => controls.stop();
   }, [target, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
   return match ? <>{n}{match[2]}</> : <>{value}</>;
+}
+
+/** Leans its child toward a mouse pointer in 3D, with an optional sheen. Touch and reduced motion get a flat child. */
+export function Tilt({ children, className, max = 7, glare = false, style }: { children: ReactNode; className?: string; max?: number; glare?: boolean; style?: { rotateX: MotionValue<number>; scale: MotionValue<number> } }) {
+  const reduced = useReducedMotion() === true;
+  const spring = { stiffness: 180, damping: 22, mass: 0.6 };
+  const rx = useSpring(0, spring), ry = useSpring(0, spring), gx = useSpring(50, spring), gy = useSpring(20, spring), go = useSpring(0, spring);
+  const sheen = useMotionTemplate`radial-gradient(circle at ${gx}% ${gy}%, rgb(255 255 255 / 0.22), transparent 55%)`;
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (reduced || e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    ry.set((x - 0.5) * max * 2); rx.set((0.5 - y) * max * 2); gx.set(x * 100); gy.set(y * 100); go.set(1);
+  };
+  const leave = () => { rx.set(0); ry.set(0); go.set(0); };
+  return (
+    <div className={cn("[perspective:1200px]", className)} onPointerMove={move} onPointerLeave={leave}>
+      <motion.div style={{ rotateX: rx, rotateY: ry, transformStyle: "preserve-3d" }}>
+        <motion.div style={style ?? {}} className="relative">
+          {children}
+          {glare && <motion.div aria-hidden="true" style={{ backgroundImage: sheen, opacity: go }} className="pointer-events-none absolute inset-0 rounded-[2.6rem] mix-blend-soft-light" />}
+        </motion.div>
+      </motion.div>
+    </div>
+  );
+}
+
+/** Tracks the pointer as --px/--py (px) on the element, for CSS spotlights. */
+export function trackPointer(e: PointerEvent<HTMLElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--px", `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty("--py", `${e.clientY - r.top}px`);
 }

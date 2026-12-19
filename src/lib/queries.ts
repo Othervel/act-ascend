@@ -17,7 +17,7 @@ export const attemptsQuery = (userId: string) =>
     queryFn: async () => {
       const { data, error } = await supabase
         .from("attempts")
-        .select("id, correct, time_spent_sec, created_at, mode, questions(subject, topic)")
+        .select("id, correct, time_spent_sec, created_at, mode, questions(subject, topic, difficulty)")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(1000);

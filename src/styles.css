@@ -47,6 +47,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -107,6 +108,7 @@
   --accent: oklch(0.94 0.13 112);
   --accent-foreground: oklch(0.18 0 0);
   --lime: oklch(0.94 0.13 112);
+  --primary-hover: var(--lime-strong);
   --lime-strong: oklch(0.88 0.17 115);
   --success: oklch(0.6 0.15 150);
   --destructive: oklch(0.577 0.22 27);
@@ -145,6 +147,7 @@
   --muted-foreground: oklch(0.7 0 0);
   --accent: oklch(0.94 0.13 112);
   --accent-foreground: oklch(0.18 0 0);
+  --primary-hover: oklch(0.985 0.03 112);
   --lime: oklch(0.94 0.13 112);
   --lime-strong: oklch(0.88 0.17 115);
   --success: oklch(0.7 0.15 150);
@@ -243,11 +246,18 @@
 .intro-goals input { width: 100%; min-width: 0; height: 44px; border-radius: 8px; background: var(--intro-paper); color: var(--intro-ink); border-color: var(--intro-muted); color-scheme: light; }
 .intro-modal [data-slot="button"] { transition: transform 180ms ease, background-color 180ms ease; }
 .intro-modal [data-slot="button"]:active:not(:disabled) { transform: scale(.96); }
-.landing-page [data-slot="button"], .landing-page .feature-card { transition: transform 200ms cubic-bezier(.22,1,.36,1), background-color 200ms ease; }
-.landing-page [data-slot="button"]:active:not(:disabled), .landing-page .feature-card:active { transform: scale(.98); }
+.landing-page [data-slot="button"] { transition: transform 200ms cubic-bezier(.22,1,.36,1), background-color 200ms ease; }
+.landing-page [data-slot="button"]:active:not(:disabled) { transform: scale(.98); }
+/* FAQ: a drawn plus that turns into a cross, and answers that slide open instead of popping. */
+.landing-faq { interpolate-size: allow-keywords; }
+.landing-faq summary { display: flex; justify-content: space-between; gap: 1rem; list-style: none; }
+.landing-faq summary::-webkit-details-marker { display: none; }
+.landing-faq summary::after { content: ""; flex: none; width: 14px; height: 14px; margin-top: .45em; background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat; transition: transform 300ms cubic-bezier(.16,1,.3,1); }
+.landing-faq details[open] summary::after { transform: rotate(45deg); }
+.landing-faq details::details-content { block-size: 0; overflow: clip; transition: block-size 350ms cubic-bezier(.16,1,.3,1), content-visibility 350ms allow-discrete; }
+.landing-faq details[open]::details-content { block-size: auto; }
 @media (hover: hover) {
   .landing-page [data-slot="button"]:hover { transform: translateY(-2px); }
-  .landing-page .feature-card:hover { transform: translateY(-4px); }
 }
 ::view-transition-old(root) { animation: page-leave 180ms ease both; }
 ::view-transition-new(root) { animation: page-arrive 280ms ease both; }
@@ -334,8 +344,8 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
   .animate-rise, .animate-grow-x, .animate-grow-y, .animate-ring, .animate-pop, .animate-shake { animation: none; }
   .lift, .lift:hover, .lift:active { transition: none; transform: none; }
   .flip-card-inner { transition: none; }
-  .landing-page [data-slot="button"], .landing-page .feature-card { transition: none; }
-  .landing-page [data-slot="button"]:hover, .landing-page [data-slot="button"]:active, .landing-page .feature-card:hover, .landing-page .feature-card:active, .intro-modal [data-slot="button"]:active { transform: none; }
+  .landing-page [data-slot="button"], .landing-faq summary::after, .landing-faq details::details-content { transition: none; }
+  .landing-page [data-slot="button"]:hover, .landing-page [data-slot="button"]:active, .intro-modal [data-slot="button"]:active { transform: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
   .intro-answer-selected { background: var(--intro-success-wash); border-color: var(--intro-success); color: var(--intro-success); }
 }
@@ -353,4 +363,9 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 @media (width < 48rem) {
   html[data-practice] .app-nav { display: none; }
   html[data-practice] .app-main { padding-top: 1rem; padding-bottom: 1.5rem; }
+}
+
+@media print {
+  @page { margin: 0; }
+  html, body { background: #fff !important; }
 }

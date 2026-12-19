@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Logo } from "@/components/act/Logo";
-import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META } from "@/config/app";
+import { ContourPanel } from "@/components/act/Landing";
+import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 import { friendlyAuthError } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/auth")({
@@ -16,13 +17,14 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: `Sign in — ${APP_NAME}` },
-      { name: "description", content: `Sign in or create your ${APP_NAME} account.` },
+      { name: "description", content: `Sign in or create your free ${APP_NAME} account to get your ACT diagnostic, roadmap and practice.` },
       { property: "og:title", content: `Sign in — ${APP_NAME}` },
-      { property: "og:description", content: `Sign in or create your ${APP_NAME} account.` },
+      { property: "og:description", content: `Sign in or create your free ${APP_NAME} account to get your ACT diagnostic, roadmap and practice.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       ...SHARE_IMAGE_META,
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/auth` }],
   }),
   component: AuthPage,
 });
@@ -91,9 +93,26 @@ function AuthPage() {
   const title = mode === "signup" ? "Create your account" : mode === "forgot" ? "Reset your password" : "Welcome back";
 
   return (
-    <main id="main" className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+    <main id="main" className="grid min-h-screen bg-background p-3 lg:grid-cols-[1fr_1fr] lg:gap-3">
+      <ContourPanel className="hidden rounded-[2rem] bg-[#141414] p-12 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 lg:flex lg:flex-col [&>div.relative]:flex [&>div.relative]:h-full [&>div.relative]:flex-col">
+        <Link to="/" aria-label={`${APP_NAME} home`} className="self-start rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-lime"><Logo className="text-lg" /></Link>
+        <div className="mt-auto">
+          <h2 className="display-wide max-w-md text-5xl leading-[1]">Your plan to test day starts here.</h2>
+          <ul className="mt-8 grid max-w-md gap-3 text-[#f5f5f2]/80">
+            {["A diagnostic that finds your weak spots", "A week-by-week roadmap for your test date", "Practice with an explanation for every answer"].map((t) => (
+              <li key={t} className="flex items-start gap-3"><span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" />{t}</li>
+            ))}
+          </ul>
+          <p className="mt-10 text-sm text-[#f5f5f2]/60">Free for every student. No ads, no trial.</p>
+        </div>
+      </ContourPanel>
+      <div className="flex items-center justify-center px-1 py-7 sm:px-4">
       <div className="w-full max-w-md">
-        <Link to="/" className="mb-6 inline-block"><Logo /></Link>
+        <div className="mb-5 rounded-[2rem] bg-[#141414] p-6 text-[#f5f5f2] lg:hidden">
+          <Link to="/" aria-label={`${APP_NAME} home`} className="inline-block rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-lime"><Logo /></Link>
+          <p className="display-wide mt-6 text-[1.7rem] leading-[1.02]">Your plan to test day starts here.</p>
+          <p className="mt-2 text-sm text-[#f5f5f2]/70">Free for every student. No ads, no trial.</p>
+        </div>
         <div className="rounded-[2rem] bg-card p-7 sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
           {sent ? (
@@ -134,7 +153,7 @@ function AuthPage() {
               </form>
             </>
           )}
-          <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm">
+          <div className="mt-6 flex flex-wrap justify-between gap-2 text-sm [&>button]:-mx-3 [&>button]:min-h-9 [&>button]:rounded-full [&>button]:px-3 [&>button]:transition-colors [&>button:hover]:bg-lime [&>button:hover]:text-accent-foreground [&>button:hover]:no-underline">
             {mode === "signin" ? (
               <>
                 <button className="font-medium underline-offset-4 hover:underline" onClick={() => { setMode("signup"); setSent(null); }}>Create an account</button>
@@ -145,6 +164,7 @@ function AuthPage() {
             )}
           </div>
         </div>
+      </div>
       </div>
     </main>
   );

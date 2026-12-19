@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, BarChart3, BookOpen, Bookmark, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Flame, Map as MapIcon, Target, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp } from "@/components/act/ui";
+import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp, trackPointer } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
 import { badges } from "@/lib/badges";
@@ -76,7 +76,8 @@ function Dashboard() {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <section className="animate-rise relative overflow-hidden rounded-3xl bg-lime p-6 text-accent-foreground sm:p-8">
+            <section onPointerMove={trackPointer} className="group/up animate-rise relative overflow-hidden rounded-3xl bg-lime p-6 text-accent-foreground sm:p-8">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_280px_at_var(--px,80%)_var(--py,20%),rgb(255_255_255/0.4),transparent)] opacity-0 transition-opacity duration-500 group-hover/up:opacity-100" />
               <span aria-hidden="true" className="animate-float absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/25" />
               <span aria-hidden="true" className="animate-float absolute -bottom-14 right-24 h-28 w-28 rounded-full bg-white/15 [animation-delay:1.2s]" />
               <div className="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -93,7 +94,7 @@ function Dashboard() {
                   </Button>
                   <div className="mt-5 flex flex-wrap gap-2 text-sm">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><CalendarDays className="h-4 w-4" />{days === null ? "No test date set" : days < 0 ? "Test date passed" : <><CountUp value={days} /> days to test day</>}</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><Flame className="h-4 w-4" />{streak}-day streak</span>
+                    {streak > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><Flame className="h-4 w-4" />{streak}-day streak</span>}
                     {nextTask && <Link to="/roadmap" className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium hover:bg-white/70"><MapIcon className="h-4 w-4 shrink-0" /><span className="truncate">Roadmap: {roadDone}/{roadmap.data?.length} done</span></Link>}
                   </div>
                 </div>
@@ -120,8 +121,10 @@ function Dashboard() {
             <ClimbMeter score={composite} goal={profile.data?.target_score ?? null} />
           </Panel>
 
-          <ThisWeek tasks={roadmap.data} attempts={all} goal={profile.data?.target_score ?? null} />
+          {/* A new account sees three steps, not a wall of zeros. Stats appear after the first answer. */}
+          {!hasData && !roadmap.data?.length ? <GettingStarted /> : <ThisWeek tasks={roadmap.data} attempts={all} goal={profile.data?.target_score ?? null} />}
 
+          {hasData && <>
           <Badges list={badges(all)} />
 
           <div className="mt-2"><PillTabs label="Filter by section" value={tab} onChange={setTab} options={[{ value: "all", label: "All" }, ...SUBJECTS.map((s) => ({ value: s.id, label: s.label }))]} /></div>
@@ -153,20 +156,23 @@ function Dashboard() {
               {topics.length === 0 ? (
                 <EmptyState icon={BarChart3} title="No answers yet" body="Take your diagnostic and your strengths and weak spots will show up here." action={<Button asChild className="rounded-full"><Link to="/practice">Start practicing</Link></Button>} />
               ) : (
-                <ul className="grid gap-3">
+                <ul className="grid gap-1">
                   {topics.slice(0, 8).map((t) => (
-                    <li key={t.subject + t.topic} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                    <li key={t.subject + t.topic}>
+                      <Link to="/practice/session" search={{ subject: t.subject, topic: t.topic, difficulty: "mixed", count: 10, mode: "untimed" }} aria-label={`${t.topic}: ${t.acc}% right. Practice it`} className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
                       <div className="min-w-0">
                         <p className="truncate font-medium">{t.topic}</p>
                         <p className="text-xs text-muted-foreground">{subjectLabel(t.subject)} · {t.total} answered</p>
                       </div>
                       <span className={cn("rounded-full px-3 py-1 text-sm font-semibold", t.acc >= 75 ? "bg-lime text-accent-foreground" : t.acc >= 50 ? "bg-secondary" : "tone-weak")}>{t.acc}%</span>
+                      </Link>
                     </li>
                   ))}
                 </ul>
               )}
             </Panel>
           </div>
+          </>}
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {[
@@ -182,7 +188,7 @@ function Dashboard() {
             ))}
           </div>
 
-          <Panel>
+          {hasData && <Panel>
             <h2 className="mb-4 text-lg font-semibold">Recent activity</h2>
             {all.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nothing yet — your answers will appear here.</p>
@@ -197,10 +203,36 @@ function Dashboard() {
                 ))}
               </ul>
             )}
-          </Panel>
+          </Panel>}
         </div>
       )}
     </div>
+  );
+}
+
+const START_STEPS = [
+  { title: "Take the diagnostic", body: "About 15 minutes across all four sections. It finds your weak spots.", to: "/practice/session" as const, search: { subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" } as const },
+  { title: "Build your roadmap", body: "A week-by-week plan from your test date, target score and results.", to: "/roadmap" as const },
+  { title: "Open the study tools", body: "Math formulas, grammar rules, flashcards and short lessons.", to: "/tools" as const },
+];
+
+function GettingStarted() {
+  return (
+    <Panel aria-labelledby="start">
+      <h2 id="start" className="display-wide text-2xl sm:text-3xl">Get started in three steps</h2>
+      <ol className="relative mt-6 grid gap-3 md:grid-cols-3">
+        {START_STEPS.map((st, i) => (
+          <li key={st.title}>
+            <Link to={st.to} {...("search" in st ? { search: st.search } : {})} className="group flex h-full flex-col rounded-2xl bg-secondary p-5 transition-colors hover:bg-lime hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring">
+              <span className={cn("flex h-9 w-9 items-center justify-center rounded-full font-display font-extrabold", i === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>{i + 1}</span>
+              <span className="mt-4 font-semibold">{st.title}</span>
+              <span className="mt-1 text-sm text-muted-foreground group-hover:text-accent-foreground/75">{st.body}</span>
+              <ArrowRight className="mt-4 h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 

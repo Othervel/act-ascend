@@ -3,6 +3,9 @@
 -- Apply together with the app release that calls submit_answers and question_keys: older app builds
 -- insert attempts directly and read correct_index, which this migration stops.
 
+-- One transaction: if any step fails nothing changes, so the old app keeps working and the file can be run again.
+begin;
+
 -- 1. Answer keys. Students read every question column except correct_index and explanation.
 revoke select on public.questions from authenticated;
 grant select (id, subject, topic, difficulty, passage_id, question_text, choices, source_tag, created_at, figure, skill, category, qtype, position)
@@ -131,3 +134,5 @@ begin
 end $$;
 drop trigger if exists limit_question_reports on public.question_reports;
 create trigger limit_question_reports before insert on public.question_reports for each row execute function public.limit_question_reports();
+
+commit;

@@ -41,7 +41,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "a teenager's experience of the last day at his grandfather's hardware store.",
           ],
           answer: "D",
-          explanation: "The passage follows the narrator through the final shift, from Mrs. Petrakis's visit to the sign being handed over. There is no argument, town history or plan to reopen.",
+          explanation: "1. Trace the passage: it starts on the last Saturday, follows the last shift (Mrs. Petrakis, sorting screws, the lawn mower part) and ends with the sign at six o'clock.\n2. Everything happens on one day, seen by the teenage narrator.\nAnswer: {D}, a teenager's experience of the last day at his grandfather's hardware store.\nWhy the others are wrong:\n{A}: The store's 41 years are mentioned, but the town's hardware history isn't told.\n{B}: The narrator doubts the grandfather, but they never argue.\n{C}: The narrator never mentions reopening the store.\nTip: When a story covers one day, the main idea is usually that day and what it meant.",
         },
         {
           key: "r2-02", topic: "Supporting Details", skill: "Cause and Effect", category: KID, difficulty: "easy",
@@ -53,7 +53,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "Mrs. Petrakis stopped shopping there.",
           ],
           answer: "B",
-          explanation: "Paragraph 1 mentions the grandfather's age and bad knees, and \"a home-improvement center the size of an airplane hangar\" that opened by the highway. The dealer only buys leftover stock, and Mrs. Petrakis is a loyal customer.",
+          explanation: "1. Find the reasons in paragraph 1: the grandfather is 73, his knees are bad, and a huge home-improvement center opened by the highway.\n2. Match one of those reasons to the choices.\nAnswer: {B}, a large home-improvement center opened nearby.\nWhy the others are wrong:\n{A}: The dealer buys only leftover goods, not the building.\n{C}: Nothing says the narrator was asked to take over.\n{D}: Mrs. Petrakis has shopped there for thirty years and comes on the last day.\nTip: \"One reason\" questions: any reason the text states counts. Find the list and match.",
         },
         {
           key: "r2-03", topic: "Inferences", skill: "Characterization", category: KID, difficulty: "medium",
@@ -65,7 +65,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "wants to work at the home-improvement center.",
           ],
           answer: "B",
-          explanation: "The grandfather keeps repeating \"It's fine\" and \"It's time.\" The narrator doubts the calm words and senses the grandfather is hiding his feelings. Nothing suggests a new store or a new job.",
+          explanation: "1. Reread what the grandfather keeps saying: \"It's fine\" and \"It's time,\" again and again.\n2. The narrator says \"I didn't believe him.\" So the narrator thinks the calm words hide something.\n3. Later details (sorting screws carefully, the long silence) support that he's sad.\nAnswer: {B}, is more upset about closing the store than he admits.\nWhy the others are wrong:\n{A}: Nothing suggests a new store.\n{C}: His age isn't in doubt. The narrator doubts the \"It's fine.\"\n{D}: Nothing suggests he wants to work at the big store.\nTip: When a character repeats a reassuring phrase, the story is often hinting at the opposite feeling.",
         },
         {
           key: "r2-04", topic: "Inferences", skill: "Character Motivation", category: KID, difficulty: "medium",
@@ -77,7 +77,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "came in to say goodbye to the grandfather and the store.",
           ],
           answer: "D",
-          explanation: "She asks a question she has known the answer to for thirty years and holds his hand silently before leaving. The lightbulbs were an excuse to visit one last time.",
+          explanation: "1. Reread her visit: she asks which bulbs last longer, though she has bought the same kind for thirty years.\n2. As she leaves, she holds his hand a long moment without speaking.\n3. The bulbs were an excuse. She came to say goodbye.\nAnswer: {D}, came in to say goodbye to the grandfather and the store.\nWhy the others are wrong:\n{A}: Nothing suggests she shopped at the new store.\n{B}: She takes twenty minutes over two bulbs, not hunting bargains.\n{C}: She has bought the same kind for thirty years, so she isn't confused.\nTip: Actions without words (holding a hand) often show a character's real reason.",
         },
         {
           key: "r2-05", topic: "Inferences", skill: "Interpreting Dialogue", category: CS, difficulty: "medium",
@@ -89,7 +89,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "belief that people should buy new tools instead of repairing old ones.",
           ],
           answer: "C",
-          explanation: "He finds the right part immediately and explains that the same parts are always needed. The remark reflects decades of seeing the same repairs, not frustration or a preference for new tools.",
+          explanation: "1. Reread the scene: he takes the broken piece and goes straight to the right drawer.\n2. Then he says everything that breaks has broken before, and someone always needs the same part.\n3. That shows decades of seeing the same repairs.\nAnswer: {C}, long experience with the problems his customers bring in.\nWhy the others are wrong:\n{A}: He isn't frustrated. He finds the part calmly.\n{B}: The store's shelves aren't the subject.\n{D}: He sells the part for a repair, so he supports fixing old tools.\nTip: Read what the character does right before speaking. It explains the words.",
         },
         {
           key: "r2-06", topic: "Author's Purpose", skill: "Function of Details", category: CS, difficulty: "hard",
@@ -101,7 +101,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "reveal that the narrator plans to become a carpenter.",
           ],
           answer: "A",
-          explanation: "The narrator admits the sorting probably doesn't matter, but sits with his grandfather anyway, \"and neither of us talked much.\" The task is a silent way of being together at the end. The narrator even guesses the dealer will dump the screws in a bucket.",
+          explanation: "1. Note what the narrator says: the sorting probably doesn't matter, since the dealer will dump the screws in a bucket.\n2. Note what happens anyway: the narrator sits beside him and sorts, \"and neither of us talked much.\"\n3. The task is a quiet way of sharing the ending together.\nAnswer: {A}, suggest a quiet way the two of them share the experience of the store's ending.\nWhy the others are wrong:\n{B}: The narrator guesses the dealer won't care.\n{C}: A few screws in the wrong drawers isn't the point of the scene.\n{D}: Nothing suggests a carpentry career.\nTip: When a narrator says a task doesn't matter but does it anyway, the scene is about the relationship, not the task.",
         },
         {
           key: "r2-07", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
@@ -113,7 +113,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "manages a large home-improvement center.",
           ],
           answer: "B",
-          explanation: "The dealer is \"coming to buy whatever was left,\" so the word refers to someone who buys leftover goods.",
+          explanation: "1. Reread: \"a salvage dealer was coming to buy whatever was left.\"\n2. So a salvage dealer buys leftover goods.\nAnswer: {B}, buys used or leftover goods.\nWhy the others are wrong:\n{A}: The lawn mower man is a different person.\n{C}: Nothing about building stores.\n{D}: The big store isn't connected to the dealer.\nTip: Unfamiliar terms are usually explained by the words in the same sentence.",
         },
         {
           key: "r2-08", topic: "Inferences", skill: "Interpreting Statements", category: IKI, difficulty: "hard",
@@ -125,7 +125,7 @@ At six o'clock, he turned the sign on the door from OPEN to CLOSED for the last 
             "a reminder that the grandfather plans to reopen.",
           ],
           answer: "B",
-          explanation: "A gift is a keepsake, and a job is something to take care of. The narrator still can't decide, which suggests the sign holds both meanings. Nothing hints at reopening or dislike.",
+          explanation: "1. Think about each word: a gift is a keepsake, and a job is something to take care of.\n2. The narrator still can't decide, so the sign seems to hold both meanings.\nAnswer: {B}, both a keepsake of the store and a responsibility to remember it.\nWhy the others are wrong:\n{A}: The narrator keeps the sign on the wall, so there's no dislike.\n{C}: The narrator doesn't see it as a simple reward.\n{D}: It's turned to CLOSED and the store is gone, so there's no reopening.\nTip: When a narrator can't choose between two meanings, the answer often includes both.",
         },
       ]),
     },
@@ -154,7 +154,7 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "compare waiting times in different countries.",
           ],
           answer: "A",
-          explanation: "The passage presents Maister's ideas about how waits are experienced and gives examples of businesses using them. Hiring more staff is one critics' view, not the passage's purpose.",
+          explanation: "1. Skim each paragraph: Maister's idea (1), idle time (2), uncertain waits (3), fairness (4), the airport story (5), critics and supporters (6).\n2. Together: why some waits feel longer and what businesses do about it.\nAnswer: {A}, explain why some waits feel longer than others and how businesses respond.\nWhy the others are wrong:\n{B}: That's the critics' view, reported but not argued by the author.\n{C}: The airport story is one example.\n{D}: Countries aren't compared.\nTip: When an author presents both sides, the purpose is to explain, not to argue.",
         },
         {
           key: "r2-10", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
@@ -166,7 +166,7 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "discourage guests from taking the stairs.",
           ],
           answer: "A",
-          explanation: "Paragraph 2 says guests checking their hair or clothes \"are less likely to notice how long the elevator takes,\" an example of occupied time feeling shorter.",
+          explanation: "1. Find the mirrors in paragraph 2.\n2. Read: guests checking their hair \"are less likely to notice how long the elevator takes.\"\n3. That's an example of occupied time feeling shorter.\nAnswer: {A}, give guests something to occupy them while they wait.\nWhy the others are wrong:\n{B}: Making hallways look larger isn't mentioned.\n{C}: Finding elevators isn't mentioned.\n{D}: Stairs aren't mentioned.\nTip: Connect each example to the paragraph's main point. Here, the point is idle vs. occupied time.",
         },
         {
           key: "r2-11", topic: "Inferences", skill: "Cause and Effect", category: KID, difficulty: "medium",
@@ -178,14 +178,14 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "leave guests pleasantly surprised when the wait ends early.",
           ],
           answer: "D",
-          explanation: "The passage says that when the line moves faster than promised, guests \"feel a small sense of relief rather than frustration.\" The posted time doesn't change the line's actual speed.",
+          explanation: "1. Reread paragraph 3: when the line moves faster than promised, guests \"feel a small sense of relief rather than frustration.\"\n2. So the longer estimate is meant to make the real wait feel like good news.\nAnswer: {D}, leave guests pleasantly surprised when the wait ends early.\nWhy the others are wrong:\n{A}: The goal isn't to drive guests away.\n{B}: A sign can't make the line move faster.\n{C}: Ride preparation isn't mentioned.\nTip: Look for the sentence that explains the result. It's often right after the example.",
         },
         {
           key: "r2-12", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "medium",
           question: "As it is used in paragraph 3, the word \"finite\" most nearly means:",
           choices: ["very short.", "pleasant.", "having a known end.", "carefully planned."],
           answer: "C",
-          explanation: "\"Finite\" is contrasted with \"uncertain\": a wait of twelve minutes has a known end, unlike one that will end \"soon.\" The wait doesn't have to be short.",
+          explanation: "1. Reread: \"Uncertain waits also feel longer than known, finite waits.\"\n2. \"Finite\" is paired with \"known\" and set against \"uncertain.\"\n3. The example: twelve minutes has a known end, unlike \"soon.\"\nAnswer: {C}, having a known end.\nWhy the others are wrong:\n{A}: A finite wait can be long. Twelve minutes is the example, not \"short.\"\n{B}: \"Pleasant\" doesn't fit the contrast with \"uncertain.\"\n{D}: \"Carefully planned\" doesn't fit either.\nTip: Words joined by \"and\" or set against \"not\" are clues to meaning.",
         },
         {
           key: "r2-13", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "medium",
@@ -197,7 +197,7 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "allows them to wait while sitting down.",
           ],
           answer: "B",
-          explanation: "Paragraph 4 says a single line \"may not be faster\" but \"guarantees that customers are served in the order in which they arrived.\"",
+          explanation: "1. Find the single line in paragraph 4.\n2. Read: it \"may not be faster\" but \"guarantees that customers are served in the order in which they arrived.\"\nAnswer: {B}, serves customers in the order in which they arrived.\nWhy the others are wrong:\n{A}: The passage says it may not be faster.\n{C}: In a single line, you can't choose a cashier.\n{D}: Sitting isn't mentioned.\nTip: Watch for choices that contradict a careful word like \"may not.\"",
         },
         {
           key: "r2-14", topic: "Author's Purpose", skill: "Function of Details", category: CS, difficulty: "medium",
@@ -209,7 +209,7 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "people mind waiting less when they are busy than when they are standing idle.",
           ],
           answer: "D",
-          explanation: "Passengers spent the same total time but walked instead of standing, and complaints nearly stopped. That supports Maister's point that idle time feels longer. Hiring more handlers did not stop the complaints.",
+          explanation: "1. Reread the story: more handlers cut the wait, but complaints continued. Then passengers walked longer, and complaints nearly stopped, with the same total time.\n2. The change was walking instead of standing idle.\n3. That illustrates Maister's point: idle time feels longer.\nAnswer: {D}, people mind waiting less when they are busy than when they are standing idle.\nWhy the others are wrong:\n{A}: Hiring more handlers didn't stop the complaints.\n{B}: Passengers don't prefer walking. Walking just keeps them busy.\n{C}: The total time stayed about the same.\nTip: In a story, compare what changed and what didn't. The lesson is in the difference.",
         },
         {
           key: "r2-15", topic: "Author's Purpose", skill: "Author's Tone", category: CS, difficulty: "hard",
@@ -221,7 +221,7 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "heard the story directly from the airport's managers.",
           ],
           answer: "A",
-          explanation: "The author calls it a story \"often repeated\" and attributes the details to the story itself. That signals the author is passing it along, not vouching for it or rejecting it.",
+          explanation: "1. Notice the wording: the story is \"often repeated,\" and the details come \"according to the story.\"\n2. That means the author is passing the story along without vouching for it.\nAnswer: {A}, is presenting the story as it is commonly told without confirming every detail.\nWhy the others are wrong:\n{B}: Nothing suggests the author checked any records.\n{C}: The author uses the story as an example, so they don't think it's false.\n{D}: No managers are mentioned as sources.\nTip: Phrases like \"according to,\" \"reportedly\" and \"the story goes\" mean \"this is what people say.\"",
         },
         {
           key: "r2-16", topic: "Inferences", skill: "Author's Claims", category: IKI, difficulty: "hard",
@@ -233,7 +233,7 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "every wait can be shortened if a business tries hard enough.",
           ],
           answer: "C",
-          explanation: "Critics complain that the techniques change how a wait feels \"without making it any shorter.\" Supporters say making unavoidable waits less unpleasant is worthwhile. Both accept that the techniques change the feeling, not the length.",
+          explanation: "1. Read both sides: critics say the techniques change how a wait feels without making it shorter. Supporters say making unavoidable waits less unpleasant is worthwhile.\n2. Both accept that the techniques change the feeling, not the length.\n3. The last sentence confirms they agree: clock minutes are \"only part of the story.\"\nAnswer: {C}, the techniques change how a wait feels even when they don't make it shorter.\nWhy the others are wrong:\n{A}: Only the critics think so.\n{B}: Neither side says this.\n{D}: Supporters say some waits can't be shortened.\nTip: \"Both would agree\" answers are usually stated by one side and accepted by the other.",
         },
       ]),
     },
@@ -262,7 +262,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "the rules for constructing a crossword puzzle.",
           ],
           answer: "A",
-          explanation: "The passage traces the crossword from its first appearance in 1913 through the 1924 craze to its place in newspapers today. Wynne appears only at the start.",
+          explanation: "1. Trace the passage: 1913 start, how it differed from word squares, the 1924 craze, critics, the Times puzzle, what solving is like.\n2. Together: how crosswords began and became lasting.\nAnswer: {A}, how the crossword puzzle began and grew into a lasting part of popular culture.\nWhy the others are wrong:\n{B}: Wynne appears only at the start.\n{C}: Newspapers losing readers isn't discussed.\n{D}: Rules for constructing puzzles aren't given.\nTip: A passage that moves through time is usually about how something developed.",
         },
         {
           key: "r2-18", topic: "Supporting Details", skill: "Comparisons", category: KID, difficulty: "medium",
@@ -274,7 +274,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "used different words across and down that shared letters where they crossed.",
           ],
           answer: "D",
-          explanation: "Paragraph 2 says the words across \"were not the same as the words reading down,\" and \"each letter belonged to two words at once.\" Word squares used the same words in both directions.",
+          explanation: "1. Find the comparison in paragraph 2: word squares use the same words across and down.\n2. Wynne's puzzle used different words across and down, and each letter belonged to two words.\nAnswer: {D}, used different words across and down that shared letters where they crossed.\nWhy the others are wrong:\n{A}: Where earlier puzzles were printed isn't the stated difference.\n{B}: Wynne's puzzle had numbered clues.\n{C}: His was diamond-shaped.\nTip: \"What made X different\" usually appears right after a sentence about the older version.",
         },
         {
           key: "r2-19", topic: "Vocabulary in Context", skill: "Interpreting Statements", category: CS, difficulty: "medium",
@@ -286,7 +286,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "filling in some answers helped a solver figure out others.",
           ],
           answer: "D",
-          explanation: "The sentence before it explains that a stuck solver \"could fill in a few crossing words and see a pattern emerge.\" Shared letters let answers help reveal one another.",
+          explanation: "1. Read the sentence before: a stuck solver \"could fill in a few crossing words and see a pattern emerge.\"\n2. Since letters are shared, solving one answer gives letters to others.\nAnswer: {D}, filling in some answers helped a solver figure out others.\nWhy the others are wrong:\n{A}: Each clue has its own answer.\n{B}: Teams aren't mentioned.\n{C}: Printing answers isn't mentioned.\nTip: To interpret a short summary sentence, read the sentence before it. It usually explains it.",
         },
         {
           key: "r2-20", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
@@ -298,7 +298,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "be too difficult for most people.",
           ],
           answer: "C",
-          explanation: "Paragraph 4 says some critics \"worried that it would distract people from serious reading.\" Dictionaries selling out is mentioned in paragraph 3, but not as a critic's concern.",
+          explanation: "1. Find the critics in paragraph 4.\n2. Read: some \"worried that it would distract people from serious reading.\"\nAnswer: {C}, distract people from serious reading.\nWhy the others are wrong:\n{A}: Dictionaries selling out is in paragraph 3, not a critic's worry.\n{B}: Newspaper length isn't mentioned.\n{D}: Difficulty isn't a critic's concern.\nTip: Make sure the detail comes from the right paragraph and the right speaker.",
         },
         {
           key: "r2-21", topic: "Author's Purpose", skill: "Function of Details", category: CS, difficulty: "hard",
@@ -310,7 +310,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "prove that crosswords were most popular during World War II.",
           ],
           answer: "B",
-          explanation: "The same paper that scorned crosswords later embraced one and made it world famous. The contrast shows how thoroughly the fad became a lasting tradition. The New York World printed the first one, not the Times.",
+          explanation: "1. Note the contrast: the Times once called crosswords a \"sinful waste,\" then later published one that became world famous.\n2. Even a harsh critic came around, which shows how completely crosswords won out.\nAnswer: {B}, show how completely the crossword eventually won over even its critics.\nWhy the others are wrong:\n{A}: The New York World printed the first one.\n{C}: The author doesn't criticize the change.\n{D}: The war is a possible reason for one puzzle, not proof of peak popularity.\nTip: When an author mentions a reversal, it usually shows how big a change was.",
         },
         {
           key: "r2-22", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
@@ -322,7 +322,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "a repaired object.",
           ],
           answer: "B",
-          explanation: "The sentence contrasts with \"The fad did not pass\": crosswords became a lasting, regular part of newspapers.",
+          explanation: "1. Reread: \"The fad did not pass. Crosswords became a fixture of newspapers.\"\n2. The opposite of a passing fad is something permanent.\nAnswer: {B}, a permanent, established part.\nWhy the others are wrong:\n{A}: That's a literal fixture, like a light. It doesn't fit newspapers.\n{C}: \"Fixture\" can mean a sports match, but not here.\n{D}: Nothing is repaired.\nTip: Context contrasts (\"did not pass\") tell you which meaning fits.",
         },
         {
           key: "r2-23", topic: "Inferences", skill: "Author's Claims", category: IKI, difficulty: "hard",
@@ -334,7 +334,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "a possible explanation suggested by some historians.",
           ],
           answer: "D",
-          explanation: "The author writes that \"some historians have suggested\" this and then adds \"Whatever the reason,\" which marks it as a possibility, not an established fact.",
+          explanation: "1. Find the wording: \"Some historians have suggested...\"\n2. The next sentence begins \"Whatever the reason,\" which shows the author isn't sure.\nAnswer: {D}, a possible explanation suggested by some historians.\nWhy the others are wrong:\n{A}: \"Suggested\" isn't \"proven.\"\n{B}: The author doesn't reject it.\n{C}: It's about the Times, not every newspaper.\nTip: Words like \"suggested,\" \"may\" and \"perhaps\" mark ideas as possibilities.",
         },
         {
           key: "r2-24", topic: "Inferences", skill: "Applying Ideas", category: IKI, difficulty: "medium",
@@ -346,7 +346,7 @@ Longtime solvers often describe the experience less as a test of knowledge than 
             "creating clues for other people to solve.",
           ],
           answer: "B",
-          explanation: "The last paragraph says the solver must figure out \"what the constructor intended\" a clue to mean, making solving \"a puzzle about another mind.\"",
+          explanation: "1. Reread the last paragraph: the solver must figure out what the constructor \"intended\" a clue to mean.\n2. It's \"a puzzle about another mind.\"\nAnswer: {B}, interpreting the intentions of the person who wrote the clues.\nWhy the others are wrong:\n{A}: The paragraph says it's less a test of knowledge.\n{C}: Speed and competition aren't mentioned.\n{D}: The solver solves clues; the constructor writes them.\nTip: The final sentence of a passage often states the idea most directly.",
         },
       ]),
     },
@@ -378,28 +378,28 @@ If water behaved like most substances, the coldest water would always sink, and 
             "wind is the most important factor in a lake's temperature.",
           ],
           answer: "A",
-          explanation: "The passage explains how water's densest point near 4°C creates summer layers, fall and spring turnover and liquid water under winter ice. Bacteria and wind are details within that explanation.",
+          explanation: "1. List the paragraphs: water's densest point near 4°C, summer layers, low oxygen, fall turnover, winter ice, spring turnover, why the quirk matters.\n2. They all follow from water's unusual density.\nAnswer: {A}, water's unusual density causes lakes to form layers and to mix at certain times of the year.\nWhy the others are wrong:\n{B}: The passage says lakes stay liquid beneath the ice.\n{C}: Bacteria are one detail in one paragraph.\n{D}: Wind does the mixing, but density decides when it can.\nTip: Find the idea that explains every paragraph. Details explain only one.",
         },
         {
           key: "r2-26", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
           question: "According to the passage, fresh water is densest at a temperature of about:",
           choices: ["0°C.", "4°C.", "20°C.", "24°C."],
           answer: "B",
-          explanation: "Paragraph 1 says water \"grows denser until it reaches about 4°C\" and then becomes less dense again.",
+          explanation: "1. Find paragraph 1: water \"grows denser until it reaches about 4°C.\"\n2. Below that, it becomes less dense again.\nAnswer: {B}, 4°C.\nWhy the others are wrong:\n{A}: 0°C is freezing, and ice is less dense.\n{C}: 20°C is warm surface water.\n{D}: 24°C is the warmest surface water in the figure.\nTip: Densest means heaviest for its size: that water sinks to the bottom.",
         },
         {
           key: "r2-27", topic: "Supporting Details", skill: "Reading Graphs", category: IKI, difficulty: "medium",
           question: "According to the figure, the water temperature drops most sharply between which depths?",
           choices: ["0 m and 4 m", "12 m and 16 m", "16 m and 20 m", "6 m and 10 m"],
           answer: "D",
-          explanation: "From 6 m to 10 m the temperature falls from 20°C to 7°C, a drop of 13 degrees in 4 meters. The other ranges change by only a degree or so. This steep zone is the thermocline.",
+          explanation: "1. Read the graph from 6 m to 10 m: about 20°C down to 7°C, a drop of 13 degrees.\n2. Compare: the other ranges change by only about a degree.\n3. The steepest drop is the thermocline.\nAnswer: {D}, 6 m and 10 m.\nWhy the others are wrong:\n{A}: The top 4 m stays warm, near 23–24°C.\n{B}: The deep water barely changes.\n{C}: The deep water barely changes here too.\nTip: On a graph, \"most sharply\" means the steepest part of the line.",
         },
         {
           key: "r2-28", topic: "Supporting Details", skill: "Reading Graphs", category: IKI, difficulty: "easy",
           question: "According to the figure, the water temperature at a depth of 20 m is closest to:",
           choices: ["24°C.", "12°C.", "7°C.", "4°C."],
           answer: "D",
-          explanation: "The last point on the graph, at 20 m, sits at about 4°C, which matches the passage's statement that the deep layer stays close to 4°C.",
+          explanation: "1. Find 20 m on the depth axis: the last point.\n2. Read across: about 4°C.\n3. That matches the passage: deep water stays near 4°C.\nAnswer: {D}, 4°C.\nWhy the others are wrong:\n{A}: 24°C is near the surface.\n{B}: 12°C is within the thermocline.\n{C}: 7°C is near 10 m.\nTip: Check your graph reading against the text when it gives the same number.",
         },
         {
           key: "r2-29", topic: "Supporting Details", skill: "Cause and Effect", category: KID, difficulty: "medium",
@@ -411,7 +411,7 @@ If water behaved like most substances, the coldest water would always sink, and 
             "the deep water warms up and loses oxygen.",
           ],
           answer: "A",
-          explanation: "Paragraph 3 explains that wind mixing \"rarely reaches the bottom\" while bacteria break down sinking material, \"using up oxygen.\" Ice forms in winter, not summer, and the deep water stays cold.",
+          explanation: "1. Reread paragraph 3: wind mixing \"rarely reaches the bottom,\" so no new oxygen gets there.\n2. Meanwhile, bacteria use up oxygen as they break down dead material.\n3. Both together leave the bottom low on oxygen.\nAnswer: {A}, the deep water is cut off from mixing while bacteria use up its oxygen.\nWhy the others are wrong:\n{B}: Ice forms in winter, not summer.\n{C}: The passage says bacteria use the oxygen, and few fish live there.\n{D}: The deep water stays cold, near 4°C.\nTip: Cause questions often need two parts. Pick the choice that includes both.",
         },
         {
           key: "r2-30", topic: "Supporting Details", skill: "Sequence", category: KID, difficulty: "medium",
@@ -423,7 +423,7 @@ If water behaved like most substances, the coldest water would always sink, and 
             "the sun warms the deep water to the same temperature as the surface.",
           ],
           answer: "B",
-          explanation: "Paragraph 4 says that as the surface cools, \"its temperature, and so its density, matches that of the water below,\" so the barrier disappears and wind can mix the whole lake.",
+          explanation: "1. Reread paragraph 4: the surface cools until \"its temperature, and so its density, matches that of the water below.\"\n2. Then the barrier disappears and wind mixes the whole lake.\nAnswer: {B}, the surface water cools until its density matches that of the deeper water.\nWhy the others are wrong:\n{A}: Freezing happens later, in winter.\n{C}: Bacteria use up oxygen; they don't release it.\n{D}: The surface cools down. The deep water isn't warmed.\nTip: For sequence questions, find the trigger word: \"eventually,\" \"when,\" \"once.\"",
         },
         {
           key: "r2-31", topic: "Vocabulary in Context", skill: "Figurative Language", category: CS, difficulty: "medium",
@@ -435,7 +435,7 @@ If water behaved like most substances, the coldest water would always sink, and 
             "wind blowing across the lake each season.",
           ],
           answer: "C",
-          explanation: "The lake mixes from top to bottom twice a year, in spring and fall, bringing oxygen to the depths. The author compares this mixing to breathing.",
+          explanation: "1. Recall the two turnovers: fall and spring, when the lake mixes top to bottom.\n2. Each turnover carries oxygen down to the depths, like taking a breath.\nAnswer: {C}, the spring and fall turnovers that carry oxygen through the lake.\nWhy the others are wrong:\n{A}: Fish rising for air isn't described.\n{B}: Ice melts once, in spring.\n{D}: Wind blows all year, not just twice.\nTip: \"Twice a year\" is a clue. Find the two events the passage describes.",
         },
         {
           key: "r2-32", topic: "Inferences", skill: "Applying Ideas", category: IKI, difficulty: "hard",
@@ -447,7 +447,7 @@ If water behaved like most substances, the coldest water would always sink, and 
             "colder than it is now, because the coldest water would sink.",
           ],
           answer: "D",
-          explanation: "The last paragraph says that if water behaved like most substances, \"the coldest water would always sink.\" The bottom would then collect the coldest water, near 0°C, instead of staying near 4°C.",
+          explanation: "1. Recall the last paragraph: if water behaved like most substances, \"the coldest water would always sink.\"\n2. So in winter the coldest water, near 0°C, would collect at the bottom.\n3. That's colder than today's 4°C.\nAnswer: {D}, colder than it is now, because the coldest water would sink.\nWhy the others are wrong:\n{A}: The densest water sinks. Ice on top doesn't change that.\n{B}: The densest temperature would change, so the bottom would too.\n{C}: Oxygen isn't connected to this change in the passage.\nTip: For \"what if\" questions, find where the passage describes the alternative and apply it.",
         },
         {
           key: "r2-33", topic: "Inferences", skill: "Text and Graphics", category: IKI, difficulty: "medium",
@@ -459,7 +459,7 @@ If water behaved like most substances, the coldest water would always sink, and 
             "In spring, the wind mixes the whole lake.",
           ],
           answer: "C",
-          explanation: "The midsummer profile shows warm water (about 23–24°C) near the top and cold water (about 4–5°C) at depth. The figure shows nothing about ice, bacteria or spring.",
+          explanation: "1. Note what the figure shows: midsummer temperatures, warm at the top (about 23–24°C) and cold at depth (about 4–5°C).\n2. Match that to a statement about summer layers.\nAnswer: {C}, In summer, a layer of cold, dense water lies beneath a warmer upper layer.\nWhy the others are wrong:\n{A}: The figure shows no ice.\n{B}: The figure shows no bacteria.\n{D}: The figure is from midsummer, not spring.\nTip: A figure can only support claims about what it actually shows: here, summer temperatures by depth.",
         },
       ]),
     },
@@ -488,7 +488,7 @@ Standard time is a compromise. Within a time zone, clocks no longer match the su
             "the effects of standard time on television broadcasts.",
           ],
           answer: "A",
-          explanation: "The passage traces the shift from each town's local noon to railroad time zones and, later, federal law. Bells and broadcasts are small details.",
+          explanation: "1. Trace the passage: local noon, railroad confusion, the 1883 switch, critics, the 1918 law, the compromise.\n2. Together: how the country moved from local time to time zones.\nAnswer: {A}, how the United States moved from local time to standard time zones.\nWhy the others are wrong:\n{B}: Railroad construction isn't described.\n{C}: Church bells appear in one detail.\n{D}: Broadcasts appear in one sentence.\nTip: Choose the answer that covers the start (local time) and the end (time zones).",
         },
         {
           key: "r2-35", topic: "Supporting Details", skill: "Cause and Effect", category: KID, difficulty: "easy",
@@ -500,7 +500,7 @@ Standard time is a compromise. Within a time zone, clocks no longer match the su
             "the two cities were in different time zones before 1883.",
           ],
           answer: "C",
-          explanation: "Paragraph 1 says \"the sun reaches its highest point later the farther west you go.\" Chicago is west of Pittsburgh, so its noon came later. Time zones didn't exist yet.",
+          explanation: "1. Reread paragraph 1: \"the sun reaches its highest point later the farther west you go.\"\n2. Chicago is west of Pittsburgh, so Chicago's noon comes later.\nAnswer: {C}, the sun reaches its highest point later in places farther west.\nWhy the others are wrong:\n{A}: Railroad time isn't the reason for local noon.\n{B}: Accuracy isn't the issue.\n{D}: Time zones didn't exist before 1883.\nTip: Watch for anachronisms: a choice that uses something that didn't exist yet.",
         },
         {
           key: "r2-36", topic: "Author's Purpose", skill: "Function of Details", category: CS, difficulty: "medium",
@@ -512,7 +512,7 @@ Standard time is a compromise. Within a time zone, clocks no longer match the su
             "explain how clocks were manufactured.",
           ],
           answer: "B",
-          explanation: "Each clock showed a different time, and the next sentence says travelers \"could easily miss a train.\" The detail illustrates the confusion of many times at once.",
+          explanation: "1. Reread: each clock showed a different time, one for each railroad.\n2. The next sentence: travelers \"could easily miss a train.\"\n3. So the clocks illustrate the confusion.\nAnswer: {B}, illustrate the confusion that separate railroad times caused.\nWhy the others are wrong:\n{A}: Decoration isn't the point.\n{C}: Each railroad kept its own time on purpose, not carelessly.\n{D}: Clock manufacturing isn't discussed.\nTip: A detail's purpose is often stated in the next sentence.",
         },
         {
           key: "r2-37", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "medium",
@@ -524,7 +524,7 @@ Standard time is a compromise. Within a time zone, clocks no longer match the su
             "newspapers announced the time twice that day.",
           ],
           answer: "C",
-          explanation: "Paragraph 3 explains that clocks were stopped or reset at local noon, so bells rang noon \"once by the old local time and again by the new standard time.\"",
+          explanation: "1. Reread paragraph 3: clocks were stopped or reset at local noon.\n2. So bells rang noon once by local time, then again by the new standard time.\nAnswer: {C}, towns reset their clocks to the new standard time after local noon.\nWhy the others are wrong:\n{A}: The bells weren't a celebration.\n{B}: Trains aren't the reason.\n{D}: Newspapers named the day, but didn't cause two noons.\nTip: Find the exact sentence with the event named in the question.",
         },
         {
           key: "r2-38", topic: "Inferences", skill: "Author's Claims", category: IKI, difficulty: "medium",
@@ -536,14 +536,14 @@ Standard time is a compromise. Within a time zone, clocks no longer match the su
             "Standard time made it harder to catch trains.",
           ],
           answer: "B",
-          explanation: "Paragraph 4 says critics complained \"that the sun, not a railroad company, should decide when it was noon.\" The government acted decades later, not quickly.",
+          explanation: "1. Find the critics in paragraph 4: they said \"the sun, not a railroad company, should decide when it was noon.\"\n2. Match that.\nAnswer: {B}, The time of day should be decided by the sun, not by a company.\nWhy the others are wrong:\n{A}: Critics wanted local sun time, not more zones.\n{C}: The government acted 35 years later, not quickly.\n{D}: Standard time made catching trains easier.\nTip: Opinion questions: find who said what and match their words.",
         },
         {
           key: "r2-39", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
           question: "As it is used in paragraph 5, the word \"arrangement\" most nearly means:",
           choices: ["decoration.", "musical piece.", "argument.", "agreed system."],
           answer: "D",
-          explanation: "\"The arrangement\" refers to the time zone system the railroads set up and people had grown used to, an agreed way of doing things.",
+          explanation: "1. Reread: \"the arrangement was so familiar that the law mostly confirmed what Americans were already doing.\"\n2. The arrangement is the time-zone system people had agreed on.\nAnswer: {D}, agreed system.\nWhy the others are wrong:\n{A}: Decoration (flower arrangement) doesn't fit.\n{B}: A musical arrangement doesn't fit.\n{C}: \"Argument\" is the opposite of an agreed system.\nTip: Replace the word with each choice and read the sentence. Only one will make sense.",
         },
         {
           key: "r2-40", topic: "Inferences", skill: "Interpreting Statements", category: IKI, difficulty: "hard",
@@ -555,7 +555,7 @@ Standard time is a compromise. Within a time zone, clocks no longer match the su
             "gives up an exact match with the sun in exchange for shared clocks across a region.",
           ],
           answer: "D",
-          explanation: "The last paragraph says clocks \"no longer match the sun exactly,\" but \"in exchange, everyone in the zone shares the same time.\" Something is given up to gain something else.",
+          explanation: "1. Reread the last paragraph: clocks \"no longer match the sun exactly.\"\n2. \"In exchange,\" everyone in the zone shares the same time.\n3. A compromise gives something up to gain something else.\nAnswer: {D}, gives up an exact match with the sun in exchange for shared clocks across a region.\nWhy the others are wrong:\n{A}: The railroads set it up first; the government came 35 years later.\n{B}: Keeping two times was a temporary habit, not the compromise.\n{C}: The passage says some towns refused for years.\nTip: \"In exchange\" signals the two sides of a trade-off.",
         },
         {
           key: "r2-41", topic: "Inferences", skill: "Applying Ideas", category: IKI, difficulty: "hard",
@@ -567,7 +567,7 @@ Standard time is a compromise. Within a time zone, clocks no longer match the su
             "at a different time each day of the week.",
           ],
           answer: "C",
-          explanation: "The last paragraph says that near a zone's western edge, \"the sun may reach its highest point well after the clocks say twelve.\" That fits paragraph 1: the sun peaks later farther west.",
+          explanation: "1. Recall paragraph 1: the sun peaks later farther west.\n2. The last paragraph says near a zone's western edge, the sun may peak \"well after the clocks say twelve.\"\nAnswer: {C}, after the clocks read 12:00.\nWhy the others are wrong:\n{A}: Only places at the zone's center match the clock.\n{B}: \"Before\" would be true near the eastern edge.\n{D}: The day of the week has nothing to do with it.\nTip: West = later sun. East = earlier sun.",
         },
       ]),
     },
@@ -598,7 +598,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "describe how and why deep-sea animals produce light.",
           ],
           answer: "D",
-          explanation: "The passage explains the chemistry of bioluminescence and its uses for hunting, defense, camouflage and communication. Vehicles are mentioned only at the end.",
+          explanation: "1. Skim the paragraphs: what bioluminescence is, its chemistry, hunting, defense, camouflage, communication, dragonfish, exploration.\n2. Together: how and why deep-sea animals make light.\nAnswer: {D}, describe how and why deep-sea animals produce light.\nWhy the others are wrong:\n{A}: Funding isn't argued.\n{B}: Land animals aren't discussed.\n{C}: Vehicles appear only in the last paragraph.\nTip: Look for \"how\" (chemistry) and \"why\" (uses). This passage covers both.",
         },
         {
           key: "r2-43", topic: "Supporting Details", skill: "Locating Details", category: KID, difficulty: "easy",
@@ -610,7 +610,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "home to no living animals.",
           ],
           answer: "C",
-          explanation: "Paragraph 1 says below about 1,000 meters \"the water is, for practical purposes, completely black.\" Plants stop growing at about 200 meters, and many animals live in the deep.",
+          explanation: "1. Find paragraph 1: below about 1,000 meters, \"the water is, for practical purposes, completely black.\"\n2. \"For practical purposes\" means effectively: no useful sunlight reaches that depth.\nAnswer: {C}, effectively completely black.\nWhy the others are wrong:\n{A}: Most deep-sea light is blue.\n{B}: Plants stop growing below about 200 meters.\n{D}: The passage describes many animals living there.\nTip: Keep numbers straight: 200 m is where plants stop, 1,000 m is total darkness.",
         },
         {
           key: "r2-44", topic: "Supporting Details", skill: "Cause and Effect", category: KID, difficulty: "medium",
@@ -622,7 +622,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "are the only colors deep-sea animals can make.",
           ],
           answer: "B",
-          explanation: "Paragraph 2 says blue and blue-green \"travel farthest through seawater, so they are the colors most useful for signaling across distance.\" Dragonfish make red light, so blue isn't the only color.",
+          explanation: "1. Reread paragraph 2: blue and blue-green \"travel farthest through seawater.\"\n2. So they're most useful for signaling across distance.\nAnswer: {B}, travel the farthest through seawater.\nWhy the others are wrong:\n{A}: Bacteria are one source, not the reason for the color.\n{C}: The reaction gives off light rather than heat.\n{D}: Dragonfish make red light, so blue isn't the only color.\nTip: Look for \"so\" or \"because\" in the text. It marks the reason.",
         },
         {
           key: "r2-45", topic: "Author's Purpose", skill: "Analogies", category: CS, difficulty: "medium",
@@ -634,7 +634,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "is used to attract mates.",
           ],
           answer: "A",
-          explanation: "The comparison comes in a paragraph about defense: the predator lunges at the cloud \"while the shrimp escapes.\" Like ink, the cloud is a distraction for escape.",
+          explanation: "1. Note the paragraph's topic: defense.\n2. The predator lunges at the glowing cloud \"while the shrimp escapes,\" just as an octopus uses ink to escape.\nAnswer: {A}, helps the shrimp escape from predators.\nWhy the others are wrong:\n{B}: The chemicals aren't compared.\n{C}: Finding food is the anglerfish's example.\n{D}: Mating is a different paragraph.\nTip: An analogy's purpose matches the topic of the paragraph it's in.",
         },
         {
           key: "r2-46", topic: "Inferences", skill: "Applying Ideas", category: IKI, difficulty: "medium",
@@ -646,14 +646,14 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "keeping it from being seen as a dark shape by predators below.",
           ],
           answer: "D",
-          explanation: "Paragraph 4 explains that by glowing softly, an animal \"can match that light and erase its own silhouette\" when seen from below.",
+          explanation: "1. Reread paragraph 4: from below, an animal looks like a dark shape against the faint surface light.\n2. Glowing softly matches that light and \"erase[s] its own silhouette.\"\nAnswer: {D}, keeping it from being seen as a dark shape by predators below.\nWhy the others are wrong:\n{A}: The point is to be harder to see, not bigger.\n{B}: The light hides the animal; it doesn't attract prey.\n{C}: Warnings aren't mentioned.\nTip: \"Counter\" means \"against.\" Counterillumination works against the dark outline.",
         },
         {
           key: "r2-47", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
           question: "As it is used in paragraph 4, the word \"silhouette\" most nearly means:",
           choices: ["glowing light.", "body temperature.", "dark outline.", "swimming path."],
           answer: "C",
-          explanation: "The previous sentence describes the animal appearing \"as a dark shape against the faint light.\" The silhouette is that dark outline.",
+          explanation: "1. Reread the sentence before: the animal appears \"as a dark shape against the faint light.\"\n2. A silhouette is that dark outline.\nAnswer: {C}, dark outline.\nWhy the others are wrong:\n{A}: The glow is what erases the silhouette, not the silhouette itself.\n{B}: Temperature isn't mentioned.\n{D}: A path isn't a shape seen from below.\nTip: When a word is new, the sentence just before often describes it in plain words.",
         },
         {
           key: "r2-48", topic: "Inferences", skill: "Cause and Effect", category: IKI, difficulty: "hard",
@@ -665,7 +665,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "red light attracts other dragonfish for mating.",
           ],
           answer: "B",
-          explanation: "Paragraph 6 says most deep-sea animals \"cannot see red light,\" so dragonfish can light up prey \"without being noticed.\" Red actually barely travels through seawater.",
+          explanation: "1. Reread paragraph 6: most deep-sea animals \"cannot see red light.\"\n2. Dragonfish make and see red light, so they light up prey \"without being noticed.\"\nAnswer: {B}, most of their prey cannot see red light.\nWhy the others are wrong:\n{A}: Red \"barely travels\" through seawater, the opposite.\n{C}: Warming isn't mentioned.\n{D}: Mating isn't the advantage described.\nTip: Check each choice against a stated fact. Here, A flatly contradicts the text.",
         },
         {
           key: "r2-49", topic: "Inferences", skill: "Author's Claims", category: IKI, difficulty: "medium",
@@ -677,7 +677,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "bioluminescence is less common than once believed.",
           ],
           answer: "A",
-          explanation: "Scientists \"continue to find species that have never been described,\" and the picture is \"still far from complete,\" which suggests many species remain unknown.",
+          explanation: "1. Reread: scientists \"continue to find species that have never been described,\" and the picture is \"still far from complete.\"\n2. That suggests many species are still unknown.\nAnswer: {A}, many deep-sea species have yet to be discovered.\nWhy the others are wrong:\n{B}: That's the opposite of \"far from complete.\"\n{C}: Nets aren't compared.\n{D}: Nothing suggests it's less common.\nTip: \"Most strongly suggests\" means the closest, safest conclusion from the words.",
         },
         {
           key: "r2-50", topic: "Author's Purpose", skill: "Author's Tone", category: CS, difficulty: "hard",
@@ -689,7 +689,7 @@ Much of this world was unknown until recent decades. Today, remotely operated ve
             "emphasize that the signals have been fully explained.",
           ],
           answer: "A",
-          explanation: "The paragraph goes on to say the signals \"are difficult to study.\" The cautious words show that scientists have ideas but not firm answers.",
+          explanation: "1. Notice the cautious words: \"appear to\" and \"perhaps.\"\n2. The paragraph then says the signals \"are difficult to study.\"\n3. So the author shows that scientists aren't sure yet.\nAnswer: {A}, indicate that scientists' understanding of light signals is still uncertain.\nWhy the others are wrong:\n{B}: The passage describes bioluminescence as real throughout.\n{C}: \"Perhaps to recognize\" suggests a purpose, not randomness.\n{D}: Cautious words show the opposite of \"fully explained.\"\nTip: Hedging words (may, might, perhaps, appear to) signal uncertainty.",
         },
       ]),
     },

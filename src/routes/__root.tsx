@@ -8,32 +8,35 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
+import { Logo } from "@/components/act/Logo";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { COMFORT_SCRIPT } from "@/lib/comfort";
 
 function NotFoundComponent() {
+  useEffect(() => { document.title = "Page not found — ACT Ascend"; }, []);
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
+    <main id="main" className="relative flex min-h-screen flex-col overflow-hidden bg-background">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 py-5">
+      <Link to="/" aria-label="ACT Ascend home" className="self-start rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"><Logo className="whitespace-nowrap text-lg" /></Link>
+      {/* Faint contour rings: the visitor is off the map. */}
+      <svg aria-hidden="true" viewBox="-300 -300 600 600" className="pointer-events-none absolute -right-40 top-1/2 h-[46rem] w-[46rem] -translate-y-1/2 text-foreground/10">
+        {Array.from({ length: 9 }, (_, k) => <ellipse key={k} cx="0" cy="0" rx={40 + k * 32} ry={28 + k * 26} transform={`rotate(${k * 4})`} fill="none" stroke="currentColor" strokeWidth="1.5" />)}
+      </svg>
+      <div className="relative my-auto">
+        <p className="display-wide text-[7rem] leading-none sm:text-[11rem]">404</p>
+        <h1 className="mt-4 text-2xl font-semibold sm:text-3xl">This trail doesn't go anywhere.</h1>
+        <p className="mt-3 max-w-md text-muted-foreground">The page you followed doesn't exist or has moved. Head back to the start, or pick up practice where you left off.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link to="/" className="inline-flex h-12 items-center rounded-full bg-primary px-6 font-medium text-primary-foreground transition-colors hover:bg-primary-hover hover:text-accent-foreground">Back to the start</Link>
+          <Link to="/practice" className="inline-flex h-12 items-center rounded-full px-6 font-medium transition-colors hover:bg-lime hover:text-accent-foreground">Go to practice</Link>
         </div>
       </div>
-    </div>
+      </div>
+    </main>
   );
 }
 
@@ -114,7 +117,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <a href="#main" className="sr-only z-[100] rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
+        <a href="#main" className="sr-only z-[100] rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
         {children}
         <Scripts />
       </body>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp, EmptyState, PageTitle, Panel, SegmentedBar } from "@/components/act/ui";
 import { PillBarChart } from "@/components/act/PillBarChart";
+import { DayPartPanel, DifficultyPanel, InsightPanel, PacePanel, StudyCalendar } from "@/components/act/Patterns";
 import { attemptsQuery } from "@/lib/queries";
 import { accuracy, lastWeeks, topicAccuracy } from "@/lib/stats";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
@@ -34,7 +35,7 @@ function Analytics() {
   if (attemptsQ.isPending) return <Skeleton className="h-96 rounded-3xl" />;
   if (attemptsQ.isError) return <Panel><p className="text-destructive">Couldn't load your analytics. Refresh to try again.</p></Panel>;
 
-  const all = attemptsQ.data.map((a) => ({ correct: a.correct, created_at: a.created_at, time: a.time_spent_sec, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null }));
+  const all = attemptsQ.data.map((a) => ({ correct: a.correct, created_at: a.created_at, time: a.time_spent_sec, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null, difficulty: a.questions?.difficulty ?? null }));
   if (all.length === 0) {
     return (
       <div>
@@ -73,7 +74,16 @@ function Analytics() {
           );
         })}
       </div>
+      <InsightPanel list={all} />
       <TopicMap stats={topicAccuracy(all)} />
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid content-start gap-4">
+          <DifficultyPanel list={all} />
+          <StudyCalendar list={all} />
+        </div>
+        <PacePanel list={all} />
+        <DayPartPanel list={all} />
+      </div>
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Panel>
           <div className="mb-6 flex items-center justify-between">
@@ -87,11 +97,13 @@ function Analytics() {
           {mostMissed.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing missed yet. Nice.</p>
           ) : (
-            <ul className="grid gap-3">
+            <ul className="grid gap-1">
               {mostMissed.map((t) => (
-                <li key={t.topic} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                <li key={t.topic}>
+                  <Link to="/practice/session" search={{ subject: t.subject, topic: t.topic, difficulty: "mixed", count: 10, mode: "untimed" }} aria-label={`${t.topic}: missed ${t.wrong} of ${t.total}. Practice it`} className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
                   <div className="min-w-0"><p className="truncate font-medium">{t.topic}</p><p className="text-xs text-muted-foreground">{subjectLabel(t.subject)}</p></div>
                   <span className="rounded-full tone-weak px-3 py-1 text-sm font-semibold">{t.wrong} of {t.total}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -38,7 +38,7 @@ function StartingBars({ reduced, onFilled }: { reduced: boolean; onFilled: () =>
 }
 
 function IntroArtwork({ slide, reduced, onFilled }: { slide: number; reduced: boolean; onFilled: () => void }) {
-  if (slide === 0) return <div className="intro-logo-scene"><LogoMark className="intro-logo" /><div className="intro-wordmark">{APP_NAME}</div><span className="intro-art-caption">AIM HIGHER.</span></div>;
+  if (slide === 0) return <div className="intro-logo-scene"><LogoMark className="intro-logo" /><span className="intro-art-caption">AIM HIGHER.</span></div>;
   if (slide === 1) return (
     <div className="intro-chart-scene">
       <div className="mb-7 flex items-center justify-between text-sm font-semibold"><span>Your starting point</span><Target className="h-5 w-5" /></div>
