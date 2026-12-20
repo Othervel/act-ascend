@@ -2,7 +2,7 @@ export type PracticeSearch = { subject: string; topic: string; difficulty: strin
 
 const SUBJECT_IDS = ["math", "english", "reading", "science", "all"];
 const DIFFICULTIES = ["mixed", "easy", "medium", "hard"];
-const MODES = ["untimed", "timed", "diagnostic", "full_test", "missed", "bookmarks"];
+const MODES = ["untimed", "timed", "smart", "review", "diagnostic", "full_test", "missed", "bookmarks"];
 
 /** Practice links come from the address bar, so anything unknown falls back to the default. */
 export function parsePracticeSearch(s: Record<string, unknown>): PracticeSearch {

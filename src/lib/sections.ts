@@ -12,8 +12,19 @@ export const perQuestionSeconds = (subject: string) => {
 
 export const sectionSeconds = (subject: string) => (section(subject)?.minutes ?? 0) * 60;
 
-/** Same rough 1–36 scale as estimateComposite. */
-export const scaleScore = (correct: number, total: number) => Math.max(1, Math.min(36, Math.round(1 + 35 * (correct / total))));
+/** Fraction right to a 1–36 scale score. The points follow the shape of published ACT conversion tables (which vary by form): chance-level guessing lands near 12, half right near 20. */
+const CURVE: readonly (readonly [number, number])[] = [[0, 1], [0.25, 12], [0.5, 20], [0.75, 26], [0.9, 31], [1, 36]];
+export function rawToScale(fraction: number) {
+  const f = Math.max(0, Math.min(1, fraction));
+  for (let k = 1; k < CURVE.length; k++) {
+    const [x0, y0] = CURVE[k - 1]!;
+    const [x1, y1] = CURVE[k]!;
+    if (f <= x1) return Math.round(y0 + ((f - x0) / (x1 - x0)) * (y1 - y0));
+  }
+  return 36;
+}
+
+export const scaleScore = (correct: number, total: number) => rawToScale(total > 0 ? correct / total : 0);
 
 /** Since 2025 the ACT composite averages English, Math and Reading; Science is scored on its own. */
 export const COMPOSITE_SECTIONS: readonly string[] = ["english", "math", "reading"];

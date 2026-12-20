@@ -1,7 +1,7 @@
 -- Security pass: the database grades answers, answer keys stay hidden until a student answers,
 -- profile fields have limits, feedback and reports are rate limited, and has_role only answers about yourself.
--- Apply together with the app release that calls submit_answers and question_keys: older app builds
--- insert attempts directly and read correct_index, which this migration stops.
+-- Needs 0008_learning_signals first (confidence and mistake columns). Apply together with the app release that
+-- calls submit_answers and question_keys: older app builds insert attempts directly and read correct_index, which this stops.
 
 -- One transaction: if any step fails nothing changes, so the old app keeps working and the file can be run again.
 begin;
@@ -33,13 +33,15 @@ revoke all on function public.question_keys(uuid[]) from public, anon;
 grant execute on function public.question_keys(uuid[]) to authenticated;
 
 -- 2. Grading. Attempts are written only here, graded against the stored key.
--- answers: [{"question_id": uuid, "selected": int or null}, ...]; p_seconds goes on the first answer.
-create or replace function public.submit_answers(answers jsonb, p_session uuid default null, p_mode text default 'untimed', p_seconds int default 0)
-returns table (question_id uuid, correct boolean, correct_index int, explanation text)
+-- answers: [{"question_id": uuid, "selected": int or null, "seconds": int, "confidence": 1-3 or null}, ...]
+-- Tests (diagnostic, full_test) get no keys back, so a student can't peek and then change a test answer.
+create or replace function public.submit_answers(answers jsonb, p_session uuid default null, p_mode text default 'untimed')
+returns table (attempt_id uuid, question_id uuid, correct boolean, correct_index int, explanation text)
 language plpgsql volatile security definer set search_path = public as $$
 #variable_conflict use_column
 declare
   uid uuid := auth.uid();
+  hide boolean := p_mode in ('diagnostic', 'full_test');
 begin
   if uid is null then
     raise exception 'sign in first' using errcode = '42501';
@@ -47,7 +49,7 @@ begin
   if jsonb_typeof(answers) is distinct from 'array' or jsonb_array_length(answers) not between 1 and 200 then
     raise exception 'send 1 to 200 answers' using errcode = '22023';
   end if;
-  if p_mode not in ('untimed', 'timed', 'diagnostic', 'full_test', 'missed', 'bookmarks', 'daily') then
+  if p_mode not in ('untimed', 'timed', 'smart', 'review', 'diagnostic', 'full_test', 'missed', 'bookmarks', 'daily') then
     raise exception 'unknown mode' using errcode = '22023';
   end if;
   if p_session is not null and not exists (select 1 from public.sessions s where s.id = p_session and s.user_id = uid) then
@@ -60,27 +62,60 @@ begin
 
   return query
   with input as (
-    select (e->>'question_id')::uuid as qid, (e->>'selected')::int as sel, t.ord
+    select (e->>'question_id')::uuid as qid, (e->>'selected')::int as sel, (e->>'seconds')::int as secs, (e->>'confidence')::int as conf, t.ord
     from jsonb_array_elements(answers) with ordinality as t(e, ord)
   ),
   graded as (
-    select i.qid, i.ord, q.correct_index as key, q.explanation as expl,
-      case when i.sel between 0 and jsonb_array_length(q.choices) - 1 then i.sel end as sel
+    select gen_random_uuid() as aid, i.qid, i.ord, q.correct_index as key, q.explanation as expl,
+      case when i.sel between 0 and jsonb_array_length(q.choices) - 1 then i.sel end as sel,
+      least(greatest(coalesce(i.secs, 0), 0), 3600) as secs,
+      case when i.conf between 1 and 3 then i.conf end as conf
     from input i
     join public.questions q on q.id = i.qid
   ),
   saved as (
-    insert into public.attempts (user_id, question_id, selected_index, correct, time_spent_sec, mode, session_id)
-    select uid, g.qid, g.sel, coalesce(g.sel = g.key, false),
-      case when g.ord = 1 then least(greatest(coalesce(p_seconds, 0), 0), 3600) else 0 end,
-      p_mode, p_session
+    insert into public.attempts (id, user_id, question_id, selected_index, correct, time_spent_sec, confidence, mode, session_id)
+    select g.aid, uid, g.qid, g.sel, coalesce(g.sel = g.key, false), g.secs, g.conf, p_mode, p_session
     from graded g
     returning 1
   )
-  select g.qid, coalesce(g.sel = g.key, false), g.key, g.expl from graded g order by g.ord;
+  select g.aid, g.qid,
+    case when hide then null else coalesce(g.sel = g.key, false) end,
+    case when hide then null else g.key end,
+    case when hide then null else g.expl end
+  from graded g order by g.ord;
 end $$;
-revoke all on function public.submit_answers(jsonb, uuid, text, int) from public, anon;
-grant execute on function public.submit_answers(jsonb, uuid, text, int) to authenticated;
+revoke all on function public.submit_answers(jsonb, uuid, text) from public, anon;
+grant execute on function public.submit_answers(jsonb, uuid, text) to authenticated;
+
+-- Tests let a student go back and change an answer within a section; only test answers can change, and they are regraded here.
+create or replace function public.change_test_answer(p_attempt uuid, p_selected int, p_seconds int default 0)
+returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  update public.attempts a
+  set selected_index = case when p_selected between 0 and jsonb_array_length(q.choices) - 1 then p_selected end,
+      correct = coalesce(p_selected = q.correct_index, false),
+      time_spent_sec = least(greatest(coalesce(p_seconds, 0), 0), 3600)
+  from public.questions q
+  where a.id = p_attempt and a.user_id = auth.uid() and a.mode in ('diagnostic', 'full_test') and q.id = a.question_id;
+  if not found then
+    raise exception 'not your test answer' using errcode = '42501';
+  end if;
+end $$;
+revoke all on function public.change_test_answer(uuid, int, int) from public, anon;
+grant execute on function public.change_test_answer(uuid, int, int) to authenticated;
+
+-- The student's own tag for why an answer was wrong (the column's check lists the allowed tags).
+create or replace function public.tag_mistake(p_attempt uuid, p_mistake text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  update public.attempts set mistake = p_mistake where id = p_attempt and user_id = auth.uid();
+  if not found then
+    raise exception 'not your answer' using errcode = '42501';
+  end if;
+end $$;
+revoke all on function public.tag_mistake(uuid, text) from public, anon;
+grant execute on function public.tag_mistake(uuid, text) to authenticated;
 
 -- Students can still read and delete their own attempts, but not write or edit them.
 revoke insert, update on public.attempts from authenticated;

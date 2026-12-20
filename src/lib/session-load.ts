@@ -1,0 +1,90 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { QUESTION_COLUMNS, attemptsQuery } from "@/lib/queries";
+import { assembleSession, dueReviews, groupByPassage, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
+import { DIAGNOSTIC_PER_SECTION, wholePassages } from "@/lib/sections";
+import { stillMissed } from "@/lib/stats";
+import { SUBJECTS, type Subject } from "@/config/app";
+import type { PracticeSearch } from "@/lib/practice-search";
+
+const SELECT = `${QUESTION_COLUMNS}, passages(title, body, figure_url)`;
+// Diagnostic questions stay out of everyday practice so the diagnostic is still fresh when a student takes it.
+const NOT_DIAGNOSTIC = "source_tag.is.null,source_tag.not.like.diag-*";
+const PASSAGE_SUBJECTS = new Set(["english", "reading", "science"]);
+const RECENT_DAYS = 3;
+const shuffle = <T,>(list: readonly T[]) => [...list].sort(() => Math.random() - 0.5);
+
+const questionRows = () => supabase.from("questions").select(SELECT);
+export type SessionQuestion = NonNullable<Awaited<ReturnType<typeof questionRows>>["data"]>[number];
+export type LoadedSession = { questions: SessionQuestion[]; pool: SessionQuestion[] };
+
+async function byIds(ids: readonly string[]) {
+  if (ids.length === 0) return [];
+  const { data, error } = await questionRows().in("id", [...ids]);
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Smart and review sets come from the student's own history; the rest follow the search. `pool` feeds follow-up questions. */
+export async function loadSession(s: PracticeSearch, userId: string, qc: QueryClient): Promise<LoadedSession> {
+  if (s.mode === "smart" || s.mode === "review") {
+    const learn = learnAttempts(await qc.fetchQuery(attemptsQuery(userId)));
+    const subject = SUBJECTS.some((x) => x.id === s.subject) ? (s.subject as Subject) : "all";
+    if (s.mode === "review") {
+      const due = dueReviews(reviewSchedule(learn)).filter((r) => subject === "all" || r.subject === subject).slice(0, s.count);
+      const order = new Map(due.map((r, k) => [r.question_id, k]));
+      const rows = await byIds(due.map((r) => r.question_id));
+      return { questions: groupByPassage(rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))), pool: [] };
+    }
+    const plan = planSession(learn, { count: s.count, subject });
+    const since = Date.now() - RECENT_DAYS * 86_400_000;
+    const recent = new Set(learn.filter((a) => new Date(a.created_at).getTime() >= since).map((a) => a.question_id));
+    const topics = [...new Set(plan.focus.map((f) => f.topic))];
+    const [reviews, candidates] = await Promise.all([
+      byIds(plan.reviews.map((r) => r.question_id)),
+      topics.length
+        ? questionRows().in("topic", topics).or(NOT_DIAGNOSTIC).limit(600).then(({ data, error }) => { if (error) throw error; return data ?? []; })
+        : Promise.resolve([]),
+    ]);
+    return assembleSession(plan, reviews, candidates, s.count, recent);
+  }
+  if (s.mode === "diagnostic" && s.subject !== "all") {
+    const { data, error } = await questionRows().eq("source_tag", `diag-${s.subject}`).order("position");
+    if (error) throw error;
+    return { questions: data ?? [], pool: [] };
+  }
+  if (s.mode === "diagnostic" || s.mode === "full_test") {
+    const sets = await Promise.all(
+      SUBJECTS.map(async (sub) => {
+        const { data, error } = await questionRows().eq("subject", sub.id).or(NOT_DIAGNOSTIC).limit(300);
+        if (error) throw error;
+        if (s.mode === "full_test") return wholePassages(data ?? [], sub.questions);
+        // The quick all-section check takes a few loose questions per section; whole passages would make it long.
+        return shuffle(data ?? []).slice(0, DIAGNOSTIC_PER_SECTION).sort((a, b) => (a.passage_id ?? "").localeCompare(b.passage_id ?? "") || (a.position ?? 0) - (b.position ?? 0));
+      }),
+    );
+    return { questions: sets.flat(), pool: [] };
+  }
+  let query = questionRows();
+  if (s.subject !== "all") query = query.eq("subject", s.subject);
+  if (s.topic !== "all") query = query.eq("topic", s.topic);
+  if (s.difficulty !== "mixed") query = query.eq("difficulty", s.difficulty);
+  if (s.mode === "missed" || s.mode === "bookmarks") {
+    const { data: rows, error: idsError } =
+      s.mode === "missed"
+        ? await supabase.from("attempts").select("question_id, correct, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(2000)
+        : await supabase.from("bookmarks").select("question_id").eq("user_id", userId);
+    if (idsError) throw idsError;
+    const ids = s.mode === "missed" ? stillMissed(rows as { question_id: string; correct: boolean; created_at: string }[]) : [...new Set((rows ?? []).map((m) => m.question_id))];
+    if (ids.length === 0) return { questions: [], pool: [] };
+    const { data, error } = await query.in("id", ids).limit(300);
+    if (error) throw error;
+    return { questions: groupByPassage(data ?? []), pool: [] };
+  }
+  const { data, error } = await query.or(NOT_DIAGNOSTIC).limit(300);
+  if (error) throw error;
+  const all = data ?? [];
+  const questions = PASSAGE_SUBJECTS.has(s.subject) ? wholePassages(all, s.count) : shuffle(all).slice(0, s.count);
+  const used = new Set(questions.map((q) => q.id));
+  return { questions, pool: all.filter((q) => !used.has(q.id)) };
+}

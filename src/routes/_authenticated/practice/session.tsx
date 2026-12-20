@@ -1,31 +1,31 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Bookmark, Check, Clock, Database, Flag, Flame, Keyboard, Map as MapIcon, PartyPopper, RotateCcw, Target, Timer, Trophy, X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Eye, EyeOff, Flag, Flame, Keyboard, ListChecks, Map as MapIcon, MessageSquareWarning, PartyPopper, Timer, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CountUp, EmptyState, Panel, ProgressRing } from "@/components/act/ui";
+import { EmptyState, Panel, PillTabs } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
 import { Explanation } from "@/components/act/Explanation";
 import { LessonCard } from "@/components/act/LessonCard";
-import { lessonFor } from "@/config/lessons";
-import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
-import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
-import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, formatClock, perQuestionSeconds, sectionScores, sectionSeconds, wholePassages } from "@/lib/sections";
 import { PassageView } from "@/components/act/PassageView";
-import { withLetters } from "@/lib/explain";
 import { DiagnosticReport } from "@/components/act/DiagnosticReport";
-import { APP_NAME, SUBJECTS, choiceLetters, subjectLabel, type Subject } from "@/config/app";
-import { cn } from "@/lib/utils";
+import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
+import { ReportDialog } from "@/components/practice/ReportDialog";
+import { SessionResults, type Result } from "@/components/practice/SessionResults";
+import { lessonFor } from "@/config/lessons";
+import { APP_NAME, choiceLetters, subjectLabel, type Subject } from "@/config/app";
+import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
+import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
+import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/session-load";
+import { CONFIDENCE_LEVELS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
+import { answerKeys, bookmarkIdsQuery, changeTestAnswer, submitAnswers, tagMistake, type Answer, type AnswerKey } from "@/lib/queries";
+import { withLetters } from "@/lib/explain";
+import { useAskConfidence, useFocusPractice, usePredictFirst, setPredictFirst } from "@/lib/comfort";
 import { play } from "@/lib/sfx";
-import { confetti } from "@/lib/confetti";
-import { stillMissed } from "@/lib/stats";
-import { QUESTION_COLUMNS, answerKeys, submitAnswers, type AnswerKey } from "@/lib/queries";
-import { useFocusPractice } from "@/lib/comfort";
-import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/session")({
   validateSearch: parsePracticeSearch,
@@ -33,144 +33,153 @@ export const Route = createFileRoute("/_authenticated/practice/session")({
   component: Session,
 });
 
-const SELECT = `${QUESTION_COLUMNS}, passages(title, body, figure_url)`;
-// Diagnostic questions stay out of everyday practice so the diagnostic is still fresh when a student takes it.
-const NOT_DIAGNOSTIC = "source_tag.is.null,source_tag.not.like.diag-*";
-const PASSAGE_SUBJECTS = new Set(["english", "reading", "science"]);
-const shuffle = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 const SESSION_TYPE: Record<string, string> = { diagnostic: "diagnostic", full_test: "full_test" };
-const EMPTY: Record<string, string> = { missed: "No mistakes left to review. Every question you missed, you've since gotten right.", bookmarks: "You haven't bookmarked any questions yet." };
-
-async function loadQuestions(s: PracticeSearch, userId: string) {
-  if (s.mode === "diagnostic" && s.subject !== "all") {
-    const { data, error } = await supabase.from("questions").select(SELECT).eq("source_tag", `diag-${s.subject}`).order("position");
-    if (error) throw error;
-    return data ?? [];
-  }
-  if (s.mode === "diagnostic" || s.mode === "full_test") {
-    const sets = await Promise.all(
-      SUBJECTS.map(async (sub) => {
-        const { data, error } = await supabase.from("questions").select(SELECT).eq("subject", sub.id).or(NOT_DIAGNOSTIC).limit(300);
-        if (error) throw error;
-        if (s.mode === "full_test") return wholePassages(data ?? [], sub.questions);
-        // The quick all-section check takes a few loose questions per section; whole passages would make it long.
-        return shuffle(data ?? []).slice(0, DIAGNOSTIC_PER_SECTION).sort((a, b) => (a.passage_id ?? "").localeCompare(b.passage_id ?? "") || (a.position ?? 0) - (b.position ?? 0));
-      }),
-    );
-    return sets.flat();
-  }
-  let query = supabase.from("questions").select(SELECT);
-  if (s.subject !== "all") query = query.eq("subject", s.subject);
-  if (s.topic !== "all") query = query.eq("topic", s.topic);
-  if (s.difficulty !== "mixed") query = query.eq("difficulty", s.difficulty);
-  if (s.mode === "missed" || s.mode === "bookmarks") {
-    const { data: rows, error: idsError } =
-      s.mode === "missed"
-        ? await supabase.from("attempts").select("question_id, correct, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(2000)
-        : await supabase.from("bookmarks").select("question_id").eq("user_id", userId);
-    if (idsError) throw idsError;
-    const ids = s.mode === "missed" ? stillMissed(rows as { question_id: string; correct: boolean; created_at: string }[]) : [...new Set((rows ?? []).map((m) => m.question_id))];
-    if (ids.length === 0) return [];
-    query = query.in("id", ids);
-  } else query = query.or(NOT_DIAGNOSTIC);
-  const { data, error } = await query.limit(300);
-  if (error) throw error;
-  return PASSAGE_SUBJECTS.has(s.subject) ? wholePassages(data ?? [], s.count) : shuffle(data ?? []).slice(0, s.count);
-}
-
-async function loadByIds(ids: string[]) {
-  const { data, error } = await supabase.from("questions").select(SELECT).in("id", ids);
-  if (error) throw error;
-  const byId = new Map((data ?? []).map((q) => [q.id, q]));
-  return ids.flatMap((id) => byId.get(id) ?? []);
-}
-
-// Tests and diagnostics survive a reload: same questions, same answers, same clock.
-type Saved = { ids: string[]; i: number; results: Result[]; deadline: number | null; session: string | null; at: number };
-const resumable = (s: PracticeSearch) => s.mode === "diagnostic" || s.mode === "full_test";
-const saveKey = (s: PracticeSearch) => `act-ascend:test:${s.mode}:${s.subject}:v1`;
-function readSaved(s: PracticeSearch): Saved | null {
-  if (!resumable(s)) return null;
-  try {
-    const v = JSON.parse(readWelcomePreference(saveKey(s)) ?? "null") as Saved | null;
-    return v && Array.isArray(v.ids) && Date.now() - v.at < 24 * 60 * 60 * 1000 ? v : null;
-  } catch { return null; }
-}
-const clearSaved = (s: PracticeSearch) => writeWelcomePreference(saveKey(s), "null");
+const EMPTY: Record<string, { title: string; body: string }> = {
+  missed: { title: "All caught up", body: "No mistakes left to retry. Every question you missed, you've since gotten right." },
+  bookmarks: { title: "No bookmarks yet", body: "Tap the bookmark on any question to save it here." },
+  review: { title: "Nothing due today", body: "Questions you miss come back on a schedule: the next day, then 3 days later, then a week. Check back tomorrow, or start today's set." },
+};
+const MAX_FOLLOW_UPS = 3;
 
 function Session() {
   const s = Route.useSearch();
   const { user } = Route.useRouteContext();
-  const q = useQuery({
-    queryKey: ["practice-set", s],
-    queryFn: async () => {
-      const saved = readSaved(s);
-      if (saved) {
-        const list = await loadByIds(saved.ids);
-        if (list.length === saved.ids.length) return list;
-        clearSaved(s);
-      }
-      return loadQuestions(s, user.id);
-    },
-    staleTime: Infinity,
-  });
-  if (q.isPending) return <Skeleton className="h-96 rounded-3xl" />;
-  if (q.isError) return <Panel><p className="text-destructive">Couldn't load questions.</p></Panel>;
-  if (q.data.length === 0)
-    return <EmptyState icon={s.mode === "missed" ? PartyPopper : Database} title={s.mode === "missed" ? "All caught up!" : "No questions yet"} body={EMPTY[s.mode] ?? "The question bank is still being built."} action={<Button asChild className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>} />;
-  return <Run key={q.data.map((x) => x.id).join()} s={s} user={user} list={q.data} />;
+  const qc = useQueryClient();
+  // gcTime 0: smart and review sets depend on history, so a new visit always builds a fresh set.
+  const q = useQuery({ queryKey: ["practice-set", s], queryFn: () => loadSession(s, user.id, qc), staleTime: Infinity, gcTime: 0 });
+
+  if (q.isPending) return <SessionSkeleton />;
+  if (q.isError)
+    return (
+      <Panel className="grid justify-items-start gap-3">
+        <h1 className="text-lg font-semibold">Couldn't load questions</h1>
+        <p className="text-sm text-muted-foreground">Check your connection and try again.</p>
+        <Button className="rounded-full" onClick={() => void q.refetch()}>Try again</Button>
+      </Panel>
+    );
+  if (q.data.questions.length === 0) {
+    const empty = EMPTY[s.mode] ?? { title: "No questions yet", body: "The question bank is still being built." };
+    return (
+      <EmptyState
+        icon={s.mode === "missed" || s.mode === "review" ? PartyPopper : Database}
+        title={empty.title}
+        body={empty.body}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            {s.mode === "review" && <Button asChild className="rounded-full"><Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "smart" }}>Start today's set</Link></Button>}
+            <Button asChild variant={s.mode === "review" ? "outline" : "default"} className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
+          </div>
+        }
+      />
+    );
+  }
+  return <Runner key={q.dataUpdatedAt} s={s} userId={user.id} initial={q.data} onRestart={() => void q.refetch()} />;
 }
 
-function Run({ s, user, list }: { s: PracticeSearch; user: { id: string }; list: Awaited<ReturnType<typeof loadQuestions>> }) {
-  const [saved] = useState(() => {
-    const v = readSaved(s);
-    return v && v.ids.join() === list.map((x) => x.id).join() && v.i < list.length ? v : null;
-  });
-  const [i, setI] = useState(saved?.i ?? 0);
-  const [sel, setSel] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
-  const [crossed, setCrossed] = useState<number[]>([]);
-  const [results, setResults] = useState<Result[]>(saved?.results ?? []);
-  const [keys, setKeys] = useState<Map<string, AnswerKey>>(new Map());
-  const [grading, setGrading] = useState(false);
-  const [final, setFinal] = useState<Map<string, AnswerKey> | null>(null);
-  const [finalError, setFinalError] = useState(false);
-  const [pane, setPane] = useState<"passage" | "question">("passage");
+function SessionSkeleton() {
+  return (
+    <div className="grid gap-4" aria-busy="true" aria-label="Loading questions">
+      <div className="flex items-center justify-between"><Skeleton className="h-6 w-16 rounded-full" /><Skeleton className="h-10 w-48 rounded-full" /></div>
+      <Skeleton className="h-2 rounded-full" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Skeleton className="h-[28rem] rounded-3xl" />
+        <Skeleton className="h-[28rem] rounded-3xl" />
+      </div>
+    </div>
+  );
+}
+
+type Entry = {
+  selected: number | null;
+  crossed: number[];
+  flagged: boolean;
+  confidence: Confidence | null;
+  mistake: MistakeType | null;
+  attemptId: string | null;
+  /** What is saved for this question in a test, so revisits only write when the answer changes. */
+  saved: number | null | undefined;
+  seconds: number;
+  /** Practice: answered and revealed. Test: its section is finished. */
+  done: boolean;
+  note: "follow-up" | "harder" | null;
+  /** The answer key, from the database once it has graded this answer (tests: at the end). */
+  key: AnswerKey | null;
+};
+const blank = (): Entry => ({ selected: null, crossed: [], flagged: false, confidence: null, mistake: null, attemptId: null, saved: undefined, seconds: 0, done: false, note: null, key: null });
+
+function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: string; initial: LoadedSession; onRestart: () => void }) {
+  const qc = useQueryClient();
+  const [list, setList] = useState<SessionQuestion[]>(initial.questions);
+  const pool = useRef(initial.pool);
+  const [i, setI] = useState(0);
+  const [over, setOver] = useState(false);
+  // Questions before `floor` belong to finished test sections, which (like the real ACT) can't be reopened.
+  const [floor, setFloor] = useState(0);
   const [combo, setCombo] = useState(0);
-  const focus = useFocusPractice();
-  const [deadline, setDeadline] = useState<number | null>(saved?.deadline ?? null);
-  const [now, setNow] = useState(() => Date.now());
-  const calc = useDesmosCalculator();
-  const start = useRef(Date.now());
-  const sessionId = useRef<PromiseLike<string | null> | null>(saved?.session ? Promise.resolve(saved.session) : null);
-  const savedSession = useRef<string | null>(saved?.session ?? null);
-  const pending = useRef<Promise<unknown>[]>([]);
-  const finished = useRef(false);
   const [showKeys, setShowKeys] = useState(false);
+  const [showNav, setShowNav] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [pane, setPane] = useState<"passage" | "question">("passage");
+  const [hideTimer, setHideTimer] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const [deadline, setDeadline] = useState<number | null>(null);
+  const [grading, setGrading] = useState(false);
+  const [scored, setScored] = useState<"pending" | "ok" | "error">("pending");
+  const [now, setNow] = useState(() => Date.now());
+  // Entries live in a ref so async saves always read the latest answer; `render` repaints after each change.
+  const store = useRef<Record<string, Entry>>({});
+  const [, render] = useReducer((n: number) => n + 1, 0);
+  const focus = useFocusPractice();
+  const askConfidence = useAskConfidence();
+  const predict = usePredictFirst();
+  const calc = useDesmosCalculator();
+  const bookmarks = useQuery(bookmarkIdsQuery(userId));
+  const start = useRef(Date.now());
+  const sessionId = useRef<PromiseLike<string | null> | null>(null);
+  const saves = useRef(new Map<string, Promise<void>>());
+  const inflight = useRef<PromiseLike<unknown>[]>([]);
+  const followUps = useRef(0);
+  const sectionDeadlines = useRef(new Map<string, number>());
+  const lastPassage = useRef<string | null>(null);
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
 
-  const cur = list[i];
-  const sectioned = s.mode === "diagnostic" || s.mode === "full_test";
+  const test = s.mode === "diagnostic" || s.mode === "full_test";
   const sectionDiag = s.mode === "diagnostic" && s.subject !== "all";
-  // Tests and diagnostics hold answers until the end, like the real ACT.
-  const reveal = !sectioned;
+  const cur = over ? undefined : list[i];
+  const get = (id: string) => store.current[id] ?? blank();
+  const patch = (id: string, p: Partial<Entry>) => { store.current = { ...store.current, [id]: { ...get(id), ...p } }; render(); };
+  const e = cur ? get(cur.id) : blank();
+  const sectionStart = (k: number) => { let a = k; while (a > 0 && list[a - 1]?.subject === list[k]?.subject) a--; return a; };
+  const sectionEnd = (k: number) => { let b = k; while (b < list.length && list[b]?.subject === list[k]?.subject) b++; return b; };
   const remaining = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
+  const collect = (): Result[] => list.flatMap((x) => {
+    const en = store.current[x.id];
+    return en?.done ? [{ id: x.id, selected: en.selected, subject: x.subject, topic: x.topic, difficulty: x.difficulty, correct: en.key !== null && en.selected === en.key.correct_index, seconds: en.seconds, confidence: en.confidence, mistake: en.mistake }] : [];
+  });
+  const results = collect();
 
   useEffect(() => {
     start.current = Date.now();
-    setSel(null);
-    setDone(false);
-    setCrossed([]);
-    if (!cur) return setDeadline(null);
-    // Back on the question a reload left off at: keep the saved clock instead of starting a new one.
-    if (saved && i === saved.i && saved.deadline !== null) { setNow(Date.now()); return; }
-    const newSection = i === 0 || list[i - 1]?.subject !== cur.subject;
+    setRevealed(false);
+    setConfirmFinish(false);
+    if (!cur) { setDeadline(null); return; }
+    setPane(cur.passage_id && cur.passage_id !== lastPassage.current ? "passage" : "question");
+    lastPassage.current = cur.passage_id;
     if (s.mode === "timed") setDeadline(Date.now() + perQuestionSeconds(cur.subject) * 1000);
-    else if (s.mode === "full_test" && newSection) setDeadline(Date.now() + sectionSeconds(cur.subject) * 1000);
-    else if (sectionDiag && i === 0) setDeadline(Date.now() + list.length * perQuestionSeconds(cur.subject) * 1000);
+    else if (s.mode === "full_test" || sectionDiag) {
+      // One clock per section, started the first time the section opens, so moving back and forth doesn't reset it.
+      const key = sectionDiag ? "all" : cur.subject;
+      let d = sectionDeadlines.current.get(key);
+      if (d === undefined) {
+        d = Date.now() + (sectionDiag ? list.length * perQuestionSeconds(cur.subject) : sectionSeconds(cur.subject)) * 1000;
+        sectionDeadlines.current.set(key, d);
+      }
+      setDeadline(d);
+    }
     setNow(Date.now());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per question, not per list identity
-  }, [i, cur?.id]);
+  }, [i, cur?.id, over]);
 
   useEffect(() => {
     if (deadline === null) return;
@@ -180,89 +189,30 @@ function Run({ s, user, list }: { s: PracticeSearch; user: { id: string }; list:
 
   useEffect(() => {
     if (remaining !== 0 || !cur) return;
-    if (s.mode === "timed" && !done) void answer(null);
-    if (s.mode === "full_test" || sectionDiag) void skipRestOfSection();
+    if (s.mode === "timed" && !e.done) void submit(null, null);
+    if (test) finishSection(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once when the clock reaches zero
   }, [remaining]);
 
-  // Save progress after every move; a finished set clears it.
-  useEffect(() => {
-    if (!resumable(s)) return;
-    if (!cur) return clearSaved(s);
-    writeWelcomePreference(saveKey(s), JSON.stringify({ ids: list.map((x) => x.id), i, results, deadline, session: savedSession.current, at: Date.now() } satisfies Saved));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- written on progress, not on every render
-  }, [i, results, deadline]);
-
-  useEffect(() => {
-    if (!saved) return;
-    toast("Picked up where you left off.", { id: "resume-test", action: { label: "Start over", onClick: () => { clearSaved(s); window.location.reload(); } } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on resume
-  }, []);
-
-  // Leaving a test mid-way asks first. Progress is saved either way.
-  const inTest = resumable(s) && cur !== undefined;
-  useEffect(() => {
-    if (!inTest) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [inTest]);
-
-  // Phones: hide the bottom menu bar while answering; Exit is at the top.
-  useEffect(() => {
-    document.documentElement.dataset["practice"] = "";
-    return () => { delete document.documentElement.dataset["practice"]; };
-  }, []);
-
-  // A new passage opens on the passage tab (phones only).
-  useEffect(() => setPane("passage"), [cur?.passage_id]);
-
-  // At the end, wait for every answer to save, then fetch the keys and grade from them.
-  async function gradeAll() {
-    setFinalError(false);
+  // At the end, wait for every save, then (tests) fetch the keys the database kept back, and score from them.
+  async function scoreSet() {
+    setScored("pending");
+    await Promise.allSettled(inflight.current);
     try {
-      await Promise.all(pending.current);
-      setFinal(await answerKeys(list.map((x) => x.id)));
+      if (test) for (const [id, key] of await answerKeys(list.map((x) => x.id))) patch(id, { key });
     } catch {
-      setFinalError(true);
+      setScored("error");
+      return;
     }
+    setScored("ok");
+    void qc.invalidateQueries({ queryKey: ["attempts", userId] });
+    const id = await sessionId.current;
+    if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString(), score_json: sectionScores(collect()) }).eq("id", id);
   }
   useEffect(() => {
-    if (!cur && !final) void gradeAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the set ends
-  }, [cur]);
-
-  useEffect(() => {
-    if (!final || finished.current || !sessionId.current) return;
-    finished.current = true;
-    const pendingId = sessionId.current;
-    void (async () => {
-      const id = await pendingId;
-      if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString() }).eq("id", id);
-    })();
-  }, [final]);
-
-  // Read through a ref so the single listener always sees this render's state.
-  onKey.current = (e) => {
-    const t = e.target as HTMLElement | null;
-    if (e.ctrlKey || e.metaKey || e.altKey || !cur || t?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
-    if (e.key === "?") { setShowKeys((v) => !v); return; }
-    const count = Array.isArray(cur.choices) ? cur.choices.length : 0;
-    const key = e.key.toUpperCase();
-    const k = /^[1-9]$/.test(key) ? Number(key) - 1 : choiceLetters(cur.subject, i + 1, count).indexOf(key);
-    if (!done && k >= 0 && k < count) { e.preventDefault(); setSel(k); return; }
-    if (key === "X" && !done && sel !== null) { const x = sel; setCrossed((c) => (c.includes(x) ? c.filter((y) => y !== x) : [...c, x])); return; }
-    // Enter on a focused button already clicks it.
-    if (e.key === "Enter" && !t?.closest("button, a")) {
-      e.preventDefault();
-      if (done) goNext(); else if (sel !== null) void answer(sel);
-    }
-  };
-  useEffect(() => {
-    const f = (e: KeyboardEvent) => onKey.current(e);
-    window.addEventListener("keydown", f);
-    return () => window.removeEventListener("keydown", f);
-  }, []);
+    if (over) void scoreSet();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the set ends
+  }, [over]);
 
   useEffect(() => {
     if (!focus) return;
@@ -270,281 +220,419 @@ function Run({ s, user, list }: { s: PracticeSearch; user: { id: string }; list:
     return () => { delete document.documentElement.dataset["focus"]; };
   }, [focus]);
 
+  // Read through a ref so the single listener always sees this render's state.
+  onKey.current = (ev) => {
+    const t = ev.target as HTMLElement | null;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || !cur || t?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+    if (ev.key === "?") { setShowKeys((v) => !v); return; }
+    if (test && ev.key === "ArrowRight") { ev.preventDefault(); forward(); return; }
+    if (test && ev.key === "ArrowLeft") { ev.preventDefault(); go(i - 1); return; }
+    const key = ev.key.toUpperCase();
+    if (test && key === "M") { patch(cur.id, { flagged: !e.flagged }); return; }
+    const k = /^[1-9]$/.test(key) ? Number(key) - 1 : letters.indexOf(key);
+    if (!e.done && !covered && k >= 0 && k < choices.length) { ev.preventDefault(); patch(cur.id, { selected: k }); return; }
+    if (key === "X" && !e.done && e.selected !== null) { cross(e.selected); return; }
+    // Enter on a focused button already clicks it.
+    if (ev.key === "Enter" && !t?.closest("button, a")) {
+      ev.preventDefault();
+      if (test) forward();
+      else if (e.done) next();
+      else if (e.selected !== null) void submit(e.selected, null);
+    }
+  };
+  useEffect(() => {
+    const f = (ev: KeyboardEvent) => onKey.current(ev);
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, []);
+
   const getSessionId = () =>
     (sessionId.current ??= supabase
       .from("sessions")
-      .insert({ user_id: user.id, type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject })
+      .insert({ user_id: userId, type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject })
       .select("id")
       .single()
-      .then((r) => (savedSession.current = r.data?.id ?? null)));
+      .then((r) => r.data?.id ?? null));
 
-  /** Saves answers; the database grades them. Resolves to the graded rows, or null if saving failed. */
-  function save(items: { id: string; selected: number | null }[]) {
-    const seconds = Math.round((Date.now() - start.current) / 1000);
-    const p = (async () => {
-      try {
-        const session = await getSessionId();
-        return await submitAnswers(items.map((a) => ({ question_id: a.id, selected: a.selected })), { mode: s.mode, session, seconds });
-      } catch (e) {
-        toast.error(e instanceof Error && e.message.startsWith("Too many") ? e.message : "Couldn't save your answer.");
-        return null;
-      }
-    })();
-    pending.current.push(p);
+  function track<T>(p: Promise<T>) {
+    inflight.current.push(p);
     return p;
   }
 
-  // Reset in the same render as the move so a fast keypress never sees the last question's state.
-  function goNext() {
-    setSel(null);
-    setDone(false);
-    setCrossed([]);
-    setI(i + 1);
+  /** Saves answers; the database grades them. Resolves to the graded rows, or null if saving failed. */
+  async function save(rows: Answer[]) {
+    try {
+      const session = await getSessionId();
+      return await submitAnswers(rows, { mode: s.mode, session });
+    } catch (err) {
+      toast.error(err instanceof Error && err.message.startsWith("Too many") ? err.message : "Couldn't save your answer.");
+      return null;
+    }
   }
 
-  async function answer(selected: number | null) {
-    if (!cur || done || grading) return;
-    const q = cur;
+  // ---- practice
+
+  async function submit(selected: number | null, confidence: Confidence | null) {
+    if (!cur || e.done || grading) return;
+    const item = cur;
     const seconds = Math.round((Date.now() - start.current) / 1000);
-    const result = { id: q.id, selected, subject: q.subject, topic: q.topic, seconds };
-    if (!reveal) {
-      // Tests reveal nothing until the end, where gradeAll scores every answer.
-      setResults((r) => [...r, { ...result, correct: false }]);
-      play("tick");
-      goNext();
-      void save([{ id: q.id, selected }]);
-      return;
-    }
+    // The database grades the answer and only then sends back the key.
     setGrading(true);
-    const row = (await save([{ id: q.id, selected }]))?.[0];
+    const row = (await track(save([{ question_id: item.id, selected, seconds, confidence }])))?.[0];
     setGrading(false);
-    if (!row) return;
-    setKeys((k) => new Map(k).set(q.id, { correct_index: row.correct_index, explanation: row.explanation }));
-    setDone(true);
-    setResults((r) => [...r, { ...result, correct: row.correct }]);
-    if (!row.correct) { play("wrong"); setCombo(0); }
+    if (!row || row.correct_index === null) return;
+    const correct = row.correct === true;
+    let note: Entry["note"] = null;
+    let nextList = list;
+    const used = new Set(list.map((x) => x.id));
+    if (!correct && (s.mode === "untimed" || s.mode === "smart") && followUps.current < MAX_FOLLOW_UPS) {
+      const f = followUpFor(item, pool.current, used);
+      if (f) {
+        nextList = insertFollowUp(nextList, i, f);
+        pool.current = pool.current.filter((p) => p.id !== f.id);
+        followUps.current++;
+        note = "follow-up";
+      }
+    }
+    if (correct && s.mode === "smart") {
+      const history = [...results.map((r) => ({ topic: r.topic, correct: r.correct })), { topic: item.topic, correct }];
+      const stepped = stepUp(nextList, i, pool.current, used, history);
+      if (stepped) {
+        const j = stepped.findIndex((x, k) => x !== nextList[k]);
+        const out = nextList[j];
+        const added = stepped[j];
+        if (out && added) pool.current = [...pool.current.filter((p) => p.id !== added.id), out];
+        nextList = stepped;
+        note = "harder";
+      }
+    }
+    if (nextList !== list) setList(nextList);
+    patch(item.id, { selected, confidence, done: true, seconds, note, attemptId: row.attempt_id, key: { correct_index: row.correct_index, explanation: row.explanation } });
+    if (!correct) { play("wrong"); setCombo(0); }
     else { const n = combo + 1; setCombo(n); play(n >= 3 && (n === 3 || n % 5 === 0) ? "combo" : "correct"); }
   }
 
-  async function skipRestOfSection() {
+  async function tag(kind: MistakeType) {
     if (!cur) return;
-    const next = list.findIndex((x, k) => k > i && x.subject !== cur.subject);
-    const stop = next === -1 ? list.length : next;
-    const skipped = list.slice(i, stop);
-    toast.info(`Time's up for ${subjectLabel(cur.subject)}.`);
-    setResults((r) => [...r, ...skipped.map((x) => ({ id: x.id, selected: null, subject: x.subject, topic: x.topic, correct: false, seconds: 0 }))]);
-    setI(stop);
-    await save(skipped.map((x) => ({ id: x.id, selected: null })));
+    const next = e.mistake === kind ? null : kind;
+    patch(cur.id, { mistake: next });
+    if (!e.attemptId) return;
+    try { await tagMistake(e.attemptId, next); } catch { toast.error("Couldn't save that tag."); }
   }
 
-  async function bookmark() {
-    if (!cur) return;
-    const { error } = await supabase.from("bookmarks").upsert({ user_id: user.id, question_id: cur.id });
-    if (error) toast.error("Couldn't bookmark"); else toast.success("Bookmarked");
-  }
-  async function report() {
-    if (!cur) return;
-    const message = window.prompt("What's wrong with this question?");
-    if (!message?.trim()) return;
-    const { error } = await supabase.from("question_reports").insert({ user_id: user.id, question_id: cur.id, message: message.trim().slice(0, 1000) });
-    if (error) toast.error("Couldn't send report"); else toast.success("Thanks — reported");
+  function next() {
+    if (i + 1 >= list.length) setOver(true);
+    else setI(i + 1);
   }
 
-  if (!cur) {
-    if (finalError) return <Panel><p className="text-destructive">Couldn't load your results.</p><Button className="mt-4 rounded-full" onClick={() => void gradeAll()}>Try again</Button></Panel>;
-    if (!final) return <Panel aria-busy="true"><p className="font-medium">Scoring your answers…</p><Skeleton className="mt-4 h-40 rounded-3xl" /></Panel>;
-    const graded = results.map((r) => ({ ...r, correct: r.selected !== null && final.get(r.id)?.correct_index === r.selected }));
-    const withKeys = list.map((x) => ({ ...x, correct_index: final.get(x.id)?.correct_index ?? -1, explanation: final.get(x.id)?.explanation ?? null }));
-    return sectionDiag ? (
-      <div className="grid gap-4">
-        <DiagnosticReport subject={s.subject as Subject} questions={withKeys} answers={graded} />
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>
-          <Button asChild variant="outline" className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
+  // ---- tests
+
+  /** Saves a test answer if it changed, one save at a time per question so a quick revisit never inserts twice. */
+  function persist(item: SessionQuestion) {
+    const run = async () => {
+      const en = get(item.id);
+      if (en.selected === null || en.selected === en.saved) return;
+      patch(item.id, { saved: en.selected });
+      if (en.attemptId) {
+        try { await changeTestAnswer(en.attemptId, en.selected, en.seconds); } catch { toast.error("Couldn't save your answer."); }
+      } else {
+        const row = (await save([{ question_id: item.id, selected: en.selected, seconds: en.seconds }]))?.[0];
+        if (row) patch(item.id, { attemptId: row.attempt_id });
+      }
+    };
+    const p = (saves.current.get(item.id) ?? Promise.resolve()).then(run);
+    saves.current.set(item.id, p);
+    track(p);
+  }
+
+  function leave() {
+    if (!cur) return;
+    patch(cur.id, { seconds: get(cur.id).seconds + Math.round((Date.now() - start.current) / 1000) });
+    start.current = Date.now();
+    if (test) persist(cur);
+  }
+
+  function go(k: number) {
+    if (!cur || k === i || k < floor || k >= sectionEnd(i)) return;
+    leave();
+    setI(k);
+  }
+
+  function forward() {
+    if (!cur) return;
+    play("tick");
+    if (i + 1 < sectionEnd(i)) go(i + 1);
+    else { leave(); setShowNav(true); }
+  }
+
+  function finishSection(timeUp = false) {
+    if (!cur) return;
+    leave();
+    const a = floor, b = sectionEnd(i);
+    if (timeUp) toast.info(`Time's up for ${subjectLabel(cur.subject)}.`);
+    const section = list.slice(a, b);
+    const unanswered = section.filter((x) => get(x.id).selected === null);
+    for (const x of section) patch(x.id, { done: true });
+    setShowNav(false);
+    if (b >= list.length) setOver(true);
+    else { setFloor(b); setI(b); }
+    if (unanswered.length) void track(save(unanswered.map((x) => ({ question_id: x.id, selected: null, seconds: get(x.id).seconds }))));
+  }
+
+  // ---- shared
+
+  function cross(k: number) {
+    if (!cur) return;
+    patch(cur.id, { crossed: e.crossed.includes(k) ? e.crossed.filter((x) => x !== k) : [...e.crossed, k] });
+  }
+
+  async function toggleBookmark() {
+    if (!cur) return;
+    const id = cur.id;
+    const key = bookmarkIdsQuery(userId).queryKey;
+    const had = bookmarks.data?.has(id) ?? false;
+    qc.setQueryData(key, (old: Set<string> | undefined) => {
+      const n = new Set(old);
+      if (had) n.delete(id); else n.add(id);
+      return n;
+    });
+    const { error } = had
+      ? await supabase.from("bookmarks").delete().eq("user_id", userId).eq("question_id", id)
+      : await supabase.from("bookmarks").upsert({ user_id: userId, question_id: id });
+    if (error) toast.error(had ? "Couldn't remove the bookmark." : "Couldn't bookmark this question.");
+    void qc.invalidateQueries({ queryKey: key });
+    void qc.invalidateQueries({ queryKey: ["bookmarks", userId] });
+  }
+
+  if (over || !cur) {
+    if (scored === "error")
+      return (
+        <Panel className="grid justify-items-start gap-3">
+          <p className="text-destructive">Couldn't load your results.</p>
+          <Button className="rounded-full" onClick={() => void scoreSet()}>Try again</Button>
+        </Panel>
+      );
+    if (scored === "pending") return <Panel aria-busy="true"><p className="font-medium">Scoring your answers…</p><Skeleton className="mt-4 h-40 rounded-3xl" /></Panel>;
+    if (sectionDiag)
+      return (
+        <div className="grid gap-4">
+          <DiagnosticReport subject={s.subject as Subject} questions={list.map((x) => ({ ...x, correct_index: get(x.id).key?.correct_index ?? -1, explanation: get(x.id).key?.explanation ?? null }))} answers={results} />
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>
+            <Button asChild variant="outline" className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
+          </div>
         </div>
-      </div>
-    ) : <Results search={s} results={graded} />;
+      );
+    return <SessionResults search={s} results={results} onRestart={onRestart} />;
   }
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
-  const letters = choiceLetters(cur.subject, i + 1, choices.length);
+  const secStart = test ? sectionStart(i) : 0;
+  const secEnd = test ? sectionEnd(i) : list.length;
+  const number = i - secStart + 1;
+  const letters = choiceLetters(cur.subject, number, choices.length);
   const lesson = lessonFor(cur.subject, cur.topic, cur.skill);
-  const key = keys.get(cur.id);
+  const covered = !test && predict && !e.done && !revealed;
+  const correct = e.key !== null && e.selected === e.key.correct_index;
+  const bookmarked = bookmarks.data?.has(cur.id) ?? false;
+  const suggestion = e.done && !correct ? suggestMistake({ selected: e.selected, time: e.seconds, subject: cur.subject, confidence: e.confidence }) : null;
+  const section = list.slice(secStart, secEnd);
+  const answeredInSection = section.filter((x) => get(x.id).selected !== null).length;
+  const flaggedInSection = section.filter((x) => get(x.id).flagged).length;
+  const progress = test ? (i + 1) / list.length : (i + (e.done ? 1 : 0)) / list.length;
+  const fix = MISTAKE_TYPES.find((m) => m.id === e.mistake)?.fix;
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <Link to="/practice" className="inline-flex items-center gap-2 text-sm text-muted-foreground pointer-coarse:min-h-11"><ArrowLeft className="h-4 w-4" />Exit</Link>
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link to="/practice" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground pointer-coarse:min-h-11"><ArrowLeft className="h-4 w-4" />Exit</Link>
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {cur.subject === "math" && calc.button}
           {remaining !== null && (
-            <span role="timer" aria-label={`${remaining} seconds left`} className={cn("inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold tabular-nums", remaining <= 10 ? "tone-weak" : "bg-card")}>
-              <Timer className="h-4 w-4" />{formatClock(remaining)}
-            </span>
+            <button type="button" onClick={() => setHideTimer((h) => !h)} aria-label={hideTimer ? "Show timer" : `${formatClock(remaining)} left. Hide timer`} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold tabular-nums transition-colors", remaining <= 10 || (test && remaining <= 300 && !hideTimer) ? "tone-weak" : "bg-card hover:bg-secondary")}>
+              <Timer className="h-4 w-4" />
+              <span role="timer" aria-live="off">{hideTimer ? "Show" : formatClock(remaining)}</span>
+            </button>
           )}
-          {reveal && combo >= 2 && <span key={combo} aria-live="polite" className="animate-pop-in inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-sm font-bold text-accent-foreground"><Flame className="h-4 w-4" />{combo} in a row</span>}
-          <h1 className="text-sm font-medium">{subjectLabel(cur.subject)} · {i + 1} / {list.length}</h1>
-          <button type="button" aria-label="Keyboard shortcuts" aria-expanded={showKeys} title="Keyboard shortcuts (?)" onClick={() => setShowKeys((v) => !v)} className="hidden h-9 w-9 items-center justify-center rounded-full bg-card sm:inline-flex"><Keyboard className="h-4 w-4" /></button>
+          {!test && combo >= 2 && <span key={combo} aria-live="polite" className="animate-pop-in inline-flex h-10 items-center gap-1 rounded-full bg-lime px-3 text-sm font-bold text-accent-foreground"><Flame className="h-4 w-4" />{combo} in a row</span>}
+          {!test && (
+            <button type="button" aria-pressed={predict} onClick={() => setPredictFirst(!predict)} title="Cover the choices until you've thought of an answer" className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors", predict ? "bg-primary text-primary-foreground" : "bg-card hover:bg-secondary")}>
+              {predict ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}<span className="max-sm:sr-only">Predict first</span>
+            </button>
+          )}
+          {test && (
+            <button type="button" aria-expanded={showNav} onClick={() => setShowNav((v) => !v)} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors", showNav ? "bg-primary text-primary-foreground" : "bg-card hover:bg-secondary")}>
+              <ListChecks className="h-4 w-4" />Questions
+            </button>
+          )}
+          <h1 className="px-1 text-sm"><span className="font-semibold">{subjectLabel(cur.subject)}</span> <span className="tabular-nums text-muted-foreground">{number} of {secEnd - secStart}</span></h1>
+          <button type="button" aria-label="Keyboard shortcuts" aria-expanded={showKeys} title="Keyboard shortcuts (?)" onClick={() => setShowKeys((v) => !v)} className="hidden h-10 w-10 items-center justify-center rounded-full bg-card hover:bg-secondary sm:inline-flex"><Keyboard className="h-4 w-4" /></button>
         </div>
       </div>
-      <div className="h-2 rounded-full bg-card"><div className="h-2 rounded-full bg-lime-strong transition-[width] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${((i + (done ? 1 : 0)) / list.length) * 100}%` }} /></div>
+      <div className="h-2 overflow-hidden rounded-full bg-card" role="progressbar" aria-label="Progress through this set" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+        <div className="h-full origin-left rounded-full bg-lime-strong transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${progress})` }} />
+      </div>
+
       {showKeys && (
         <Panel className="text-sm">
-          <p className="mb-2 font-semibold">Keyboard shortcuts</p>
+          <h2 className="mb-2 font-semibold">Keyboard shortcuts</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             <dt className="font-mono font-semibold">{letters.join(" ")} or 1–{choices.length}</dt><dd>Pick an answer</dd>
-            <dt className="font-mono font-semibold">Enter</dt><dd>{reveal ? "Submit, then go to the next question" : "Next question"}</dd>
+            <dt className="font-mono font-semibold">Enter</dt><dd>{test ? "Next question" : "Submit, then go to the next question"}</dd>
             <dt className="font-mono font-semibold">X</dt><dd>Cross out the picked answer</dd>
+            {test && <><dt className="font-mono font-semibold">← →</dt><dd>Previous or next question</dd><dt className="font-mono font-semibold">M</dt><dd>Flag the question to revisit</dd></>}
             <dt className="font-mono font-semibold">?</dt><dd>Show or hide this list</dd>
           </dl>
         </Panel>
       )}
+
+      {test && showNav && (
+        <Panel aria-label={`${subjectLabel(cur.subject)} questions`}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold">{subjectLabel(cur.subject)}: {answeredInSection} of {section.length} answered</h2>
+            {flaggedInSection > 0 && <p className="text-sm text-muted-foreground">{flaggedInSection} flagged</p>}
+          </div>
+          <ol className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2">
+            {section.map((x, k) => {
+              const en = get(x.id);
+              const n = k + 1;
+              const here = secStart + k === i;
+              return (
+                <li key={x.id}>
+                  <button
+                    type="button"
+                    onClick={() => { go(secStart + k); setShowNav(false); }}
+                    aria-current={here ? "step" : undefined}
+                    aria-label={`Question ${n}, ${en.selected === null ? "not answered" : "answered"}${en.flagged ? ", flagged" : ""}`}
+                    className={cn("relative flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold tabular-nums transition-colors", en.selected === null ? "border border-dashed border-border hover:bg-secondary" : "bg-secondary hover:bg-border", here && "ring-2 ring-primary")}
+                  >
+                    {n}
+                    {en.flagged && <Flag aria-hidden="true" className="absolute right-1 top-1 h-3 w-3 fill-current" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            {confirmFinish ? (
+              <>
+                <p className="mr-auto text-sm">{section.length - answeredInSection > 0 ? `${section.length - answeredInSection} unanswered will count as wrong.` : "All answered."} You can't come back to this section.</p>
+                <Button variant="ghost" className="rounded-full" onClick={() => setConfirmFinish(false)}>Keep working</Button>
+                <Button className="rounded-full" onClick={() => finishSection()}>Finish section</Button>
+              </>
+            ) : (
+              <Button className="rounded-full" onClick={() => setConfirmFinish(true)}>Finish {subjectLabel(cur.subject)}</Button>
+            )}
+          </div>
+        </Panel>
+      )}
+
       {cur.passages && (
-        <div role="group" aria-label="Show" className="sticky top-2 z-20 grid grid-cols-2 gap-1 rounded-full bg-card p-1 shadow-sm lg:hidden">
-          {(["passage", "question"] as const).map((p) => (
-            <button key={p} type="button" aria-pressed={pane === p} onClick={() => { setPane(p); window.scrollTo({ top: 0 }); }} className={cn("min-h-11 rounded-full text-sm font-semibold capitalize", pane === p ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>{p}</button>
-          ))}
+        <div className="sticky top-2 z-20 w-fit rounded-full bg-background/90 p-1 pb-0 shadow-sm backdrop-blur lg:hidden">
+          <PillTabs value={pane} onChange={setPane} label="Show the passage or the question" options={[{ value: "passage", label: "Passage" }, { value: "question", label: `Question ${number}` }]} />
         </div>
       )}
+
       <div className={cn("grid grid-cols-1 gap-4", (cur.passages || (cur.subject === "math" && calc.open)) && "lg:grid-cols-2")}>
-        {cur.passages && <div className={cn(pane === "question" && "max-lg:hidden")}><PassageView key={cur.passage_id} title={cur.passages.title} body={cur.passages.body} figure={cur.passages.figure_url} active={cur.subject === "english" ? Number(/^\[(\d+)\]/.exec(cur.question_text)?.[1] ?? NaN) : undefined} /></div>}
-        <Panel key={cur.id} className={cn(cur.passages && pane === "passage" && "max-lg:hidden")}>
-          <div className="mb-4 flex justify-end gap-2">
-            <Button variant="ghost" size="icon" aria-label="Bookmark" onClick={bookmark}><Bookmark /></Button>
-            <Button variant="ghost" size="icon" aria-label="Report a problem" onClick={report}><Flag /></Button>
+        {cur.passages && (
+          <div className={cn("min-w-0", pane !== "passage" && "max-lg:hidden")}>
+            <PassageView key={cur.passage_id} title={cur.passages.title} body={cur.passages.body} figure={cur.passages.figure_url} active={cur.subject === "english" ? Number(/^\[(\d+)\]/.exec(cur.question_text)?.[1] ?? NaN) : undefined} />
+            <Button variant="secondary" className="mt-3 w-full rounded-full lg:hidden" onClick={() => setPane("question")}>Go to question {number}</Button>
+          </div>
+        )}
+        <Panel key={cur.id} className={cn("min-w-0", cur.passages && pane !== "question" && "max-lg:hidden")}>
+          <div className="mb-4 flex items-center justify-end gap-1">
+            {test && (
+              <Button variant="ghost" size="sm" aria-pressed={e.flagged} onClick={() => patch(cur.id, { flagged: !e.flagged })} className={cn("rounded-full", e.flagged && "bg-secondary")}>
+                <Flag className={cn(e.flagged && "fill-current")} />{e.flagged ? "Flagged" : "Flag"}
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" aria-pressed={bookmarked} aria-label={bookmarked ? "Remove bookmark" : "Bookmark this question"} onClick={toggleBookmark} className="rounded-full">
+              <Bookmark className={cn(bookmarked && "animate-pop fill-current")} />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Report a problem with this question" onClick={() => setReportOpen(true)} className="rounded-full"><MessageSquareWarning /></Button>
           </div>
           {cur.figure && <img src={cur.figure} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
           <MathText text={cur.question_text} className="text-lg font-medium" />
-          <ul className="mt-5 grid gap-2">
-            {choices.map((c, k) => {
-              const isX = crossed.includes(k);
-              const right = done && k === key?.correct_index;
-              const wrong = done && k === sel && !right;
-              const state = done ? (k === key?.correct_index ? "bg-lime text-accent-foreground" : k === sel ? "bg-destructive/15" : "bg-secondary") : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary";
-              return (
-                <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                  <button disabled={done} onClick={() => setSel(k)} className={cn("flex items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors", state, isX && !done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
-                    <span className="font-bold">{letters[k]}</span><MathText text={c} />
-                    {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
-                    {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
-                  </button>
-                  {!done && <button aria-label={`Cross out ${letters[k]}`} onClick={() => setCrossed(isX ? crossed.filter((x) => x !== k) : [...crossed, k])} className="flex items-center justify-center rounded-2xl bg-secondary px-3 text-muted-foreground hover:text-foreground pointer-coarse:min-w-11"><X className="h-4 w-4" /></button>}
-                </li>
-              );
-            })}
-          </ul>
-          {done && (
-            <div className="animate-rise mt-5 rounded-2xl bg-secondary p-4">
-              <p className="mb-1 font-semibold">{sel === null ? "Time's up." : sel === key?.correct_index ? "Correct!" : "Not quite."}</p>
-              {key?.explanation && <Explanation text={withLetters(key.explanation, letters)} />}
+
+          {covered ? (
+            <div className="mt-5 grid justify-items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-8 text-center">
+              <p className="max-w-sm text-sm text-muted-foreground">Work out your answer before you look. Then find it among the choices.</p>
+              <Button variant="secondary" className="rounded-full" onClick={() => setRevealed(true)}><Eye />Show choices</Button>
+            </div>
+          ) : (
+            <ul className="mt-5 grid gap-2">
+              {choices.map((c, k) => {
+                const isX = e.crossed.includes(k);
+                const right = !test && e.done && k === e.key?.correct_index;
+                const wrong = !test && e.done && k === e.selected && !right;
+                const state = !test && e.done
+                  ? right ? "bg-lime text-accent-foreground" : wrong ? "bg-destructive/15" : "bg-secondary"
+                  : e.selected === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border";
+                return (
+                  <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                    <button type="button" disabled={e.done} aria-pressed={e.selected === k} onClick={() => patch(cur.id, { selected: k })} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
+                      <span className="font-bold">{letters[k]}</span><MathText text={c} />
+                      {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
+                      {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
+                    </button>
+                    {!e.done && <button type="button" aria-label={`${isX ? "Restore" : "Cross out"} ${letters[k]}`} aria-pressed={isX} onClick={() => cross(k)} className="flex items-center justify-center rounded-2xl bg-secondary px-3 text-muted-foreground hover:bg-border hover:text-foreground pointer-coarse:min-w-11"><X className="h-4 w-4" /></button>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {!test && e.done && (
+            <div className="animate-rise mt-5 grid gap-2 rounded-2xl bg-secondary p-4">
+              <p className="font-semibold">{e.selected === null ? "Time's up." : correct ? "Correct." : "Not quite."} <span className="font-normal text-muted-foreground">{cur.topic}</span></p>
+              {correct && e.confidence === 1 && <p className="text-sm">Right, but you were guessing. It will come back for review so it sticks.</p>}
+              {!correct && e.confidence === 3 && <p className="text-sm">You were sure, so this is worth a close look. It goes to the front of your review queue.</p>}
+              {e.note === "follow-up" && <p className="text-sm">Another {cur.topic} question is coming up in this set.</p>}
+              {e.note === "harder" && <p className="text-sm">Three in a row on {cur.topic}. The next one is a step harder.</p>}
+              {e.key?.explanation && <Explanation text={withLetters(e.key.explanation, letters)} />}
             </div>
           )}
-          {done && lesson && <div className="mt-3"><LessonCard key={cur.id} lesson={lesson} compact /></div>}
-          <div className="mt-5 flex justify-end">
-            {done ? <Button className="rounded-full" onClick={goNext}>Next <ArrowRight /></Button> : <Button className="rounded-full" disabled={sel === null || grading} onClick={() => answer(sel)}>{grading ? "Checking…" : reveal ? "Submit" : "Next"}</Button>}
-          </div>
+
+          {!test && e.done && !correct && e.selected !== null && (
+            <fieldset className="mt-4">
+              <legend className="text-sm font-semibold">What went wrong?</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {mistakeTypesFor(cur.subject).map((m) => (
+                  <button key={m.id} type="button" aria-pressed={e.mistake === m.id} onClick={() => void tag(m.id)} className={cn("min-h-10 rounded-full px-3.5 text-sm transition-colors", e.mistake === m.id ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
+                    {m.label}{suggestion === m.id && e.mistake !== m.id && <span className="text-muted-foreground"> (likely)</span>}
+                  </button>
+                ))}
+              </div>
+              {fix && <p className="mt-2 text-sm text-muted-foreground">{fix}</p>}
+            </fieldset>
+          )}
+
+          {!test && e.done && lesson && <div className="mt-3"><LessonCard key={cur.id} lesson={lesson} compact /></div>}
+
+          {test ? (
+            <div className="mt-5 flex items-center justify-between gap-2">
+              <Button variant="ghost" className="rounded-full" disabled={i <= floor} onClick={() => go(i - 1)}><ArrowLeft />Back</Button>
+              <Button className="rounded-full" onClick={forward}>{i + 1 < secEnd ? <>Next<ArrowRight /></> : "Review section"}</Button>
+            </div>
+          ) : e.done ? (
+            <div className="mt-5 flex justify-end"><Button className="rounded-full" onClick={next}>{i + 1 >= list.length ? "See results" : "Next"}<ArrowRight /></Button></div>
+          ) : askConfidence ? (
+            <div className="mt-5 grid gap-2 sm:flex sm:items-center sm:justify-end">
+              <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
+              <div className="grid grid-cols-3 gap-2">
+                {CONFIDENCE_LEVELS.map((l) => (
+                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="rounded-full" disabled={e.selected === null || grading} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-5 flex justify-end"><Button className="rounded-full" disabled={e.selected === null || grading} onClick={() => void submit(e.selected, null)}>{grading ? "Checking…" : "Submit"}</Button></div>
+          )}
         </Panel>
         {cur.subject === "math" && calc.panel}
       </div>
-    </div>
-  );
-}
-
-type Result = { id: string; selected: number | null; subject: string; topic: string; correct: boolean; seconds: number };
-const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
-
-function Results({ search, results }: { search: PracticeSearch; results: Result[] }) {
-  const { mode } = search;
-  const right = results.filter((r) => r.correct).length;
-  const pct = results.length ? Math.round((right / results.length) * 100) : 0;
-  const avg = results.length ? Math.round(results.reduce((n, r) => n + r.seconds, 0) / results.length) : null;
-  const missedTopics = [...new Set(results.filter((r) => !r.correct).map((r) => r.topic))];
-  const { sections, composite } = sectionScores(results);
-  const sectioned = mode === "diagnostic" || mode === "full_test";
-  const reduced = useReducedMotion() === true;
-  const [best, setBest] = useState<"new" | number | null>(null);
-
-  // Personal best is per device and per kind of set; sets under 5 questions don't count.
-  useEffect(() => {
-    if (results.length < 5) return;
-    const key = BEST_KEY(mode, search.subject);
-    const prev = Number(readWelcomePreference(key) ?? -1);
-    if (pct > prev) {
-      writeWelcomePreference(key, String(pct));
-      setBest(prev >= 0 ? "new" : null);
-      if (prev >= 0 || pct >= 80) { play("fanfare"); confetti({ count: 180 }); }
-    } else {
-      setBest(prev);
-      play(pct >= 70 ? "chime" : "pop");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- celebrate once when the set ends
-  }, []);
-
-  return (
-    <div className="grid gap-4">
-      <Panel className="text-center">
-        {best === "new" && <p className="animate-pop-in mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-1.5 text-sm font-bold text-accent-foreground"><Trophy className="h-4 w-4" />New personal best!</p>}
-        <h1 className="display-wide text-3xl sm:text-4xl">{mode === "diagnostic" ? "Diagnostic complete" : mode === "full_test" ? "Practice test complete" : mode === "missed" ? "Review complete" : "Set complete"}</h1>
-        <div className="mt-6 flex justify-center"><ProgressRing value={pct} size={160} label="Accuracy" /></div>
-        <p className="mt-2 text-muted-foreground">{right} of {results.length} correct</p>
-        <p className="mx-auto mt-1 max-w-sm font-medium">{pct >= 85 ? "Excellent. Try a harder set next." : pct >= 65 ? "Solid work. Review the misses to lock it in." : pct >= 40 ? "Good practice. The misses show what to study next." : "Tough set. Read the explanations, then try again."}</p>
-        <div className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-2">
-          <Stat icon={Target} label="Accuracy" value={`${pct}%`} />
-          <Stat icon={Clock} label="Avg / question" value={avg === null ? "—" : `${avg}s`} />
-          <Stat icon={Trophy} label="Best" value={best === "new" ? `${pct}%` : typeof best === "number" ? `${best}%` : `${pct}%`} />
-        </div>
-        {sectioned && composite !== null && (
-          <>
-            <p className="mt-6 text-sm font-medium text-muted-foreground">Estimated composite</p>
-            <p className="display-wide text-6xl tabular-nums"><CountUp value={reduced ? String(composite) : composite} /></p>
-            <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left">
-              {sections.map((x) => (
-                <li key={x.subject} className="animate-rise grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
-                  <span className="font-medium">{x.label}{!COMPOSITE_SECTIONS.includes(x.subject) && <span className="block text-xs font-normal text-muted-foreground">Scored separately</span>}</span>
-                  <span className="text-sm text-muted-foreground">{x.correct}/{x.total}</span>
-                  <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{x.score}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">A rough estimate from your accuracy, not an official ACT score. The composite averages English, Math and Reading, like the real ACT.</p>
-          </>
-        )}
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {mode === "diagnostic" && <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>}
-          {right < results.length && mode !== "full_test" && <Button asChild variant="secondary" className="rounded-full"><Link to="/practice/session" search={{ ...search, mode: "missed", topic: "all", difficulty: "mixed" }}><RotateCcw />Review my mistakes</Link></Button>}
-          <Button asChild variant={mode === "diagnostic" ? "outline" : "default"} className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
-        </div>
-      </Panel>
-      {missedTopics.length > 0 && !sectioned && (
-        <Panel>
-          <h2 className="text-lg font-semibold">Topics to work on</h2>
-          <p className="mt-1 text-sm text-muted-foreground">You missed questions in these. One tap starts 10 more.</p>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-            {missedTopics.map((t) => {
-              const subject = results.find((r) => r.topic === t)?.subject ?? "all";
-              const n = results.filter((r) => r.topic === t && !r.correct).length;
-              return (
-                <li key={t}>
-                  <Link to="/practice/session" search={{ subject, topic: t, difficulty: "mixed", count: 10, mode: "untimed" }} className="lift flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
-                    <span className="min-w-0"><span className="block truncate font-medium">{t}</span><span className="text-xs text-muted-foreground">{n} missed · {subjectLabel(subject)}</span></span>
-                    <ArrowRight className="h-4 w-4 shrink-0" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </Panel>
-      )}
-    </div>
-  );
-}
-
-function Stat({ icon: Icon, label, value }: { icon: typeof Target; label: string; value: string }) {
-  return (
-    <div className="rounded-2xl bg-secondary px-2 py-3">
-      <Icon className="mx-auto h-4 w-4 text-muted-foreground" />
-      <p className="mt-1 text-xl font-bold tabular-nums"><CountUp value={value} /></p>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <ReportDialog open={reportOpen} onOpenChange={setReportOpen} userId={userId} questionId={cur.id} />
     </div>
   );
 }

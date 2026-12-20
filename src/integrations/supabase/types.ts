@@ -16,9 +16,11 @@ export type Database = {
     Tables: {
       attempts: {
         Row: {
+          confidence: number | null
           correct: boolean
           created_at: string
           id: string
+          mistake: string | null
           mode: string
           question_id: string
           selected_index: number | null
@@ -27,9 +29,11 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          confidence?: number | null
           correct: boolean
           created_at?: string
           id?: string
+          mistake?: string | null
           mode?: string
           question_id: string
           selected_index?: number | null
@@ -38,9 +42,11 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          confidence?: number | null
           correct?: boolean
           created_at?: string
           id?: string
+          mistake?: string | null
           mode?: string
           question_id?: string
           selected_index?: number | null
@@ -410,8 +416,16 @@ export type Database = {
         Returns: { id: string; correct_index: number; explanation: string | null }[]
       }
       submit_answers: {
-        Args: { answers: Json; p_session?: string; p_mode?: string; p_seconds?: number }
-        Returns: { question_id: string; correct: boolean; correct_index: number; explanation: string | null }[]
+        Args: { answers: Json; p_session?: string; p_mode?: string }
+        Returns: { attempt_id: string; question_id: string; correct: boolean | null; correct_index: number | null; explanation: string | null }[]
+      }
+      change_test_answer: {
+        Args: { p_attempt: string; p_selected: number; p_seconds?: number }
+        Returns: undefined
+      }
+      tag_mistake: {
+        Args: { p_attempt: string; p_mistake: string | null }
+        Returns: undefined
       }
       has_role: {
         Args: {

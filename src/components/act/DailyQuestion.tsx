@@ -47,7 +47,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
     try {
       // The database grades the answer and only then reveals the key.
       const [row] = await submitAnswers([{ question_id: q.data.id, selected: sel }], { mode: "daily" });
-      if (!row) throw new Error("No result");
+      if (!row || row.correct_index === null) throw new Error("No result");
       setKey({ correct_index: row.correct_index, explanation: row.explanation });
       if (row.correct) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
       void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey });

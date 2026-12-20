@@ -14,7 +14,7 @@ describe("sections", () => {
       { subject: "english", correct: true },
     ];
     const { sections, composite } = sectionScores(r);
-    expect(sections.map((s) => [s.subject, s.score])).toEqual([["english", 19], ["math", 36]]);
+    expect(sections.map((s) => [s.subject, s.score])).toEqual([["english", 20], ["math", 36]]);
     expect(composite).toBe(28);
     expect(sectionScores([]).composite).toBeNull();
   });

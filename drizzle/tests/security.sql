@@ -39,9 +39,18 @@ select pg_temp.denied($q$insert into public.questions (subject, topic, difficult
 select pg_temp.denied('select public.admin_users()');
 select pg_temp.check(not public.has_role('00000000-0000-0000-0000-00000000000a', 'admin'), 'has_role answers only about yourself');
 select pg_temp.check((select correct from public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000001","selected":3}]')) = false, 'wrong answer graded wrong');
-select pg_temp.check((select correct from public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000002","selected":0}]', null, 'full_test', 99999)) = true, 'right answer graded right');
+select pg_temp.check((select correct from public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000002","selected":0,"seconds":99999,"confidence":3}]', null, 'smart')) = true, 'right answer graded right');
+select pg_temp.check((select confidence from public.attempts where question_id = '10000000-0000-0000-0000-000000000002') = 3, 'confidence saved');
 select pg_temp.check((select correct from public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000001","selected":99}]')) = false, 'out-of-range answer graded wrong');
 select pg_temp.check((select max(time_spent_sec) from public.attempts) = 3600, 'time spent is capped');
+select pg_temp.check((select correct_index from public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000002","selected":1}]', null, 'full_test')) is null, 'tests get no key back');
+select public.change_test_answer((select id from public.attempts where mode = 'full_test'), 0, 30);
+select pg_temp.check((select correct from public.attempts where mode = 'full_test'), 'changed test answer is regraded');
+select pg_temp.denied($q$select public.change_test_answer((select id from public.attempts where mode = 'smart'), 1)$q$);
+select public.tag_mistake((select id from public.attempts where selected_index = 3), 'careless');
+select pg_temp.check((select mistake from public.attempts where selected_index = 3) = 'careless', 'mistake tag saved');
+select pg_temp.denied($q$select public.tag_mistake((select id from public.attempts where selected_index = 3), 'hacked')$q$);
+select pg_temp.denied($q$update public.attempts set mistake = 'concept'$q$);
 select pg_temp.check((select count(*) from public.question_keys(array['10000000-0000-0000-0000-000000000001'::uuid])) = 1, 'key after answering');
 select pg_temp.denied($q$select public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000002","selected":0}]', null, 'hacker')$q$);
 select pg_temp.denied($q$select public.submit_answers('[]')$q$);
@@ -59,6 +68,8 @@ select pg_temp.denied($q$select public.submit_answers('[{"question_id":"10000000
 
 -- Admin
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select pg_temp.denied($q$select public.tag_mistake((select id from public.attempts where selected_index = 3), 'concept')$q$);
+select pg_temp.denied($q$select public.change_test_answer((select id from public.attempts where mode = 'full_test'), 1)$q$);
 select pg_temp.check((select count(*) from public.question_keys(array['10000000-0000-0000-0000-000000000001'::uuid, '10000000-0000-0000-0000-000000000002'])) = 2, 'admins read every key');
 update public.questions set correct_index = 2 where id = '10000000-0000-0000-0000-000000000001';
 select pg_temp.check((select k.correct_index from public.question_keys(array['10000000-0000-0000-0000-000000000001'::uuid]) k) = 2, 'admins edit keys');
