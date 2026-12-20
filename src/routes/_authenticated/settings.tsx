@@ -5,8 +5,8 @@ import { Download, Settings, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { TEXT_SIZES, setFocusPractice, setTextSize, useFocusPractice, useTextSize } from "@/lib/comfort";
-import { play, useMuted } from "@/lib/sfx";
+import { TEXT_SIZES, setAskConfidence, setFocusPractice, setPredictFirst, setTextSize, useAskConfidence, useFocusPractice, usePredictFirst, useTextSize } from "@/lib/comfort";
+import { preview, setSoundPref, SOUND_GROUPS, useMuted, useSoundPrefs } from "@/lib/sfx";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { PageTitle, Panel, PillTabs } from "@/components/act/ui";
@@ -70,6 +70,8 @@ function SettingsPage() {
       </Panel>
       <ThemePanel />
       <ComfortPanel />
+      <PracticePanel />
+      <SoundPanel />
       <Panel className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Signed in</p><p className="text-sm text-muted-foreground">{user.email}</p></div>
         <Button className="rounded-full" onClick={() => supabase.auth.signOut()}>Sign out</Button>
@@ -108,23 +110,54 @@ function ThemePanel() {
   );
 }
 
+function SwitchRow({ id, title, body, checked, onChange }: { id: string; title: string; body: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <Label htmlFor={id} className="grid gap-0.5"><span className="font-semibold">{title}</span><span className="text-sm font-normal text-muted-foreground">{body}</span></Label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </div>
+  );
+}
+
 function ComfortPanel() {
   const size = useTextSize();
   const focus = useFocusPractice();
-  const [muted, setMuted] = useMuted();
   return (
     <Panel className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Text size</p><p className="text-sm text-muted-foreground">Bigger text everywhere, on this device.</p></div>
         <PillTabs label="Text size" value={size} onChange={setTextSize} options={TEXT_SIZES} />
       </div>
-      <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="focus-mode" className="grid gap-0.5"><span className="font-semibold">Distraction-free practice</span><span className="text-sm font-normal text-muted-foreground">Hide the menus while you answer questions.</span></Label>
-        <Switch id="focus-mode" checked={focus} onCheckedChange={setFocusPractice} />
-      </div>
-      <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="sounds" className="grid gap-0.5"><span className="font-semibold">Sounds and vibration</span><span className="text-sm font-normal text-muted-foreground">Dings for right answers, chimes for finished weeks.</span></Label>
-        <Switch id="sounds" checked={!muted} onCheckedChange={(on) => { setMuted(!on); if (on) play("pop"); }} />
+      <SwitchRow id="focus-mode" title="Distraction-free practice" body="Hide the menus while you answer questions." checked={focus} onChange={setFocusPractice} />
+    </Panel>
+  );
+}
+
+function PracticePanel() {
+  return (
+    <Panel className="grid gap-5" aria-labelledby="practice-prefs">
+      <div><h2 id="practice-prefs" className="font-semibold">While you practice</h2><p className="text-sm text-muted-foreground">Saved on this device.</p></div>
+      <SwitchRow id="ask-confidence" title="Ask how sure I am" body="Answer with Sure, Think so or Guessing. Lucky guesses come back for review, and Analytics shows how well your confidence matches your results." checked={useAskConfidence()} onChange={setAskConfidence} />
+      <SwitchRow id="predict-first" title="Predict first" body="Cover the answer choices until you've thought of an answer." checked={usePredictFirst()} onChange={setPredictFirst} />
+    </Panel>
+  );
+}
+
+function SoundPanel() {
+  const [muted, setMuted] = useMuted();
+  const prefs = useSoundPrefs();
+  return (
+    <Panel className="grid gap-5" aria-labelledby="sound-prefs">
+      <div><h2 id="sound-prefs" className="font-semibold">Sound and vibration</h2><p className="text-sm text-muted-foreground">Both start off. Saved on this device.</p></div>
+      <SwitchRow id="sounds" title="Sounds" body="Short tones made in your browser." checked={!muted} onChange={(on) => { setMuted(!on); if (on) preview("chime"); }} />
+      <SwitchRow id="vibration" title="Vibration" body="On phones that support it." checked={prefs.vibration} onChange={(on) => { setSoundPref("vibration", on); if (on) navigator.vibrate?.(20); }} />
+      <div className="border-t border-border pt-4">
+        <fieldset disabled={muted && !prefs.vibration} className="grid gap-4 disabled:opacity-50">
+          <legend className="mb-3 text-sm font-semibold">Use them for</legend>
+          {SOUND_GROUPS.map((g) => (
+            <SwitchRow key={g.id} id={`sound-${g.id}`} title={g.label} body={g.body} checked={prefs[g.id]} onChange={(on) => { setSoundPref(g.id, on); if (on) preview(g.sample); }} />
+          ))}
+        </fieldset>
       </div>
     </Panel>
   );

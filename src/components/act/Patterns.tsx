@@ -54,7 +54,7 @@ function BucketRows({ rows }: { rows: Bucket[] }) {
           <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
             <span className="font-medium">{b.label}</span>
             <span className="tabular-nums text-muted-foreground">
-              {b.total ? <><span className="font-semibold text-foreground">{b.pct}%</span> · {b.right} of {b.total}</> : "No answers yet"}
+              {b.total ? <><span className="font-semibold text-foreground">{b.pct}%</span>, {b.right} of {b.total}</> : "No answers yet"}
             </span>
           </div>
           <SegmentedBar value={b.total ? b.pct : 0} label={`${b.label}: ${b.total ? `${b.pct}% right` : "no answers"}`} />
@@ -101,7 +101,7 @@ export function PacePanel({ list }: { list: PatternAttempt[] }) {
           <li key={p.subject}>
             <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
               <span className="font-medium">{p.label}</span>
-              <span className="text-muted-foreground tabular-nums">{p.avg === null ? "No timed answers" : `${p.avg}s avg · ${p.pace}s pace`}</span>
+              <span className="text-muted-foreground tabular-nums">{p.avg === null ? "No timed answers" : `${p.avg}s average, ACT pace ${p.pace}s`}</span>
             </div>
             {p.avg !== null && (
               <dl className="grid grid-cols-2 gap-2 text-sm">

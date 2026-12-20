@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutGrid, Target, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, Sun, Moon, Monitor, Search, Timer, Volume2, VolumeX } from "lucide-react";
-import { useMuted, play } from "@/lib/sfx";
+import { preview, useMuted } from "@/lib/sfx";
 import { QuickSearch } from "./QuickSearch";
 import { StudyTimer } from "./StudyTimer";
 import { THEMES, useTheme } from "@/lib/theme";
@@ -35,7 +35,7 @@ function SoundButton({ className, label }: { className: string; label?: boolean 
   const [muted, setMuted] = useMuted();
   const text = muted ? "Turn sounds on" : "Turn sounds off";
   const Icon = muted ? VolumeX : Volume2;
-  return <button type="button" aria-label={text} aria-pressed={!muted} title={text} onClick={() => { setMuted(!muted); if (muted) play("pop"); }} className={className}><Icon className={label ? "h-4 w-4" : "h-5 w-5"} />{label && (muted ? "Sound off" : "Sound on")}</button>;
+  return <button type="button" aria-label={text} aria-pressed={!muted} title={text} onClick={() => { setMuted(!muted); if (muted) preview("chime"); }} className={className}><Icon className={label ? "h-4 w-4" : "h-5 w-5"} />{label && (muted ? "Sound off" : "Sound on")}</button>;
 }
 
 const PILL = "inline-flex h-10 pointer-coarse:h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-medium";

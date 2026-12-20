@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, BookCheck, CalendarCheck, Crosshair, Flame, Footprints, Medal, Rocket, Sparkles, Stethoscope, Timer, type LucideIcon } from "lucide-react";
+import { Award, BookCheck, CalendarCheck, CalendarRange, Crosshair, Dumbbell, Flame, Footprints, Gauge, History, Medal, PieChart, Rocket, RotateCcw, Sparkles, Stethoscope, Timer, TrendingUp, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Panel } from "@/components/act/ui";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -7,7 +7,10 @@ import type { Badge, BadgeId } from "@/lib/badges";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
 import { cn } from "@/lib/utils";
 
-const ICON: Record<BadgeId, LucideIcon> = { first: Footprints, fifty: Sparkles, hundred: Medal, "five-hundred": Rocket, "streak-3": Flame, "streak-7": CalendarCheck, sharpshooter: Crosshair, diagnosed: Stethoscope, "test-runner": Timer, "topic-master": BookCheck, daily: Award };
+const ICON: Record<BadgeId, LucideIcon> = {
+  first: Footprints, fifty: Sparkles, hundred: Medal, "five-hundred": Rocket, "streak-3": Flame, "streak-7": CalendarCheck, steady: CalendarRange, sharpshooter: Crosshair,
+  "heavy-lifter": Dumbbell, comeback: RotateCcw, reviewer: History, calibrated: Gauge, "well-rounded": PieChart, rising: TrendingUp, diagnosed: Stethoscope, "test-runner": Timer, "topic-master": BookCheck, daily: Award,
+};
 const SEEN_KEY = "act-ascend:badges-seen:v1";
 
 export function Badges({ list }: { list: Badge[] }) {
@@ -22,7 +25,10 @@ export function Badges({ list }: { list: Badge[] }) {
     if (now.length === 0) return;
     setFresh(now);
     writeWelcomePreference(SEEN_KEY, JSON.stringify([...seen, ...now]));
-    if (seen.length > 0 || now.length < earned.length) for (const id of now) toast.success(`Badge earned: ${list.find((b) => b.id === id)?.title}`);
+    if (seen.length > 0 || now.length < earned.length) {
+      if (now.length > 2) toast.success(`${now.length} new badges earned`);
+      else for (const id of now) toast.success(`Badge earned: ${list.find((b) => b.id === id)?.title}`);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- check when the earned set changes
   }, [earned.map((b) => b.id).join()]);
 
@@ -32,7 +38,7 @@ export function Badges({ list }: { list: Badge[] }) {
         <h2 className="text-lg font-semibold">Badges</h2>
         <span className="text-sm text-muted-foreground">{earned.length} of {list.length} earned</span>
       </div>
-      <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-11">
+      <ul className="grid grid-cols-3 gap-3 min-[420px]:grid-cols-4 sm:grid-cols-6 lg:grid-cols-9">
         {list.map((b, k) => {
           const Icon = ICON[b.id];
           return (
