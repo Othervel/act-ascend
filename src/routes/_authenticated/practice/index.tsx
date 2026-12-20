@@ -105,7 +105,7 @@ function Practice() {
                 {pack ? (
                   <Link to="/practice/session" search={{ subject: sub.id, topic: "all", difficulty: "mixed", count: n, mode: "diagnostic" }} className="lift flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 hover:bg-lime hover:text-accent-foreground">
                     <span className="font-semibold">{sub.label}</span>
-                    <span className="text-xs opacity-75">{n} questions · {Math.round((n * perQuestionSeconds(sub.id)) / 60)} min</span>
+                    <span className="text-xs opacity-75">{n} questions, about {Math.round((n * perQuestionSeconds(sub.id)) / 60)} min</span>
                   </Link>
                 ) : (
                   <div className="flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 text-muted-foreground"><span className="font-semibold">{sub.label}</span><span className="text-xs">Coming soon</span></div>

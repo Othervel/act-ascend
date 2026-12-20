@@ -81,7 +81,7 @@ export function ScoreRidge() {
 
 /* A real, original practice question visitors can answer right on the page. */
 const SAMPLE = {
-  label: "Math · Linear equations",
+  label: "Math, Linear equations",
   question: "A phone plan costs $20 per month plus $0.10 for each text message. Maya's bill this month was $34.50. How many text messages did she send?",
   choices: ["125", "145", "165", "345"],
   answer: 1,

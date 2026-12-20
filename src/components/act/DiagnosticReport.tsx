@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Check, ChevronDown, Compass, ListOrdered, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Compass, ListOrdered, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CountUp, Panel } from "@/components/act/ui";
@@ -25,7 +25,7 @@ const SCORE_COPY: [number, string][] = [[30, "Excellent work. Polish the few ski
 function Bar({ g, label = g.key }: { g: Group; label?: string }) {
   return (
     <li>
-      <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{label}</span><span className="tabular-nums text-muted-foreground">{g.correct}/{g.total} · <span className="font-semibold text-foreground">{g.pct}%</span></span></div>
+      <div className="flex items-baseline justify-between gap-3 text-sm"><span className="font-medium">{label}</span><span className="tabular-nums text-muted-foreground">{g.correct}/{g.total}<span className="ml-2 font-semibold text-foreground">{g.pct}%</span></span></div>
       <div className="mt-1.5 h-2.5 rounded-full bg-secondary"><div className={cn("animate-grow-x h-2.5 origin-left rounded-full", tone(g.pct))} style={{ width: `${Math.max(g.pct, 2)}%` }} /></div>
     </li>
   );
@@ -75,8 +75,8 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
               return (
                 <li key={s.key}>
                   <Link to="/practice/session" search={{ subject, topic, difficulty: "mixed", count: 10, mode: "untimed" }} className="lift flex h-full items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
-                    <span className="min-w-0"><span className="block font-medium">{s.key}</span><span className="text-xs text-muted-foreground">{s.correct}/{s.total} right · practice {topic}</span></span>
-                    <ArrowRight className="h-4 w-4 shrink-0" />
+                    <span className="min-w-0"><span className="block font-medium">{s.key}</span><span className="text-xs text-muted-foreground">{s.correct}/{s.total} right, practice {topic}</span></span>
+                    <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                   </Link>
                 </li>
               );
@@ -182,7 +182,7 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
             <>
               <DialogHeader>
                 <DialogTitle>Question {cur.n + 1}</DialogTitle>
-                <DialogDescription>{cur.q.skill ?? cur.q.topic} · {cur.correct ? "You got this right" : cur.selected === null ? "Left blank" : "You missed this one"}</DialogDescription>
+                <DialogDescription>{cur.q.skill ?? cur.q.topic}: {cur.correct ? "You got this right" : cur.selected === null ? "Left blank" : "You missed this one"}</DialogDescription>
               </DialogHeader>
               {cur.q.figure && <img src={cur.q.figure} alt="" className="mx-auto max-h-64 dark:invert" />}
               <MathText text={cur.q.question_text} className="font-medium" />
