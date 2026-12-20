@@ -16,9 +16,11 @@ export type Database = {
     Tables: {
       attempts: {
         Row: {
+          confidence: number | null
           correct: boolean
           created_at: string
           id: string
+          mistake: string | null
           mode: string
           question_id: string
           selected_index: number | null
@@ -27,9 +29,11 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          confidence?: number | null
           correct: boolean
           created_at?: string
           id?: string
+          mistake?: string | null
           mode?: string
           question_id: string
           selected_index?: number | null
@@ -38,9 +42,11 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          confidence?: number | null
           correct?: boolean
           created_at?: string
           id?: string
+          mistake?: string | null
           mode?: string
           question_id?: string
           selected_index?: number | null

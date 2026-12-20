@@ -15,14 +15,29 @@ export const attemptsQuery = (userId: string) =>
   queryOptions({
     queryKey: ["attempts", userId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("attempts")
-        .select("id, correct, time_spent_sec, created_at, mode, questions(subject, topic, difficulty)")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(1000);
+      const [{ data, error }, signals] = await Promise.all([
+        supabase
+          .from("attempts")
+          .select("id, question_id, correct, selected_index, time_spent_sec, created_at, mode, questions(subject, topic, difficulty)")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(1000),
+        // Confidence and mistake tags need migration 0008; until it's applied this read fails and they stay empty.
+        supabase.from("attempts").select("id, confidence, mistake").eq("user_id", userId).or("confidence.not.is.null,mistake.not.is.null").order("created_at", { ascending: false }).limit(1000),
+      ]);
       if (error) throw error;
-      return data ?? [];
+      const byId = new Map((signals.error ? [] : (signals.data ?? [])).map((s) => [s.id, s]));
+      return (data ?? []).map((a) => ({ ...a, confidence: byId.get(a.id)?.confidence ?? null, mistake: byId.get(a.id)?.mistake ?? null }));
+    },
+  });
+
+export const bookmarkIdsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["bookmark-ids", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("bookmarks").select("question_id").eq("user_id", userId);
+      if (error) throw error;
+      return new Set((data ?? []).map((b) => b.question_id));
     },
   });
 
