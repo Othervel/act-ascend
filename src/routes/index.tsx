@@ -26,17 +26,18 @@ export const Route = createFileRoute("/")({
 });
 
 const TOUR: TourStep[] = [
-  { title: "A road to test day", body: "A week-by-week plan from your weakest topics and your test date, with a date, a time and a reason for every task, plus a calendar view and a test-day checklist.", screen: "/tour/roadmap.webp", alt: "The roadmap page: this week's focus, time left and overall progress" },
-  { title: "Explanations that teach", body: "Every answer shows why it's right, plus the mistake behind each wrong choice. Questions you miss come back until you get them right.", screen: "/tour/explain.webp", alt: "An answered math question with its worked explanation and a lesson link" },
-  { title: "Desmos built in", body: "The graphing calculator sits next to math questions, just like on test day.", screen: "/tour/desmos.webp", alt: "The Desmos graphing calculator showing two graphs crossing at two points" },
+  { title: "A road to test day", body: "A week-by-week plan from your weakest topics and your test date, with a date, a time and a reason for every task, plus a calendar view and a test-day checklist.", screen: "/tour/roadmap.webp", alt: "The roadmap page: this week's focus, time left, the checkpoint and the road of weekly stops" },
+  { title: "Today's set, picked for you", body: "Ten questions a day built from your own answers: reviews that are due come first, then the topics you miss most.", screen: "/tour/today.webp", alt: "Today's set on the dashboard: four reviews, then Trigonometry, Inferences and Punctuation marked as needing work" },
+  { title: "Mistakes come back until they stick", body: "Questions you miss or guess return after a gap, and the gap grows each time you get them right.", screen: "/tour/review.webp", alt: "The Review page listing missed questions that are due, with how many times each was missed" },
+  { title: "Explanations that teach", body: "Every answer is worked step by step, plus the mistake behind each wrong choice.", screen: "/tour/explain.webp", alt: "A missed geometry question with its step-by-step explanation and why the other choices are wrong" },
+  { title: "Desmos built in", body: "The graphing calculator sits next to math questions, just like on test day.", screen: "/tour/desmos.webp", alt: "The Desmos graphing calculator showing a parabola and a line crossing at two points" },
   { title: "Formulas and flashcards", body: "98 math formulas and every grammar rule, with flip cards to drill them.", screen: "/tour/cards.webp", alt: "A math formula flashcard: same base, add the exponents" },
-  { title: "Streaks and a daily goal", body: "A daily goal and a question of the day keep you coming back.", screen: "/tour/goal.webp", alt: "The dashboard with the next step, days to test day and today's goal" },
 ];
 
 const STEPS = [
   { title: "Take the diagnostic", body: "A short mix of all four sections shows where you stand today." },
   { title: "Get your roadmap", body: "A week-by-week plan built around your test date, target score and weakest topics." },
-  { title: "Practice and climb", body: "Focused sets with instant feedback. Your estimated score updates as you go." },
+  { title: "Practice and climb", body: "Focused sets with instant feedback. Your practice estimate, with a likely range, updates as you go." },
 ];
 
 function Landing() {
@@ -143,6 +144,7 @@ function Landing() {
         <div className="landing-faq divide-y divide-border border-y border-border">
           <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Is it really free?</summary><p className="mt-3 max-w-3xl text-muted-foreground">Yes. Practice questions, diagnostics, full-length tests and your roadmap are all free. Donations help keep it running, but they're optional and unlock nothing extra.</p></details>
           <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Are these official ACT questions?</summary><p className="mt-3 max-w-3xl text-muted-foreground">No. Questions are original, ACT-style practice written for {APP_NAME}, with AI assistance and review.</p></details>
+          <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Is the score estimate my real ACT score?</summary><p className="mt-3 max-w-3xl text-muted-foreground">No. It's a practice estimate worked out from your answers to our original questions, shown with a likely range. Only the ACT gives official scores.</p></details>
           <details className="py-5"><summary className="cursor-pointer text-lg font-semibold focus-visible:outline-ring">Does it cover Science?</summary><p className="mt-3 max-w-3xl text-muted-foreground">Yes. Science practice uses real-looking tables and graphs, and the composite score follows the new ACT, which counts English, Math and Reading.</p></details>
         </div>
       </section>

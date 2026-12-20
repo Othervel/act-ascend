@@ -82,7 +82,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
   const letters = choiceLetters(d.subject, 1, choices.length);
   return wrap(
     <>
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{subjectLabel(d.subject)} · {d.topic}</p>
+      <p className="mb-2 text-xs font-semibold text-muted-foreground">{subjectLabel(d.subject)}, {d.topic}</p>
       <MathText text={d.question_text} className="font-medium" />
       <ul className="mt-4 grid gap-2">
         {choices.map((c, k) => {

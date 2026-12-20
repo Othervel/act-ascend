@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowRight, BookmarkX, ChevronDown, History, PartyPopper } from "lucide-react";
+import { BookmarkX, ChevronDown, History, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -223,7 +223,7 @@ function ReviewRow({ q, item, userId, saved }: { q: Row; item: ReviewItem | unde
             ) : (
               <div className="flex flex-wrap justify-end gap-2">
                 {key && <Button variant="ghost" className="rounded-full" onClick={() => setChecked(true)} disabled={sel !== null}>Show the answer</Button>}
-                <Button className="rounded-full" disabled={sel === null || busy} onClick={() => void check()}>{busy ? "Checking…" : <>Check<ArrowRight /></>}</Button>
+                <Button className="rounded-full" disabled={sel === null || busy} onClick={() => void check()}>{busy ? "Checking…" : "Check"}</Button>
               </div>
             )}
           </div>

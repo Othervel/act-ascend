@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, BookOpen, CalendarDays, Check, Clock, Flag, Map, MapPin, RefreshCw, Target } from "lucide-react";
+import { BookOpen, CalendarDays, Check, Clock, Flag, Map, MapPin, RefreshCw, Target } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -242,7 +242,7 @@ function Road({ weeks, current, daysLeft, onOpen }: { weeks: WeekInfo[]; current
               aria-hidden="true"
               className={cn("absolute top-0 w-36 -translate-y-1/2 rounded-2xl bg-card/90 px-3 py-2 text-left shadow-sm backdrop-blur sm:w-48", left ? "left-10" : "right-10 text-right")}
             >
-              <span className="block text-[11px] font-semibold text-muted-foreground">Week {w.week} · {w.detail?.phase}</span>
+              <span className="block text-[11px] font-semibold text-muted-foreground">Week {w.week}, {w.detail?.phase}</span>
               <span className="line-clamp-2 block text-sm font-semibold leading-snug">{w.detail?.theme ?? `Week ${w.week}`}</span>
               <span className="block text-xs text-muted-foreground">{done ? "Complete" : `${w.done} of ${w.total} done`}</span>
             </button>
@@ -331,13 +331,13 @@ function TaskRow({ task: t, info, onToggle }: { task: Task; info: TaskInfo | und
         <label htmlFor={t.id} className={cn("block text-sm font-medium transition-colors", t.completed && "text-muted-foreground line-through")}>{t.title}</label>
         {info && (
           <p className="mt-1 text-xs text-muted-foreground">
-            {info.date} · {formatMinutes(info.minutes)} · {info.why}
+            {info.date}, about {formatMinutes(info.minutes)}. {info.why}
             {info.reviewFirst && <> <Link to="/tools" search={{ tool: info.reviewFirst.tool, ...(t.topic ? { topic: t.topic } : {}) }} className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"><BookOpen className="h-3 w-3" />{info.reviewFirst.label}</Link></>}
           </p>
         )}
       </div>
       <Button asChild size="sm" variant={t.completed ? "ghost" : "default"} className="rounded-full">
-        <Link to="/practice/session" search={taskSearch(t)} aria-label={`Start: ${t.title}`}>Start<ArrowRight /></Link>
+        <Link to="/practice/session" search={taskSearch(t)} aria-label={`Start: ${t.title}`}>Start</Link>
       </Button>
     </li>
   );
@@ -355,7 +355,7 @@ function Calendar({ weeks, list, details, info, dateOf, current, onToggle }: { w
               <h2 id={`cal-${w}`} className="text-lg font-semibold">
                 <CalendarDays className="mr-2 inline h-4 w-4 align-[-2px]" />Week {w}: {d?.theme}
               </h2>
-              <span className="text-sm text-muted-foreground">{d?.phase}{d?.checkpoint ? ` · aim for ${d.checkpoint}` : ""}</span>
+              <span className="text-sm text-muted-foreground">{d?.phase}{d?.checkpoint ? `, aim for ${d.checkpoint}` : ""}</span>
             </div>
             <ul className="grid gap-2">
               {items.map((t) => <TaskRow key={t.id} task={t} info={info.get(t.id)} onToggle={onToggle} />)}

@@ -335,6 +335,8 @@
 [data-slot="button"]:active:not(:disabled) { transform: scale(.96); }
 /* Reading comfort: text size and distraction-free practice, set from Settings. */
 html[data-text="lg"] { font-size: 18px; } html[data-text="xl"] { font-size: 20px; }
+/* The nav is dark in both themes, so its keyboard focus ring uses the lime ring color. */
+.app-nav :focus-visible { outline: 2px solid var(--sidebar-ring); outline-offset: 2px; }
 html[data-focus] .app-nav { display: none; }
 html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 @media (prefers-reduced-motion: reduce) {

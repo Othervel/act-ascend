@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useReducedMotion } from "motion/react";
-import { ArrowRight, Clock, History, Map as MapIcon, RotateCcw, Target, Trophy } from "lucide-react";
+import { ChevronRight, Clock, History, Map as MapIcon, RotateCcw, Target, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountUp, Panel, ProgressRing } from "@/components/act/ui";
 import { COMPOSITE_SECTIONS, sectionScores } from "@/lib/sections";
@@ -132,7 +132,7 @@ export function SessionResults({ search, results, onRestart }: { search: Practic
                 <li key={t}>
                   <Link to="/practice/session" search={{ subject, topic: t, difficulty: "mixed", count: 10, mode: "untimed" }} className="lift flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
                     <span className="min-w-0"><span className="block truncate font-medium">{t}</span><span className="text-xs text-muted-foreground">{subjectLabel(subject)}, {n} missed</span></span>
-                    <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" />
                   </Link>
                 </li>
               );
