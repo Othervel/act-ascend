@@ -3,7 +3,7 @@ import { currentStreak } from "./stats";
 /** Badges are worked out from a student's answers each time, so there's nothing extra to store or keep in sync. */
 export type BadgeId = "first" | "fifty" | "hundred" | "five-hundred" | "streak-3" | "streak-7" | "sharpshooter" | "diagnosed" | "test-runner" | "topic-master" | "daily";
 export type Badge = { id: BadgeId; title: string; body: string; earned: boolean; have: number; need: number };
-type Answer = { correct: boolean; created_at: string; mode?: string | null; topic?: string | null };
+type Answer = { correct: boolean; created_at: string; mode?: string | null | undefined; topic?: string | null };
 
 export function badges(answers: Answer[], now = new Date()): Badge[] {
   const total = answers.length;
