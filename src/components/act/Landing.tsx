@@ -156,33 +156,6 @@ function Word({ children, progress, range }: { children: string; progress: Motio
   return <motion.span style={{ opacity }}>{children} </motion.span>;
 }
 
-/** The student's estimated composite and goal on the 1–36 scale, as a trail to the summit. */
-export function ClimbMeter({ score, goal }: { score: number | null; goal: number | null }) {
-  const reduce = useReducedMotion();
-  const pct = (s: number) => ((s - 1) / 35) * 100;
-  return (
-    <div>
-      <div className="relative mx-2 mt-14 mb-9 h-3 rounded-full bg-secondary">
-        {score !== null && (
-          <motion.div className="absolute inset-y-0 left-0 rounded-full bg-primary dark:bg-lime" initial={reduce ? false : { width: 0 }} animate={{ width: `${pct(score)}%` }} transition={{ type: "spring", stiffness: 60, damping: 18, delay: 0.2 }} />
-        )}
-        {[1, 12, 18, 24, 30, 36].map((t) => (
-          <span key={t} className="absolute top-5 -translate-x-1/2 font-display text-xs font-bold tabular-nums text-muted-foreground" style={{ left: `${pct(t)}%` }}>{t}</span>
-        ))}
-        {goal !== null && (
-          <div className="absolute bottom-1.5 -translate-x-[1px]" style={{ left: `${pct(goal)}%` }}>
-            <svg aria-hidden="true" width="34" height="40" viewBox="0 0 34 40" className="overflow-visible"><line x1="1" x2="1" y1="2" y2="40" className="stroke-foreground" strokeWidth="2.5" /><path d="M1 2 l28 8 l-28 8 Z" className="fill-lime stroke-foreground" strokeWidth="2" strokeLinejoin="round" /></svg>
-          </div>
-        )}
-        {score !== null && (
-          <motion.span className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-card bg-primary shadow dark:bg-lime" initial={reduce ? false : { left: "0%" }} animate={{ left: `${pct(score)}%` }} transition={{ type: "spring", stiffness: 60, damping: 18, delay: 0.2 }} />
-        )}
-      </div>
-      <p className="sr-only">{score !== null ? `Estimated composite ${score} of 36.` : "No estimate yet."}{goal !== null ? ` Goal ${goal}.` : ""}</p>
-    </div>
-  );
-}
-
 export type TourStep = { title: string; body: string; screen: string; alt: string };
 
 /** Features told beside a phone running the real app: the screen wipes up to the step being read. Phones get a swipeable row. */

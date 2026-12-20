@@ -12,6 +12,7 @@ import { Explanation } from "@/components/act/Explanation";
 import { PassageView } from "@/components/act/PassageView";
 import { APP_NAME, choiceLetters, subjectLabel } from "@/config/app";
 import { QUESTION_COLUMNS, answerKeys, attemptsQuery, bookmarkIdsQuery, submitAnswers, type AnswerKey } from "@/lib/queries";
+import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { dueReviews, learnAttempts, reviewForecast, reviewSchedule, type ReviewItem } from "@/lib/learning";
 import { stillMissed } from "@/lib/stats";
 import { withLetters } from "@/lib/explain";
@@ -116,21 +117,7 @@ function Review() {
           <Panel>
             <h2 className="font-semibold">Next 7 days</h2>
             <p className="mt-1 text-sm text-muted-foreground">{due.length === 0 ? "Nothing due today." : `${due.length} due today.`} {schedule.length} in review in all.</p>
-            <ol className="mt-4 grid grid-cols-7 items-end gap-1.5" aria-label="Reviews due each day">
-              {forecast.map((d, k) => {
-                const max = Math.max(1, ...forecast.map((x) => x.count));
-                const day = new Date(d.date).toLocaleDateString("en-US", { weekday: "narrow" });
-                return (
-                  <li key={d.date} className="grid justify-items-center gap-1" aria-label={`${k === 0 ? "Today" : new Date(d.date).toLocaleDateString("en-US", { weekday: "long" })}: ${d.count}`}>
-                    <span className="text-xs tabular-nums text-muted-foreground">{d.count || ""}</span>
-                    <span className="flex h-20 w-full items-end overflow-hidden rounded-lg bg-secondary">
-                      <span className={cn("animate-grow-y w-full origin-bottom rounded-lg", k === 0 ? "bg-lime-strong" : "bg-primary/70 dark:bg-lime/60")} style={{ height: `${(d.count / max) * 100}%` }} />
-                    </span>
-                    <span className={cn("text-xs", k === 0 ? "font-semibold" : "text-muted-foreground")}>{k === 0 ? "Today" : day}</span>
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="mt-4"><ReviewForecast forecast={forecast} /></div>
           </Panel>
           <Panel>
             <h2 className="font-semibold">How review works</h2>

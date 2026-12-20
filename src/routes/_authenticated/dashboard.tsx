@@ -1,19 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { ArrowRight, BarChart3, BookOpen, Bookmark, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Flame, Map as MapIcon, Target, TrendingUp } from "lucide-react";
+import { useMemo } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { CalendarDays, Clock, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState, PageTitle, Panel, PillTabs, ProgressRing, SegmentedBar, StatCard, CountUp, trackPointer } from "@/components/act/ui";
-import { PillBarChart } from "@/components/act/PillBarChart";
-import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
-import { badges } from "@/lib/badges";
+import { CountUp, PageTitle, Panel, ProgressRing, SegmentedBar } from "@/components/act/ui";
+import { ContourPanel } from "@/components/act/Landing";
+import { LEVEL_TONE, WeaknessRadar } from "@/components/act/WeaknessRadar";
+import { ReviewForecast } from "@/components/act/ReviewForecast";
+import { EstimateTrend } from "@/components/act/EstimateTrend";
 import { Badges } from "@/components/act/Badges";
 import { DailyQuestion } from "@/components/act/DailyQuestion";
-import { accuracy, currentStreak, daysUntil, estimateComposite, lastSevenDays } from "@/lib/stats";
-import { APP_NAME, SUBJECTS, subjectLabel, type Subject } from "@/config/app";
+import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
+import { badges } from "@/lib/badges";
+import { accuracy, currentStreak, daysUntil, lastSevenDays } from "@/lib/stats";
+import {
+  activeDays, calibration, compositeEstimate, dueReviews, estimateHistory, learnAttempts, MASTERY_LABEL, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile,
+  planSession, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, studyMinutes, targetDifficulty, topicMastery,
+  type LearnAttempt, type SectionEstimate, type SessionPlan, type TopicMastery,
+} from "@/lib/learning";
+import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
-import { ClimbMeter } from "@/components/act/Landing";
 import { currentWeek, startingEstimate, taskDetail, taskSearch, weekDetails } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -21,197 +29,382 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
-type Tab = "all" | Subject;
+/** Questions in today's set; the session loader plans with the same count, so the preview matches. */
+const SET_SIZE = 10;
+
+type Estimate = { score: number; low: number; high: number };
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
   const profile = useQuery(profileQuery(user.id));
   const attemptsQ = useQuery(attemptsQuery(user.id));
-  const [tab, setTab] = useState<Tab>("all");
-
-  const all = useMemo(
-    () => (attemptsQ.data ?? []).map((a) => ({ correct: a.correct, created_at: a.created_at, mode: a.mode, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null })),
-    [attemptsQ.data],
-  );
-  const list = tab === "all" ? all : all.filter((a) => a.subject === tab);
-  const acc = accuracy(list);
-  const streak = currentStreak(all.map((a) => a.created_at));
-  const composite = estimateComposite(all);
-  const week = lastSevenDays(list);
-  const todayCount = week[6]?.count ?? 0;
-  const goal = profile.data?.daily_goal ?? 20;
-  const days = daysUntil(profile.data?.test_date);
-  const hasData = all.length > 0;
-
-  const topics = useMemo(() => {
-    const m = new Map<string, { subject: string; topic: string; total: number; right: number }>();
-    for (const a of list) {
-      if (!a.topic || !a.subject) continue;
-      const k = a.subject + a.topic;
-      const v = m.get(k) ?? { subject: a.subject, topic: a.topic, total: 0, right: 0 };
-      v.total++;
-      if (a.correct) v.right++;
-      m.set(k, v);
-    }
-    return [...m.values()].map((v) => ({ ...v, acc: Math.round((v.right / v.total) * 100) })).sort((x, y) => x.acc - y.acc);
-  }, [list]);
-  const weakest = topics[0];
-
-  const firstName = profile.data?.name?.split(" ")[0];
   const roadmap = useQuery(roadmapQuery(user.id));
-  const nextTask = roadmap.data?.find((t) => !t.completed);
-  const roadDone = roadmap.data?.filter((t) => t.completed).length ?? 0;
-  const goalPct = Math.round(Math.min(100, (todayCount / goal) * 100));
+  const learn = useMemo(() => learnAttempts(attemptsQ.data ?? []), [attemptsQ.data]);
+  const m = useMemo(() => {
+    const sections = sectionEstimates(learn);
+    const schedule = reviewSchedule(learn);
+    const mastery = topicMastery(learn);
+    const timed = learn.slice(0, 50).filter((a) => a.time > 0);
+    return {
+      sections,
+      composite: compositeEstimate(sections),
+      counts: Object.fromEntries(SUBJECTS.map((s) => [s.id, learn.filter((a) => a.subject === s.id).length])),
+      schedule,
+      due: dueReviews(schedule).length,
+      forecast: reviewForecast(schedule, 7),
+      mastery,
+      weak: mastery.filter((t) => t.answered >= 3 && t.level !== "mastered").sort((a, b) => a.score - b.score),
+      mastered: recentlyMastered(learn),
+      plan: planSession(learn, { count: SET_SIZE, subject: "all" }),
+      history: estimateHistory(learn, 8),
+      pace: timed.length >= 5 ? timed.reduce((n, a) => n + a.time, 0) / timed.length : null,
+      tip: coachingTip(learn),
+      week: lastSevenDays(learn),
+    };
+  }, [learn]);
+
+  const goal = profile.data?.daily_goal ?? 20;
+  const target = profile.data?.target_score ?? null;
+  const todayCount = m.week[6]?.count ?? 0;
+  const hasData = learn.length > 0;
+  const firstName = profile.data?.name?.split(" ")[0];
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const left = goal - todayCount;
 
   return (
     <div>
-      <PageTitle title={`${greeting}${firstName ? `, ${firstName}` : ""}`} icon={TrendingUp} subtitle={todayCount >= goal ? "Daily goal done. Anything more is a bonus!" : `${goal - todayCount} question${goal - todayCount === 1 ? "" : "s"} to hit today's goal.`} />
+      <PageTitle title={`${greeting}${firstName ? `, ${firstName}` : ""}`} icon={TrendingUp} subtitle={left <= 0 ? "Daily goal done. Anything more is a bonus." : `${left} question${left === 1 ? "" : "s"} to hit today's goal.`} />
 
       {attemptsQ.isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40 rounded-3xl" />)}</div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Skeleton className="h-96 rounded-3xl" />
+          <Skeleton className="h-96 rounded-3xl" />
+          <Skeleton className="h-80 rounded-3xl" />
+          <Skeleton className="h-80 rounded-3xl" />
+        </div>
       ) : attemptsQ.isError ? (
-        <Panel><p className="text-destructive">Couldn't load your progress. Refresh to try again.</p></Panel>
+        <Panel className="grid justify-items-start gap-3">
+          <p>Couldn't load your progress.</p>
+          <Button variant="secondary" className="rounded-full" onClick={() => void attemptsQ.refetch()}>Try again</Button>
+        </Panel>
       ) : (
         <div className="grid grid-cols-1 gap-4">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <section onPointerMove={trackPointer} className="group/up animate-rise relative overflow-hidden rounded-3xl bg-lime p-6 text-accent-foreground sm:p-8">
-              <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_280px_at_var(--px,80%)_var(--py,20%),rgb(255_255_255/0.4),transparent)] opacity-0 transition-opacity duration-500 group-hover/up:opacity-100" />
-              <span aria-hidden="true" className="animate-float absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/25" />
-              <span aria-hidden="true" className="animate-float absolute -bottom-14 right-24 h-28 w-28 rounded-full bg-white/15 [animation-delay:1.2s]" />
-              <div className="relative grid grid-cols-1 items-center gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold opacity-70">Up next</p>
-                  <h2 className="display-wide mt-3 text-3xl sm:text-[2.6rem]">{weakest ? weakest.topic : hasData ? "Mixed review" : "Take your diagnostic"}</h2>
-                  <p className="mt-2 max-w-md">{weakest ? `Your accuracy here is ${weakest.acc}%. A focused set of 10 will help most.` : "15 minutes, all four sections. It shows exactly where to focus."}</p>
-                  <Button asChild size="lg" className="mt-5 rounded-full">
-                    {weakest ? (
-                      <Link to="/practice/session" search={{ subject: weakest.subject, topic: weakest.topic, difficulty: "mixed", count: 10, mode: "untimed" }}>Continue practicing <ArrowRight /></Link>
-                    ) : (
-                      <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: hasData ? "untimed" : "diagnostic" }}>{hasData ? "Start practice" : "Start diagnostic"} <ArrowRight /></Link>
-                    )}
-                  </Button>
-                  <div className="mt-5 flex flex-wrap gap-2 text-sm">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><CalendarDays className="h-4 w-4" />{days === null ? "No test date set" : days < 0 ? "Test date passed" : <><CountUp value={days} /> days to test day</>}</span>
-                    {streak > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium"><Flame className="h-4 w-4" />{streak}-day streak</span>}
-                    {nextTask && <Link to="/roadmap" className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-white/50 px-3 py-1 font-medium hover:bg-white/70"><MapIcon className="h-4 w-4 shrink-0" /><span className="truncate">Roadmap: {roadDone}/{roadmap.data?.length} done</span></Link>}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <ScoreHero sections={m.sections} composite={m.composite} counts={m.counts} target={target} days={daysUntil(profile.data?.test_date)} />
+            <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} hasData={hasData} />
+          </div>
+
+          {hasData ? (
+            <>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+                <WeekPanel learn={learn} week={m.week} goal={goal} />
+                <Panel aria-labelledby="radar-title">
+                  <h2 id="radar-title" className="text-lg font-semibold">Topic mastery</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Recent answers count most and hard questions count more. The dashed ring marks the score mastery needs.</p>
+                  <div className="mt-4"><WeaknessRadar mastery={m.mastery} initial={m.weak[0]?.subject ?? "english"} /></div>
+                </Panel>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <TopicsPanel weak={m.weak.slice(0, 4)} mastered={m.mastered} mastery={m.mastery} />
+                <Panel aria-labelledby="reviews-title">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="reviews-title" className="text-lg font-semibold">Reviews</h2>
+                    <Link to="/review" className="text-sm font-medium underline-offset-4 hover:underline">Open Review</Link>
                   </div>
-                </div>
-                <div className="flex flex-col items-center gap-1 justify-self-center rounded-3xl bg-white/50 p-4">
-                  <ProgressRing value={goalPct} size={112} label="Daily goal" />
-                  <p className="text-sm font-semibold">{todayCount} / {goal} today</p>
-                </div>
+                  <p className="mt-1 text-sm text-muted-foreground">{m.due === 0 ? "Nothing due today." : `${m.due} due today.`} {m.schedule.length} questions in review in all.</p>
+                  <div className="mt-4"><ReviewForecast forecast={m.forecast} /></div>
+                </Panel>
               </div>
-            </section>
-            <DailyQuestion userId={user.id} />
-          </div>
 
-          <Panel>
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="text-lg font-semibold">Your climb</h2>
-                <p className="mt-1 text-sm text-muted-foreground">{composite === null ? "Answer 10 questions to place yourself on the 1–36 scale." : profile.data?.target_score ? (composite >= profile.data.target_score ? "You've reached your goal. Set a higher one in Settings." : `${profile.data.target_score - composite} point${profile.data.target_score - composite === 1 ? "" : "s"} to your goal.`) : "Set a target score in Settings to plant your flag."}</p>
+              <ThisWeek tasks={roadmap.data} attempts={learn} goal={target} />
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <Panel aria-labelledby="trend-title">
+                  <h2 id="trend-title" className="text-lg font-semibold">Your estimate over time</h2>
+                  <p className="mt-1 mb-4 text-sm text-muted-foreground">Where your practice estimate stood at the end of each of the last 8 weeks. The band is the likely range.</p>
+                  <EstimateTrend history={m.history} goal={target} />
+                </Panel>
+                <DailyQuestion userId={user.id} />
               </div>
-              <div className="flex items-end gap-6">
-                <div><p className="text-sm text-muted-foreground">Estimate</p><p className="display-wide text-4xl tabular-nums">{composite === null ? "—" : <CountUp value={composite} />}</p></div>
-                <div><p className="text-sm text-muted-foreground">Goal</p><p className="display-wide text-4xl tabular-nums">{profile.data?.target_score ?? "—"}</p></div>
-              </div>
-            </div>
-            <ClimbMeter score={composite} goal={profile.data?.target_score ?? null} />
-          </Panel>
 
-          {/* A new account sees three steps, not a wall of zeros. Stats appear after the first answer. */}
-          {!hasData && !roadmap.data?.length ? <GettingStarted /> : <ThisWeek tasks={roadmap.data} attempts={all} goal={profile.data?.target_score ?? null} />}
-
-          {hasData && <>
-          <Badges list={badges(all)} />
-
-          <div className="mt-2"><PillTabs label="Filter by section" value={tab} onChange={setTab} options={[{ value: "all", label: "All" }, ...SUBJECTS.map((s) => ({ value: s.id, label: s.label }))]} /></div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Questions done" value={list.length} icon={ClipboardCheck}>
-              <p className="text-sm text-muted-foreground">{todayCount} today</p>
-            </StatCard>
-            <StatCard label="Overall accuracy" value={`${acc}%`} icon={Target}>
-              <SegmentedBar value={acc} />
-            </StatCard>
-            <StatCard label="Current streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} icon={Flame}>
-              <p className="text-sm text-muted-foreground">{streak > 0 ? "Keep it going!" : "Answer a question to start"}</p>
-            </StatCard>
-            <StatCard highlight label="Est. composite" value={composite ?? "—"} badge={profile.data?.target_score ? `Goal ${profile.data.target_score}` : undefined} icon={TrendingUp}>
-              <p className="text-sm">{composite ? "Based on your accuracy so far" : "Answer 10+ questions for an estimate"}</p>
-            </StatCard>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <Panel>
-              <div className="mb-6 flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Weekly activity</h2>
-                <span className="text-sm text-muted-foreground">Questions per day</span>
-              </div>
-              <PillBarChart data={week} />
-            </Panel>
-            <Panel>
-              <h2 className="mb-4 text-lg font-semibold">Accuracy by topic</h2>
-              {topics.length === 0 ? (
-                <EmptyState icon={BarChart3} title="No answers yet" body="Take your diagnostic and your strengths and weak spots will show up here." action={<Button asChild className="rounded-full"><Link to="/practice">Start practicing</Link></Button>} />
-              ) : (
-                <ul className="grid gap-1">
-                  {topics.slice(0, 8).map((t) => (
-                    <li key={t.subject + t.topic}>
-                      <Link to="/practice/session" search={{ subject: t.subject, topic: t.topic, difficulty: "mixed", count: 10, mode: "untimed" }} aria-label={`${t.topic}: ${t.acc}% right. Practice it`} className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
-                      <div className="min-w-0">
-                        <p className="truncate font-medium">{t.topic}</p>
-                        <p className="text-xs text-muted-foreground">{subjectLabel(t.subject)} · {t.total} answered</p>
-                      </div>
-                      <span className={cn("rounded-full px-3 py-1 text-sm font-semibold", t.acc >= 75 ? "bg-lime text-accent-foreground" : t.acc >= 50 ? "bg-secondary" : "tone-weak")}>{t.acc}%</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-          </div>
-          </>}
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {[
-              { to: "/tools" as const, icon: BookOpen, title: "Study tools", body: "Formula sheet, grammar rules, flashcards" },
-              { to: "/roadmap" as const, icon: MapIcon, title: "Roadmap", body: "Your week-by-week plan" },
-              { to: "/bookmarks" as const, icon: Bookmark, title: "Bookmarks", body: "Questions you saved" },
-            ].map((c) => (
-              <Link key={c.title} to={c.to} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><c.icon className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1"><p className="font-semibold">{c.title}</p><p className="truncate text-sm text-muted-foreground">{c.body}</p></div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-            ))}
-          </div>
-
-          {hasData && <Panel>
-            <h2 className="mb-4 text-lg font-semibold">Recent activity</h2>
-            {all.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing yet — your answers will appear here.</p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {all.slice(0, 6).map((a, i) => (
-                  <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3">
-                    <CheckCircle2 className={cn("h-5 w-5", a.correct ? "text-success" : "text-muted-foreground/40")} />
-                    <span className="truncate">{a.topic ?? "Question"} <span className="text-muted-foreground">· {subjectLabel(a.subject ?? "")}</span></span>
-                    <span className="text-sm text-muted-foreground">{new Date(a.created_at).toLocaleDateString()}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>}
+              <Badges list={badges(learn)} />
+            </>
+          ) : (
+            <>
+              {roadmap.data?.length ? <ThisWeek tasks={roadmap.data} attempts={learn} goal={target} /> : <GettingStarted />}
+              <DailyQuestion userId={user.id} />
+            </>
+          )}
         </div>
       )}
     </div>
   );
 }
 
+/** One habit worth changing, read from confidence ratings and mistake tags. Null until the data says something. */
+function coachingTip(learn: LearnAttempt[]) {
+  const recent = learn.slice(0, 200);
+  const cal = calibration(recent);
+  const [sure, , guess] = cal.levels;
+  if (cal.verdict === "overconfident" && sure) return `Only ${sure.pct}% of your "Sure" answers were right lately. Check the question once more before you call it.`;
+  const mp = mistakeProfile(recent);
+  const top = MISTAKE_TYPES.find((t) => t.id === mp.top);
+  if (top && mp.counts[top.id] >= 3) return `Your most common miss lately: ${top.label.toLowerCase()}. ${top.fix}`;
+  if (cal.verdict === "underconfident" && guess) return `${guess.pct}% of your guesses were right. You know more than you think.`;
+  return null;
+}
+
+function TestDate({ days }: { days: number | null }) {
+  const cls = "inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-medium";
+  if (days === null) return <Link to="/settings" className={cn(cls, "hover:bg-white/20")}><CalendarDays className="h-4 w-4" />Add your test date</Link>;
+  return (
+    <span className={cls}>
+      <CalendarDays className="h-4 w-4" />
+      {days < 0 ? "Test date passed" : days === 0 ? "Test day is today" : <><CountUp value={days} /> {days === 1 ? "day" : "days"} to test day</>}
+    </span>
+  );
+}
+
+/** The practice estimate on the 1–36 trail: the dot is the estimate, the band its likely range, the flag the goal. */
+function ScoreHero({ sections, composite, counts, target, days }: { sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null }) {
+  const gap = composite && target !== null ? target - composite.score : null;
+  return (
+    <ContourPanel className="animate-rise rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-semibold">Estimated composite</h2>
+        <TestDate days={days} />
+      </div>
+      <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-2">
+        {composite ? (
+          <>
+            <p className="display-wide text-7xl leading-[0.85] text-lime tabular-nums sm:text-8xl"><CountUp value={composite.score} /></p>
+            <p className="text-lg text-white/75">likely {composite.low}–{composite.high}</p>
+          </>
+        ) : (
+          <p className="display-wide text-3xl sm:text-4xl">No estimate yet</p>
+        )}
+      </div>
+      <p className="mt-4 max-w-lg text-sm text-white/60">
+        {composite
+          ? "Worked out from your latest practice answers and how hard they were. It's a practice estimate, not an official ACT score."
+          : `Answer ${MIN_FOR_ESTIMATE} questions each in English, Math and Reading and your estimate shows up here. It's a practice estimate, not an official ACT score.`}
+      </p>
+      <ScoreTrail estimate={composite} goal={target} />
+      <p className="text-sm text-white/85">
+        {target === null ? (
+          <><Link to="/settings" className="font-semibold text-lime underline-offset-4 hover:underline">Set a target score</Link> to see how far you have to climb.</>
+        ) : gap === null ? (
+          `Your goal is ${target}.`
+        ) : gap > 0 ? (
+          `${gap} point${gap === 1 ? "" : "s"} to your goal of ${target}.`
+        ) : (
+          `You're at your goal of ${target}. Raise it in Settings when you're ready.`
+        )}
+      </p>
+      <ul className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {SUBJECTS.map((s) => {
+          const e = sections.find((x) => x.subject === s.id);
+          return (
+            <li key={s.id} className="rounded-2xl bg-white/[0.07] px-4 py-3">
+              <p className="text-sm text-white/65">{s.label}</p>
+              {e ? (
+                <>
+                  <p className="display-wide mt-1 text-3xl tabular-nums">{e.score}</p>
+                  <p className="mt-1 text-xs text-white/55">likely {e.low}–{e.high}</p>
+                </>
+              ) : (
+                <>
+                  <span className="mt-3 mb-2 block h-1.5 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-lime" style={{ width: `${(Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE) / MIN_FOR_ESTIMATE) * 100}%` }} /></span>
+                  <p className="text-xs text-white/55">{Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE)} of {MIN_FOR_ESTIMATE} answered</p>
+                </>
+              )}
+              {s.id === "science" && <p className="text-xs text-white/45">Not in the composite</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </ContourPanel>
+  );
+}
+
+function ScoreTrail({ estimate, goal }: { estimate: Estimate | null; goal: number | null }) {
+  const reduce = useReducedMotion() === true;
+  const pct = (s: number) => ((s - 1) / 35) * 100;
+  const move = reduce ? { duration: 0 } : ({ type: "spring", stiffness: 60, damping: 18, delay: 0.2 } as const);
+  return (
+    <div className="relative mx-2 mt-14 mb-9 h-2 rounded-full bg-white/15">
+      {estimate && (
+        <>
+          <motion.span className="absolute inset-y-0 left-0 rounded-full bg-white/25" initial={reduce ? false : { width: 0 }} animate={{ width: `${pct(estimate.score)}%` }} transition={move} />
+          <motion.span className="absolute -inset-y-1 rounded-full bg-lime/40" initial={reduce ? false : { left: "0%", width: 0 }} animate={{ left: `${pct(estimate.low)}%`, width: `${pct(estimate.high) - pct(estimate.low)}%` }} transition={move} />
+        </>
+      )}
+      {[1, 12, 18, 24, 30, 36].map((t) => (
+        <span key={t} className="absolute top-5 -translate-x-1/2 font-display text-xs font-bold tabular-nums text-white/45" style={{ left: `${pct(t)}%` }}>{t}</span>
+      ))}
+      {goal !== null && (
+        <div className="absolute bottom-1 -translate-x-[1px]" style={{ left: `${pct(goal)}%` }}>
+          <svg aria-hidden="true" width="34" height="40" viewBox="0 0 34 40" className="overflow-visible"><line x1="1" x2="1" y1="2" y2="40" stroke="currentColor" strokeWidth="2.5" /><path d="M1 2 l28 8 l-28 8 Z" className="fill-lime" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+        </div>
+      )}
+      {estimate && (
+        <motion.span className="absolute top-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-[#141414] bg-lime" initial={reduce ? false : { left: "0%" }} animate={{ left: `${pct(estimate.score)}%` }} transition={move} />
+      )}
+      <p className="sr-only">{estimate ? `Estimated composite ${estimate.score}, likely between ${estimate.low} and ${estimate.high}, on the 1 to 36 scale.` : "No estimate yet."}{goal !== null ? ` Goal ${goal}.` : ""}</p>
+    </div>
+  );
+}
+
+const REASON = {
+  weak: { label: "Needs work", tone: "tone-weak" },
+  new: { label: "New topic", tone: "border border-dashed border-border" },
+  stretch: { label: "Stretch", tone: "bg-lime text-accent-foreground" },
+} as const;
+
+function TodaySet({ plan, due, pace, tip, hasData }: { plan: SessionPlan; due: number; pace: number | null; tip: string | null; hasData: boolean }) {
+  const reviews = plan.reviews.length;
+  const minutes = pace ? Math.max(1, Math.round((SET_SIZE * pace) / 60)) : null;
+  return (
+    <Panel className="flex flex-col" aria-labelledby="today-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="today-title" className="text-lg font-semibold">Today's set</h2>
+        <span className="text-sm text-muted-foreground">{SET_SIZE} questions{minutes ? `, about ${minutes} min` : ""}</span>
+      </div>
+      <p className="mt-1 text-sm text-muted-foreground">{hasData ? "Built from your answers: questions due for review first, then the topics that need you most." : "A first mix across the sections. It adapts as you answer."}</p>
+      <ul className="mt-4 grid gap-2">
+        {reviews > 0 && (
+          <li className="flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
+            <span className="min-w-0">
+              <span className="block font-medium">{reviews} {reviews === 1 ? "review" : "reviews"}</span>
+              <span className="block text-xs text-muted-foreground">Questions you missed or guessed before</span>
+            </span>
+            {due > reviews && <Link to="/review" className="shrink-0 text-xs font-semibold underline-offset-4 hover:underline">{due} due in all</Link>}
+          </li>
+        )}
+        {plan.focus.map((f) => (
+          <li key={f.subject + f.topic} className="flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
+            <span className="min-w-0">
+              <span className="block truncate font-medium">{f.topic}</span>
+              <span className="block text-xs text-muted-foreground">{subjectLabel(f.subject)}, {f.difficulty} questions</span>
+            </span>
+            <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold", REASON[f.reason].tone)}>{REASON[f.reason].label}</span>
+          </li>
+        ))}
+      </ul>
+      {tip && <p className="mt-4 rounded-2xl bg-lime/20 px-4 py-3 text-sm">{tip}</p>}
+      <div className="mt-auto pt-5">
+        <Button asChild size="lg" className="w-full rounded-full">
+          <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: SET_SIZE, mode: "smart" }}>Start today's set</Link>
+        </Button>
+      </div>
+    </Panel>
+  );
+}
+
+function WeekPanel({ learn, week, goal }: { learn: LearnAttempt[]; week: ReturnType<typeof lastSevenDays>; goal: number }) {
+  const done = week.reduce((n, d) => n + d.count, 0);
+  const target = goal * 7;
+  const from = new Date();
+  from.setHours(0, 0, 0, 0);
+  from.setDate(from.getDate() - 6);
+  const start = from.getTime();
+  const time = (a: LearnAttempt) => new Date(a.created_at).getTime();
+  const thisWeek = learn.filter((a) => time(a) >= start);
+  const lastWeek = learn.filter((a) => time(a) < start && time(a) >= start - 7 * 86_400_000);
+  const minutes = studyMinutes(learn, 7);
+  const streak = currentStreak(learn.map((a) => a.created_at));
+  const max = Math.max(goal, ...week.map((d) => d.count));
+  return (
+    <Panel aria-labelledby="week-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="week-title" className="text-lg font-semibold">Last 7 days</h2>
+        <Link to="/settings" className="text-sm text-muted-foreground underline-offset-4 hover:underline">Goal: {goal} a day</Link>
+      </div>
+      <div className="mt-4 flex items-center gap-5">
+        <ProgressRing value={Math.round(Math.min(100, (done / target) * 100))} size={104} label="Weekly goal" />
+        <div className="min-w-0">
+          <p className="display-wide text-3xl tabular-nums"><CountUp value={done} /><span className="text-lg text-muted-foreground"> / {target}</span></p>
+          <p className="text-sm text-muted-foreground">{done >= target ? "Weekly goal done." : `${target - done} to go for your weekly goal.`}</p>
+        </div>
+      </div>
+      <ol className="mt-6 grid grid-cols-7 gap-1.5" aria-label="Questions each day">
+        {week.map((d, k) => (
+          <li key={k} className="grid justify-items-center gap-1" aria-label={`${k === 6 ? "Today" : d.label}: ${d.count} questions${d.count ? `, ${d.accuracy}% right` : ""}`}>
+            <span className="relative flex h-20 w-full items-end justify-center">
+              <span aria-hidden="true" className="absolute inset-x-0 border-t border-dashed border-foreground/25" style={{ bottom: `${(goal / max) * 100}%` }} />
+              <span className={cn("animate-grow-y w-full max-w-8 origin-bottom rounded-md", d.count === 0 ? "bg-border" : d.count >= goal ? "bg-lime-strong" : "bg-foreground/80")} style={{ height: d.count ? `${(d.count / max) * 100}%` : "3px" }} />
+            </span>
+            <span className={cn("text-xs", k === 6 ? "font-semibold" : "text-muted-foreground")}>{k === 6 ? "Today" : d.label}</span>
+          </li>
+        ))}
+      </ol>
+      <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 text-sm">
+        <Stat label="Streak" value={`${streak} ${streak === 1 ? "day" : "days"}`} note={streak === 0 ? "Answer a question to start one" : week[6]?.count ? "You've practiced today" : "Practice today to keep it"} />
+        <Stat label="Days practiced" value={`${activeDays(learn, 7)} of 7`} note={`${activeDays(learn, 28)} of the last 28`} />
+        <Stat label="Time on questions" value={`${minutes} min`} note={`${studyMinutes(learn, 14) - minutes} min the week before`} />
+        <Stat label="Accuracy" value={thisWeek.length ? `${accuracy(thisWeek)}%` : "—"} note={lastWeek.length ? `${accuracy(lastWeek)}% the week before` : "Nothing the week before"} />
+      </dl>
+    </Panel>
+  );
+}
+
+function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-xl font-semibold tabular-nums">{value}</dd>
+      <dd className="text-xs text-muted-foreground">{note}</dd>
+    </div>
+  );
+}
+
+function TopicRow({ t }: { t: TopicMastery }) {
+  return (
+    <li>
+      <Link to="/practice/session" search={{ subject: t.subject, topic: t.topic, difficulty: targetDifficulty(t.score), count: 10, mode: "untimed" }} aria-label={`${t.topic}, ${subjectLabel(t.subject)}: ${MASTERY_LABEL[t.level]}, ${t.right} of ${t.answered} right. Practice it`} className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-2 transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring">
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{t.topic}</span>
+          <span className="block text-xs text-muted-foreground">{subjectLabel(t.subject)}, {t.right} of {t.answered} right</span>
+        </span>
+        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums", LEVEL_TONE[t.level])}>{MASTERY_LABEL[t.level]} {t.score}</span>
+      </Link>
+    </li>
+  );
+}
+
+function TopicsPanel({ weak, mastered, mastery }: { weak: TopicMastery[]; mastered: TopicMastery[]; mastery: TopicMastery[] }) {
+  const closest = mastery.filter((t) => t.level === "proficient").sort((a, b) => b.score - a.score)[0];
+  return (
+    <Panel className="@container">
+      <div className="grid gap-6 @lg:grid-cols-2">
+        <section aria-labelledby="weak-title">
+          <h2 id="weak-title" className="text-lg font-semibold">Needs work</h2>
+          {weak.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">Answer 3 or more questions in a topic and your shakiest ones show up here.</p>
+          ) : (
+            <ul className="mt-3 grid gap-1">{weak.map((t) => <TopicRow key={t.subject + t.topic} t={t} />)}</ul>
+          )}
+        </section>
+        <section aria-labelledby="mastered-title">
+          <h2 id="mastered-title" className="text-lg font-semibold">Recently mastered</h2>
+          {mastered.length > 0 ? (
+            <ul className="mt-3 grid gap-1">{mastered.slice(0, 4).map((t) => <TopicRow key={t.subject + t.topic} t={t} />)}</ul>
+          ) : (
+            <div className="mt-2 grid gap-2 text-sm text-muted-foreground">
+              <p>None in the last two weeks. A topic counts as mastered after 10 answers, a mastery score of 80 and 4 of your last 5 right.</p>
+              {closest && <p>Closest: <span className="font-medium text-foreground">{closest.topic}</span> at {closest.score}.</p>}
+            </div>
+          )}
+        </section>
+      </div>
+    </Panel>
+  );
+}
+
 const START_STEPS = [
-  { title: "Take the diagnostic", body: "About 15 minutes across all four sections. It finds your weak spots.", to: "/practice/session" as const, search: { subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" } as const },
+  { title: "Take the quick check", body: "A few questions from each section, untimed. It shows where to start.", to: "/practice/session" as const, search: { subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" } as const },
   { title: "Build your roadmap", body: "A week-by-week plan from your test date, target score and results.", to: "/roadmap" as const },
   { title: "Open the study tools", body: "Math formulas, grammar rules, flashcards and short lessons.", to: "/tools" as const },
 ];
@@ -220,14 +413,13 @@ function GettingStarted() {
   return (
     <Panel aria-labelledby="start">
       <h2 id="start" className="display-wide text-2xl sm:text-3xl">Get started in three steps</h2>
-      <ol className="relative mt-6 grid gap-3 md:grid-cols-3">
+      <ol className="mt-6 grid gap-3 md:grid-cols-3">
         {START_STEPS.map((st, i) => (
           <li key={st.title}>
             <Link to={st.to} {...("search" in st ? { search: st.search } : {})} className="group flex h-full flex-col rounded-2xl bg-secondary p-5 transition-colors hover:bg-lime hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring">
               <span className={cn("flex h-9 w-9 items-center justify-center rounded-full font-display font-extrabold", i === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>{i + 1}</span>
               <span className="mt-4 font-semibold">{st.title}</span>
               <span className="mt-1 text-sm text-muted-foreground group-hover:text-accent-foreground/75">{st.body}</span>
-              <ArrowRight className="mt-4 h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
             </Link>
           </li>
         ))}
@@ -248,7 +440,7 @@ function ThisWeek({ tasks, attempts, goal }: { tasks: RoadTask[] | undefined; at
           <h2 className="text-lg font-semibold">Plan your weeks</h2>
           <p className="mt-1 text-sm text-muted-foreground">Build a roadmap and you'll see exactly what to do each week until test day.</p>
         </div>
-        <Button asChild className="rounded-full"><Link to="/roadmap">Build my roadmap <ArrowRight /></Link></Button>
+        <Button asChild className="rounded-full"><Link to="/roadmap">Build my roadmap</Link></Button>
       </Panel>
     );
   }
@@ -263,21 +455,21 @@ function ThisWeek({ tasks, attempts, goal }: { tasks: RoadTask[] | undefined; at
     <Panel aria-labelledby="this-week">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">Week {week} · {detail?.phase}</p>
+          <p className="text-sm text-muted-foreground">Roadmap, week {week}{detail?.phase ? `: ${detail.phase}` : ""}</p>
           <h2 id="this-week" className="display-wide mt-1 text-2xl">{detail?.theme}</h2>
         </div>
-        <Link to="/roadmap" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-secondary px-4 text-sm font-medium hover:bg-secondary/70">Open roadmap <ArrowRight className="h-4 w-4" /></Link>
+        <Link to="/roadmap" className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 text-sm font-medium hover:bg-secondary/70">Open roadmap</Link>
       </div>
       <div className="mt-4"><SegmentedBar value={items.length ? (done / items.length) * 100 : 0} segments={Math.max(items.length, 1)} label="This week's progress" /></div>
-      <p className="mt-2 text-sm text-muted-foreground">{done} of {items.length} done this week{detail?.checkpoint ? ` · aim for ${detail.checkpoint} by the end of it` : ""}</p>
+      <p className="mt-2 text-sm text-muted-foreground">{done} of {items.length} done this week.{detail?.checkpoint ? ` Aim for ${detail.checkpoint} by the end of it.` : ""}</p>
       {next && info ? (
         <div className="mt-4 grid grid-cols-1 items-center gap-3 rounded-2xl bg-secondary p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <p className="font-semibold">{next.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{info.minutes} min · {info.why}</p>
+            <p className="mt-1 text-sm text-muted-foreground"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{info.minutes} min. {info.why}</p>
           </div>
           <Button asChild className="rounded-full">
-            <Link to="/practice/session" search={taskSearch(next)}>Start <ArrowRight /></Link>
+            <Link to="/practice/session" search={taskSearch(next)}>Start</Link>
           </Button>
         </div>
       ) : items.length > 0 ? (
