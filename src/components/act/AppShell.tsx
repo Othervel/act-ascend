@@ -116,7 +116,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
             <span className="max-w-full truncate px-0.5">{n.label}</span>
           </Link>
         ))}
-        <button type="button" aria-expanded={more} onClick={() => setMore(true)} className={cn(BAR_ITEM, extra.some((n) => active(n.to)) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+        <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} className={cn(BAR_ITEM, extra.some((n) => active(n.to)) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
           <Menu className="h-5 w-5" aria-hidden="true" />More
         </button>
       </nav>
