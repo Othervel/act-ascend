@@ -3,12 +3,13 @@ import { readWelcomePreference, WELCOME_MUTE_KEY } from "@/lib/welcome-preferenc
 import { setMuted as setSiteMuted } from "@/lib/sfx";
 
 export function useIntroSound() {
-  const [muted, setMuted] = useState(false);
-  const mutedRef = useRef(false);
+  // Sound is off until someone turns it on, here or in Settings.
+  const [muted, setMuted] = useState(true);
+  const mutedRef = useRef(true);
   const context = useRef<AudioContext | null>(null);
   const unlocked = useRef(false);
   useEffect(() => {
-    mutedRef.current = readWelcomePreference(WELCOME_MUTE_KEY) === "true";
+    mutedRef.current = readWelcomePreference(WELCOME_MUTE_KEY) !== "false";
     setMuted(mutedRef.current);
     return () => { void context.current?.close(); context.current = null; unlocked.current = false; };
   }, []);

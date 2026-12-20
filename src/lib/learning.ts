@@ -324,15 +324,26 @@ function addDays(t: number, days: number) {
  * the due day doesn't move a question up, because review only works once time has passed.
  */
 export function reviewSchedule(list: readonly LearnAttempt[]): ReviewItem[] {
+  return replayReviews(list).items;
+}
+
+/** Reviews answered on or after the day they were due, right or wrong. */
+export function reviewsDone(list: readonly LearnAttempt[]) {
+  return replayReviews(list).done;
+}
+
+function replayReviews(list: readonly LearnAttempt[]) {
   const byQuestion = new Map<string, LearnAttempt[]>();
   for (const a of list) byQuestion.set(a.question_id, [...(byQuestion.get(a.question_id) ?? []), a]);
   const out: ReviewItem[] = [];
+  let done = 0;
   for (const [question_id, items] of byQuestion) {
     items.sort((a, b) => at(a) - at(b));
     let box = 0, due = 0, lapses = 0, misconception = false;
     for (const a of items) {
       const t = at(a);
       const guessed = a.confidence === 1;
+      if (box >= 1 && box <= REVIEW_INTERVALS.length && t >= due) done++;
       if (!a.correct) {
         box = 1;
         lapses++;
@@ -353,7 +364,7 @@ export function reviewSchedule(list: readonly LearnAttempt[]): ReviewItem[] {
     const last = items[items.length - 1];
     if (box >= 1 && box <= REVIEW_INTERVALS.length && last) out.push({ question_id, subject: last.subject, topic: last.topic, box, due, lapses, misconception, lastAt: at(last) });
   }
-  return out;
+  return { items: out, done };
 }
 
 /** Due now, misunderstandings first, then the most-missed, then the longest overdue. */

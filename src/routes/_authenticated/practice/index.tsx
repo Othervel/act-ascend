@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { ArrowRight, ClipboardCheck, Database, Target, Timer } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ClipboardCheck, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs, SlideMark } from "@/components/act/ui";
 import { attemptsQuery, questionCountsQuery } from "@/lib/queries";
 import { topicAccuracy } from "@/lib/stats";
+import { dueReviews, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
 import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds } from "@/lib/sections";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,6 +52,12 @@ function Practice() {
     },
   });
   const mine = topicAccuracy((attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct })));
+  const today = useMemo(() => {
+    const learn = learnAttempts(attempts.data ?? []);
+    const plan = planSession(learn, { count: 10, subject: "all" });
+    const parts = [...(plan.reviews.length ? [`${plan.reviews.length} review${plan.reviews.length === 1 ? "" : "s"}`] : []), ...plan.focus.map((f) => f.topic)];
+    return { parts, due: dueReviews(reviewSchedule(learn)).length };
+  }, [attempts.data]);
   const [subject, setSubject] = useState<Subject>("math");
   const [topic, setTopic] = useState("all");
   const [difficulty, setDifficulty] = useState<string>("mixed");
@@ -67,7 +74,25 @@ function Practice() {
 
   return (
     <div>
-      <PageTitle title="Practice Center" icon={Target} subtitle="Pick a section, topic and difficulty to build your set." />
+      <PageTitle title="Practice Center" icon={Target} subtitle="Start today's set, or build your own below." />
+      <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section aria-labelledby="today-set" className="animate-rise flex flex-col gap-5 rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 id="today-set" className="display-wide text-2xl">Today's set</h2>
+            <p className="mt-2 text-sm text-white/70">{attempts.isPending ? "Picking your questions." : `10 questions picked from your answers: ${today.parts.join(", ")}.`}</p>
+          </div>
+          <Button asChild size="lg" className="shrink-0 rounded-full bg-lime text-[#141414] hover:bg-white">
+            <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "smart" }}>Start today's set</Link>
+          </Button>
+        </section>
+        <section aria-labelledby="review-due" className="animate-rise flex flex-col justify-between gap-4 rounded-3xl bg-card p-6">
+          <div>
+            <h2 id="review-due" className="font-semibold">Review</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{attempts.isPending ? "Checking what's due." : today.due ? `${today.due} question${today.due === 1 ? "" : "s"} due today, from misses and lucky guesses.` : "Nothing due today. Misses and lucky guesses come back here."}</p>
+          </div>
+          <Button asChild variant="secondary" className="self-start rounded-full"><Link to="/review">{today.due ? "Open Review" : "See what's coming"}</Link></Button>
+        </section>
+      </div>
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         {[
           { mode: "diagnostic", icon: ClipboardCheck, title: "Quick check", body: `${DIAGNOSTIC_PER_SECTION} questions from each section, untimed. A fast first look.` },
@@ -76,7 +101,6 @@ function Practice() {
           <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1"><p className="font-semibold">{t.title}</p><p className="text-sm text-muted-foreground">{t.body}</p></div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           </Link>
         ))}
       </div>
@@ -147,7 +171,7 @@ function Practice() {
             ) : (
               <Button asChild size="lg" className="h-14 rounded-full text-base">
                 <Link to="/practice/session" search={{ subject, topic, difficulty, count, mode }}>
-                  Start {mode === "missed" ? "review" : subject === "math" ? `${Math.min(count, available)} questions` : `${Math.min(count, available)}+ questions`} <ArrowRight />
+                  Start {mode === "missed" ? "review" : subject === "math" ? `${Math.min(count, available)} questions` : `${Math.min(count, available)}+ questions`}
                 </Link>
               </Button>
             )}

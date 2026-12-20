@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { badges } from "@/lib/badges";
+import type { LearnAttempt } from "@/lib/learning";
 
 const now = new Date("2026-03-10T12:00:00");
 const at = (day: number, k = 0) => new Date(2026, 2, day, 9, 0, k).toISOString();
 const earned = (list: ReturnType<typeof badges>) => list.filter((b) => b.earned).map((b) => b.id);
+let seq = 0;
+const ans = (o: Partial<LearnAttempt> & Pick<LearnAttempt, "correct" | "created_at">): LearnAttempt => ({ question_id: `q${seq++}`, time: 0, subject: null, topic: null, difficulty: null, ...o });
 
 describe("badges", () => {
   it("earns nothing with no answers", () => {
@@ -12,9 +15,9 @@ describe("badges", () => {
 
   it("counts streaks, best run, modes and mastery", () => {
     const answers = [
-      ...Array.from({ length: 12 }, (_, k) => ({ correct: true, created_at: at(10, k), mode: "untimed", topic: "Algebra" })),
-      { correct: false, created_at: at(9), mode: "diagnostic", topic: "Algebra" },
-      { correct: true, created_at: at(8), mode: "daily", topic: "Geometry" },
+      ...Array.from({ length: 12 }, (_, k) => ans({ correct: true, created_at: at(10, k), mode: "untimed", topic: "Algebra" })),
+      ans({ correct: false, created_at: at(9), mode: "diagnostic", topic: "Algebra" }),
+      ans({ correct: true, created_at: at(8), mode: "daily", topic: "Geometry" }),
     ];
     const list = badges(answers, now);
     expect(earned(list)).toEqual(["first", "streak-3", "sharpshooter", "diagnosed", "daily"]);
@@ -23,9 +26,33 @@ describe("badges", () => {
   });
 
   it("needs 20 answers at 80% for topic master", () => {
-    const answers = Array.from({ length: 20 }, (_, k) => ({ correct: k < 16, created_at: at(10, k), topic: "Punctuation" }));
+    const answers = Array.from({ length: 20 }, (_, k) => ans({ correct: k < 16, created_at: at(10, k), topic: "Punctuation" }));
     expect(earned(badges(answers, now))).toContain("topic-master");
     expect(earned(badges(answers.slice(0, 19), now))).not.toContain("topic-master");
+  });
+});
+
+describe("learning badges", () => {
+  it("counts comebacks, hard questions, sure answers, sections, steady days and reviews", () => {
+    const comeback = Array.from({ length: 10 }, (_, k) => [
+      ans({ question_id: `c${k}`, correct: false, created_at: at(1, k) }),
+      ans({ question_id: `c${k}`, correct: true, created_at: at(3, k), difficulty: "hard", confidence: 3 }),
+    ]).flat();
+    const list = badges([...comeback, ...[4, 6, 7, 8, 9].map((d) => ans({ correct: true, created_at: at(d), subject: "math" }))], now);
+    const get = (id: string) => list.find((b) => b.id === id);
+    expect(earned(list)).toEqual(expect.arrayContaining(["comeback", "heavy-lifter", "steady"]));
+    expect(get("calibrated")).toMatchObject({ have: 10, earned: false });
+    // Each fixed question was due two days after the miss and answered then: an on-time review.
+    expect(get("reviewer")).toMatchObject({ have: 10, need: 25 });
+    expect(get("well-rounded")).toMatchObject({ have: 0, need: 4 });
+  });
+
+  it("needs 17 of the last 20 Sure answers and a 10-point rise over 100 answers", () => {
+    const sure = Array.from({ length: 20 }, (_, k) => ans({ correct: k >= 3, created_at: at(5, k), confidence: 3 }));
+    expect(earned(badges(sure, now))).toContain("calibrated");
+    const climb = Array.from({ length: 100 }, (_, k) => ans({ correct: k < 50 ? k % 2 === 0 : k % 10 !== 0, created_at: at(2 + Math.floor(k / 20), k) }));
+    expect(badges(climb, now).find((b) => b.id === "rising")).toMatchObject({ have: 10, earned: true });
+    expect(badges(climb.slice(0, 99), now).find((b) => b.id === "rising")).toMatchObject({ have: 0, earned: false });
   });
 });
 
