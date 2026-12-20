@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Bookmark, ClipboardCheck, LayoutGrid, Map, Moon, PenLine, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2 } from "lucide-react";
+import { BarChart3, BookOpen, Bookmark, ClipboardCheck, History, LayoutGrid, Map, Moon, PenLine, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2 } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
@@ -12,6 +12,7 @@ import { play, useMuted } from "@/lib/sfx";
 const PAGES = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutGrid },
   { to: "/practice", label: "Practice", icon: Target },
+  { to: "/review", label: "Review", icon: History },
   { to: "/roadmap", label: "Roadmap", icon: Map },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/tools", label: "Study tools", icon: BookOpen },
