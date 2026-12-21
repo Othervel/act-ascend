@@ -7,6 +7,7 @@ Disallow: /review
 Disallow: /roadmap
 Disallow: /analytics
 Disallow: /bookmarks
+Disallow: /profile
 Disallow: /settings
 Disallow: /tools
 Disallow: /admin

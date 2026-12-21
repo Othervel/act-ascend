@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { accuracy, currentStreak, estimateComposite, daysUntil, stillMissed, topicAccuracy } from "@/lib/stats";
+import { accuracy, currentStreak, estimateComposite, daysUntil, personalBests, stillMissed, topicAccuracy } from "@/lib/stats";
 import { choiceLetters } from "@/config/app";
 
 describe("stats", () => {
@@ -13,6 +13,13 @@ describe("stats", () => {
     expect(currentStreak([d(0), d(1), d(2), d(4)], now)).toBe(3);
     expect(currentStreak([d(1), d(2)], now)).toBe(2);
     expect(currentStreak([d(3)], now)).toBe(0);
+  });
+  it("personal bests find the longest streak, run and day in any order", () => {
+    const a = (day: number, hour: number, correct: boolean) => ({ correct, created_at: new Date(2026, 9, 30 + day, hour).toISOString() });
+    // Oct 30, 31 and Nov 1 are three days in a row across a month end; Nov 5 stands alone.
+    const list = [a(6, 9, true), a(2, 9, true), a(0, 9, true), a(1, 9, false), a(1, 10, true), a(1, 11, true)];
+    expect(personalBests(list)).toEqual({ streak: 3, run: 4, day: 3 });
+    expect(personalBests([])).toEqual({ streak: 0, run: 0, day: 0 });
   });
   it("composite needs 10 attempts and stays in 1-36", () => {
     expect(estimateComposite(Array(9).fill({ correct: true }))).toBeNull();

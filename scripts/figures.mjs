@@ -937,6 +937,36 @@ const figures = {
       series: [{ pts: [[5, 48], [15, 72], [25, 84], [35, 80], [50, 60], [70, 28]], marker: "circle" }] }) +
     tbl(30, 378, "Table 1 (Study 2): Hatching at 25 g/L", ["Temperature (°C)", "Cysts placed", "Cysts hatched"], [["10", "200", "6"], ["15", "250", "55"], ["20", "160", "96"], ["25", "250", "210"], ["30", "200", "176"], ["35", "150", "72"]], [135, 120, 125], 15)),
 
+  "m5-chord.svg": () => {
+    const O = [150, 140], r = 117; // 9 px per inch: radius 13, half chord 12, distance 5
+    const A = [O[0] - 108, O[1] + 45], B = [O[0] + 108, O[1] + 45];
+    return svg(300, 285, `<circle cx="${O[0]}" cy="${O[1]}" r="${r}" fill="none" stroke="#111" stroke-width="2"/>` + line(...A, ...B, 2.5) + line(...O, ...A) + dot(...O) +
+      italic(O[0] + 10, O[1] - 8, "O", "start") + italic(A[0] - 10, A[1] + 16, "A", "end") + italic(B[0] + 10, B[1] + 16, "B", "start") + text(88, 150, "13") + text(O[0], A[1] + 22, "24"));
+  },
+
+  "science/s4a-turbine.svg": () => {
+    const cols = [170, 170];
+    return svg(360, 604,
+      tbl(10, 22, "Table 1 (Experiment 1): 20°, 5 m/s", ["Number of blades", "Power (W)"], [["2", "1.8"], ["3", "2.4"], ["4", "2.6"], ["6", "2.3"]], cols) +
+      tbl(10, 212, "Table 2 (Experiment 2): 3 blades, 5 m/s", ["Blade angle", "Power (W)"], [["10°", "1.9"], ["20°", "2.4"], ["30°", "1.7"], ["40°", "0.9"]], cols) +
+      tbl(10, 404, "Table 3 (Experiment 3): 3 blades, 20°", ["Wind speed (m/s)", "Power (W)"], [["3", "0.5"], ["4", "1.2"], ["5", "2.4"], ["6", "4.1"], ["7", "6.6"]], cols));
+  },
+
+  "science/s4c-boil.svg": () => svg(480, 610,
+    plot({ x0: 80, y0: 320, w: 320, h: 270, xmin: 20, xmax: 100, xstep: 10, ymin: 0, ymax: 120, ystep: 10, title: "Figure 1: Vapor pressure", xlabel: "Temperature (°C)", ylabel: "Vapor pressure (kPa)",
+      series: [
+        { pts: [[20, 24.6], [40, 56], [50, 82], [60, 115]], marker: "triangle", label: "Acetone", dy: -4 },
+        { pts: [[20, 5.9], [40, 18], [60, 47], [70, 72], [80, 108]], marker: "square", label: "Ethanol", dy: -4 },
+        { pts: [[20, 2.3], [40, 7.4], [60, 20], [80, 47], [90, 70], [100, 101]], marker: "circle", label: "Water" }] }) +
+    tbl(60, 398, "Table 1: Average atmospheric pressure", ["Altitude (m)", "Pressure (kPa)"], [["0 (sea level)", "101"], ["2,000", "79"], ["4,000", "62"], ["6,000", "47"], ["8,000", "36"]], [170, 170])),
+
+  "science/s4d-mussels.svg": () => {
+    const unit = (y) => text(230, y, "Algae concentration in thousand cells per mL", "middle", `font-size="12" fill="#444"`);
+    return svg(460, 460,
+      unit(16) + tbl(10, 40, "Table 1 (Study 1): 15°C", ["Mussels", "Start", "After 3 hours", "After 6 hours"], [["0", "80", "78", "76"], ["5", "80", "62", "48"], ["10", "80", "48", "29"], ["20", "80", "30", "11"]], [110, 90, 120, 120]) +
+      tbl(10, 240, "Table 2 (Study 2): 10 mussels", ["Temperature", "Start", "After 6 hours"], [["5°C", "80", "58"], ["10°C", "80", "43"], ["15°C", "80", "29"], ["20°C", "80", "22"], ["25°C", "80", "40"]], [160, 120, 160]));
+  },
+
   "reading/pr3-waggle.svg": () => {
     let b = plot({ x0: 80, y0: 270, w: 320, h: 210, xmin: 0, xmax: 3000, xstep: 500, ymin: 0, ymax: 4, ystep: 1, ygrid: 0.5,
       title: "Waggle run length and distance to food", xlabel: "Distance from hive to food (m)", ylabel: "Waggle run (seconds)",

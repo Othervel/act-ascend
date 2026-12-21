@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Bookmark, ClipboardCheck, History, LayoutGrid, Map, Moon, PenLine, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2 } from "lucide-react";
+import { BarChart3, BookOpen, Bookmark, ClipboardCheck, History, LayoutGrid, Map, Moon, PenLine, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2, UserRound } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
@@ -17,6 +17,7 @@ const PAGES = [
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/tools", label: "Study tools", icon: BookOpen },
   { to: "/bookmarks", label: "Bookmarks", icon: Bookmark },
+  { to: "/profile", label: "Profile", icon: UserRound },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 const SET = { subject: "all", topic: "all", difficulty: "mixed", count: 10 };

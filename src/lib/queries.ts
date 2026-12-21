@@ -31,6 +31,17 @@ export const attemptsQuery = (userId: string) =>
     },
   });
 
+/** Every answer ever given. attemptsQuery stops at the latest 1,000. The key sits under "attempts" so it refreshes with them. */
+export const answerCountQuery = (userId: string) =>
+  queryOptions({
+    queryKey: ["attempts", userId, "count"],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("attempts").select("id", { count: "exact", head: true }).eq("user_id", userId);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
 export const bookmarkIdsQuery = (userId: string) =>
   queryOptions({
     queryKey: ["bookmark-ids", userId],
