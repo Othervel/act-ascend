@@ -11,7 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ActGrammarRulesRouteImport } from './routes/act-grammar-rules'
+import { Route as ActMathFormulasRouteImport } from './routes/act-math-formulas'
+import { Route as ActStudyPlanRouteImport } from './routes/act-study-plan'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchoolsRouteImport } from './routes/schools'
@@ -25,6 +29,7 @@ import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedRoadmapRouteImport } from './routes/_authenticated/roadmap'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
+import { Route as ActPracticeQuestionsSubjectRouteImport } from './routes/act-practice-questions.$subject'
 import { Route as AuthenticatedPracticeIndexRouteImport } from './routes/_authenticated/practice/index'
 import { Route as AuthenticatedPracticeSessionRouteImport } from './routes/_authenticated/practice/session'
 
@@ -37,9 +42,29 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ActGrammarRulesRoute = ActGrammarRulesRouteImport.update({
+  id: '/act-grammar-rules',
+  path: '/act-grammar-rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActMathFormulasRoute = ActMathFormulasRouteImport.update({
+  id: '/act-math-formulas',
+  path: '/act-math-formulas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActStudyPlanRoute = ActStudyPlanRouteImport.update({
+  id: '/act-study-plan',
+  path: '/act-study-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -107,6 +132,12 @@ const AuthenticatedToolsRoute = AuthenticatedToolsRouteImport.update({
   path: '/tools',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ActPracticeQuestionsSubjectRoute =
+  ActPracticeQuestionsSubjectRouteImport.update({
+    id: '/act-practice-questions/$subject',
+    path: '/act-practice-questions/$subject',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedPracticeIndexRoute =
   AuthenticatedPracticeIndexRouteImport.update({
     id: '/practice/',
@@ -122,7 +153,11 @@ const AuthenticatedPracticeSessionRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/act-grammar-rules': typeof ActGrammarRulesRoute
+  '/act-math-formulas': typeof ActMathFormulasRoute
+  '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
+  '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
@@ -136,12 +171,17 @@ export interface FileRoutesByFullPath {
   '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools': typeof AuthenticatedToolsRoute
+  '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
   '/practice/': typeof AuthenticatedPracticeIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/act-grammar-rules': typeof ActGrammarRulesRoute
+  '/act-math-formulas': typeof ActMathFormulasRoute
+  '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
+  '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
@@ -155,6 +195,7 @@ export interface FileRoutesByTo {
   '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools': typeof AuthenticatedToolsRoute
+  '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
   '/practice': typeof AuthenticatedPracticeIndexRoute
 }
@@ -162,7 +203,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/act-grammar-rules': typeof ActGrammarRulesRoute
+  '/act-math-formulas': typeof ActMathFormulasRoute
+  '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
+  '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
@@ -176,6 +221,7 @@ export interface FileRoutesById {
   '/_authenticated/roadmap': typeof AuthenticatedRoadmapRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
+  '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/_authenticated/practice/session': typeof AuthenticatedPracticeSessionRoute
   '/_authenticated/practice/': typeof AuthenticatedPracticeIndexRoute
 }
@@ -183,7 +229,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/act-grammar-rules'
+    | '/act-math-formulas'
+    | '/act-study-plan'
     | '/auth'
+    | '/faq'
     | '/privacy'
     | '/reset-password'
     | '/schools'
@@ -197,12 +247,17 @@ export interface FileRouteTypes {
     | '/roadmap'
     | '/settings'
     | '/tools'
+    | '/act-practice-questions/$subject'
     | '/practice/session'
     | '/practice/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/act-grammar-rules'
+    | '/act-math-formulas'
+    | '/act-study-plan'
     | '/auth'
+    | '/faq'
     | '/privacy'
     | '/reset-password'
     | '/schools'
@@ -216,13 +271,18 @@ export interface FileRouteTypes {
     | '/roadmap'
     | '/settings'
     | '/tools'
+    | '/act-practice-questions/$subject'
     | '/practice/session'
     | '/practice'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/act-grammar-rules'
+    | '/act-math-formulas'
+    | '/act-study-plan'
     | '/auth'
+    | '/faq'
     | '/privacy'
     | '/reset-password'
     | '/schools'
@@ -236,6 +296,7 @@ export interface FileRouteTypes {
     | '/_authenticated/roadmap'
     | '/_authenticated/settings'
     | '/_authenticated/tools'
+    | '/act-practice-questions/$subject'
     | '/_authenticated/practice/session'
     | '/_authenticated/practice/'
   fileRoutesById: FileRoutesById
@@ -243,11 +304,16 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ActGrammarRulesRoute: typeof ActGrammarRulesRoute
+  ActMathFormulasRoute: typeof ActMathFormulasRoute
+  ActStudyPlanRoute: typeof ActStudyPlanRoute
   AuthRoute: typeof AuthRoute
+  FaqRoute: typeof FaqRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolsRoute: typeof SchoolsRoute
   TermsRoute: typeof TermsRoute
+  ActPracticeQuestionsSubjectRoute: typeof ActPracticeQuestionsSubjectRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -266,11 +332,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/act-grammar-rules': {
+      id: '/act-grammar-rules'
+      path: '/act-grammar-rules'
+      fullPath: '/act-grammar-rules'
+      preLoaderRoute: typeof ActGrammarRulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/act-math-formulas': {
+      id: '/act-math-formulas'
+      path: '/act-math-formulas'
+      fullPath: '/act-math-formulas'
+      preLoaderRoute: typeof ActMathFormulasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/act-study-plan': {
+      id: '/act-study-plan'
+      path: '/act-study-plan'
+      fullPath: '/act-study-plan'
+      preLoaderRoute: typeof ActStudyPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -364,6 +458,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedToolsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/act-practice-questions/$subject': {
+      id: '/act-practice-questions/$subject'
+      path: '/act-practice-questions/$subject'
+      fullPath: '/act-practice-questions/$subject'
+      preLoaderRoute: typeof ActPracticeQuestionsSubjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/practice/': {
       id: '/_authenticated/practice/'
       path: '/practice'
@@ -415,11 +516,16 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ActGrammarRulesRoute: ActGrammarRulesRoute,
+  ActMathFormulasRoute: ActMathFormulasRoute,
+  ActStudyPlanRoute: ActStudyPlanRoute,
   AuthRoute: AuthRoute,
+  FaqRoute: FaqRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolsRoute: SchoolsRoute,
   TermsRoute: TermsRoute,
+  ActPracticeQuestionsSubjectRoute: ActPracticeQuestionsSubjectRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

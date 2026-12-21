@@ -294,6 +294,9 @@ export function estimateHistory(list: readonly LearnAttempt[], weeks = 8, now = 
 /** Days until the next review for each box. A right answer moves a question up a box; a miss sends it back to the first. */
 export const REVIEW_INTERVALS = [1, 3, 7, 16, 35] as const;
 
+/** Days before the test when every question still in review comes back. */
+const LAST_LOOK_DAYS = 5;
+
 export type ReviewItem = {
   question_id: string;
   subject: string | null;
@@ -323,8 +326,13 @@ function addDays(t: number, days: number) {
  * review; a question answered right from the last box graduates. Answering again before
  * the due day doesn't move a question up, because review only works once time has passed.
  */
-export function reviewSchedule(list: readonly LearnAttempt[]): ReviewItem[] {
-  return replayReviews(list).items;
+export function reviewSchedule(list: readonly LearnAttempt[], testDate?: string | null, now = Date.now()): ReviewItem[] {
+  const { items } = replayReviews(list);
+  const test = testDate ? new Date(testDate + "T00:00:00").getTime() : NaN;
+  if (!(test > now)) return items;
+  // A review due after the test helps nobody: give each question one last look in the final days.
+  const lastLook = addDays(test, -LAST_LOOK_DAYS);
+  return items.map((r) => (r.due > lastLook && r.lastAt < lastLook ? { ...r, due: lastLook } : r));
 }
 
 /** Reviews answered on or after the day they were due, right or wrong. */
@@ -391,13 +399,14 @@ export type SessionPlan = { reviews: ReviewItem[]; focus: FocusTopic[] };
 /**
  * Today's set: due reviews take up to 40% of it, and the rest goes to the weakest topics
  * started so far (then untouched ones), at a difficulty matched to each topic's mastery.
- * With every section in scope, topics are spread across sections before doubling up.
+ * With every section in scope, topics are spread across sections before doubling up, and
+ * new Science topics wait unless the student takes Science (it isn't in the Composite).
  */
-export function planSession(list: readonly LearnAttempt[], opts: { count: number; subject: Subject | "all"; now?: number }): SessionPlan {
+export function planSession(list: readonly LearnAttempt[], opts: { count: number; subject: Subject | "all"; now?: number; science?: boolean; testDate?: string | null | undefined }): SessionPlan {
   const now = opts.now ?? Date.now();
   const inScope = (s: string | null) => opts.subject === "all" || s === opts.subject;
-  const reviews = dueReviews(reviewSchedule(list), now).filter((r) => inScope(r.subject)).slice(0, Math.ceil(opts.count * 0.4));
-  const mastery = topicMastery(list).filter((m) => inScope(m.subject));
+  const reviews = dueReviews(reviewSchedule(list, opts.testDate, now), now).filter((r) => inScope(r.subject)).slice(0, Math.ceil(opts.count * 0.4));
+  const mastery = topicMastery(list).filter((m) => inScope(m.subject) && (opts.subject !== "all" || opts.science || COMPOSITE_SECTIONS.includes(m.subject)));
   const rank = (m: TopicMastery) => (m.level === "new" ? 1 : m.level === "mastered" ? 2 : 0);
   const ordered = [...mastery].sort((a, b) => rank(a) - rank(b) || a.score - b.score);
   const picks: TopicMastery[] = [];

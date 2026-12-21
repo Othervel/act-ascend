@@ -470,12 +470,22 @@ function BulkImport({ onDone }: { onDone: () => void }) {
 type PackInfo = Awaited<ReturnType<typeof listPacks>>[number];
 
 function Packs() {
+  const qc = useQueryClient();
   const packs = useQuery({ queryKey: ["packs"], queryFn: () => listPacks(), staleTime: Infinity });
+  const loadAll = useMutation({
+    mutationFn: async () => {
+      for (const p of packs.data ?? []) await loadPack({ data: p.id }).catch((e: Error) => { throw new Error(`${p.title}: ${e.message}`); });
+    },
+    onSuccess: () => toast.success(`All ${packs.data?.length ?? 0} packs are up to date`),
+    onError: (e) => toast.error(`Stopped at ${e.message}. Packs before it were loaded; try again.`),
+    onSettled: () => { for (const key of ["pack-count", "admin-questions", "question-counts"]) qc.invalidateQueries({ queryKey: [key] }); },
+  });
   return (
     <>
       <Panel>
         <h2 className="flex items-center gap-2 text-lg font-semibold"><PackageCheck className="h-5 w-5" />Question packs</h2>
         <p className="mt-2 text-sm text-muted-foreground">Ready-made sets that ship with the site. Load adds them to the question bank; after an update, Load again to refresh them. Students' answers are kept.</p>
+        <Button className="mt-4 rounded-full" disabled={loadAll.isPending || !packs.data} onClick={() => loadAll.mutate()}>{loadAll.isPending ? "Loading all packs…" : "Load or update all packs"}</Button>
       </Panel>
       {packs.isPending ? <Skeleton className="h-28 rounded-3xl" /> : packs.isError ? <Panel><p className="text-destructive">Couldn't load the pack list.</p></Panel> : packs.data.map((p) => <PackRow key={p.id} pack={p} />)}
     </>

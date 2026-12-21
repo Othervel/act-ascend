@@ -633,6 +633,35 @@ const figures = {
     return svg(420, 680, b);
   },
 
+  /* ---------- Science practice set 2 ---------- */
+
+  "science/s2a-lake.svg": () => {
+    const D = [0, 5, 10, 15, 20, 25];
+    const g = (y0, title, ylabel, ymax, ystep, ygrid, july, nov) => plot({ x0: 80, y0, w: 300, h: 220, xmin: 0, xmax: 25, xstep: 5, ymin: 0, ymax, ystep, ygrid, title, xlabel: "Depth (m)", ylabel,
+      series: [
+        { pts: D.map((d, i) => [d, july[i]]), marker: "circle", label: "July" },
+        { pts: D.map((d, i) => [d, nov[i]]), marker: "square", label: "November" },
+      ] });
+    return svg(480, 640, g(270, "Figure 1: Water temperature", "Temperature (°C)", 26, 2, 1, [24, 22, 12, 7, 6, 6], [9, 9, 9, 9, 8, 8]) +
+      g(590, "Figure 2: Dissolved oxygen", "DO (mg/L)", 12, 1, 1, [8, 8, 6, 3, 1, 0], [11, 11, 11, 11, 10, 10]));
+  },
+
+  "science/s2b-wires.svg": () => svg(320, 650,
+    tbl(20, 30, "Table 1 (Study 1): Nichrome, 0.50 mm", ["Length (m)", "Resistance (Ω)"], [["0.5", "2.8"], ["1.0", "5.6"], ["1.5", "8.4"], ["2.0", "11.2"]], [130, 150]) +
+    tbl(20, 250, "Table 2 (Study 2): Nichrome, 1.0 m", ["Diameter (mm)", "Resistance (Ω)"], [["0.25", "22.4"], ["0.50", "5.6"], ["1.00", "1.4"]], [130, 150]) +
+    tbl(20, 440, "Table 3 (Study 3): 1.0 m, 0.50 mm", ["Metal", "Resistance (Ω)"], [["Copper", "0.09"], ["Tungsten", "0.29"], ["Iron", "0.50"], ["Nichrome", "5.60"]], [130, 150])),
+
+  "science/s2d-decay.svg": () => {
+    const s = (half) => [0, 5, 10, 15, 20, 25, 30, 35, 40].map((t) => [t, 100 * 0.5 ** (t / half)]);
+    return svg(460, 400, plot({ x0: 80, y0: 330, w: 300, h: 290, xmin: 0, xmax: 40, xstep: 5, ymin: 0, ymax: 100, ystep: 10,
+      title: "Figure 1: Isotope remaining", xlabel: "Time (days)", ylabel: "Percent remaining",
+      series: [
+        { pts: s(5), marker: "circle", label: "X", dy: 2 },
+        { pts: s(10), marker: "square", label: "Y", dy: -3 },
+        { pts: s(20), marker: "triangle", label: "Z" },
+      ] }));
+  },
+
   /* ---------- Practice pack 3: math ---------- */
 
   "m3-rect-diag.svg": () => {
@@ -773,6 +802,140 @@ const figures = {
   "m3-travel.svg": () => svg(460, 340, plot({ x0: 90, y0: 270, w: 320, h: 220, xmin: 0, xmax: 5, xstep: 1, ymin: 0, ymax: 250, ystep: 50,
     title: "A family's road trip", xlabel: "Time (hours)", ylabel: "Distance from home (miles)",
     series: [{ pts: [[0, 0], [2, 120], [3, 120], [5, 240]], marker: "circle" }] })),
+
+  /* ---------- Math set 4 ---------- */
+
+  "m4-gate-arc.svg": () => {
+    const O = [185, 190], R = 150, at = (d, r = R) => [r1(O[0] + r * Math.cos((d * Math.PI) / 180)), r1(O[1] - r * Math.sin((d * Math.PI) / 180))];
+    const [ox, oy] = at(135);
+    const b = `<path d="M ${at(0)} A ${R} ${R} 0 0 0 ${at(135)}" fill="none" stroke="#111" stroke-width="1.8" stroke-dasharray="7 6"/>` +
+      line(...O, ...at(0), 4) + line(...O, ox, oy, 4, "#6b7280") + arc(O, 34, 0, 135) + dot(...O) +
+      text(O[0] + R / 2 + 12, O[1] + 24, "8 ft") + text(O[0] + 18, O[1] - 46, "3π/4", "middle", `font-size="17"`) +
+      text(O[0], O[1] + 24, "hinge") + text(O[0] + R, O[1] + 24, "closed") + text(ox - 4, oy - 12, "open");
+    return svg(370, 225, b);
+  },
+
+  "m4-ramp.svg": () => {
+    // Drawn to scale: rise 4, surface 9.
+    const s = 30, run = Math.sqrt(65) * s, A = [30, 160], B = [r1(30 + run), 160], C = [B[0], 160 - 4 * s];
+    const b = `<polygon points="${[A, B, C].map((p) => p.join(",")).join(" ")}" fill="#eef0f2" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` +
+      `<polyline points="${B[0] - 12},160 ${B[0] - 12},148 ${B[0]},148" fill="none" stroke="#111" stroke-width="1.4"/>` + arc(A, 44, 0, 26.4) +
+      italic(A[0] + 54, 152, "θ", "start") + text(B[0] + 12, 105, "4 ft", "start") + text(A[0] + run / 2 - 12, 88, "9 ft", "end");
+    return svg(330, 185, b);
+  },
+
+  "m4-nested.svg": () => {
+    // Drawn to scale: AD = 6, DB = 4, DE = 9, BC = 15.
+    const s = 18, t = (68 * Math.PI) / 180, B = [45, 205], A = [r1(45 + 10 * s * Math.cos(t)), r1(205 - 10 * s * Math.sin(t))], C = [45 + 15 * s, 205];
+    const on = (P) => [r1(A[0] + 0.6 * (P[0] - A[0])), r1(A[1] + 0.6 * (P[1] - A[1]))], D = on(B), E = on(C);
+    const b = `<polygon points="${[A, B, C].map((p) => p.join(",")).join(" ")}" fill="none" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` + line(...D, ...E, 2.2) +
+      italic(A[0], A[1] - 8, "A") + italic(B[0] - 6, B[1] + 18, "B") + italic(C[0] + 6, C[1] + 18, "C") + italic(D[0] - 10, D[1] + 5, "D", "end") + italic(E[0] + 10, E[1] - 2, "E", "start") +
+      text((A[0] + D[0]) / 2 - 10, (A[1] + D[1]) / 2 + 4, "6", "end") + text((D[0] + B[0]) / 2 - 10, (D[1] + B[1]) / 2 + 6, "4", "end") +
+      text((D[0] + E[0]) / 2, D[1] - 8, "9") + italic((B[0] + C[0]) / 2, B[1] + 20, "x");
+    return svg(345, 235, b);
+  },
+
+  "m4-wave.svg": () => {
+    const X = (t) => r1(45 + (t / (2 * Math.PI)) * 320), Y = (v) => r1(195 - v * 27);
+    let b = "";
+    for (let v = -2; v <= 6; v++) b += line(X(0), Y(v), X(2 * Math.PI) + 6, Y(v), 1, "#d4d4d4") + text(X(0) - 9, Y(v) + 4, `${v}`.replace("-", "−"), "end", `font-size="13"`);
+    b += line(X(0), Y(0), X(2 * Math.PI) + 12, Y(0), 1.6) + line(X(0), Y(-2.4), X(0), Y(6.6), 1.6);
+    for (const [l, k] of [["π/2", 0.5], ["π", 1], ["3π/2", 1.5], ["2π", 2]]) b += line(X(k * Math.PI), Y(0) - 5, X(k * Math.PI), Y(0) + 5, 1.4) + text(X(k * Math.PI), Y(-2) + 20, l, "middle", `font-size="13"`);
+    const pts = [];
+    for (let i = 0; i <= 180; i++) { const t = (i * Math.PI) / 90; pts.push(`${X(t)},${Y(3 * Math.sin(2 * t) + 2)}`); }
+    b += `<polyline points="${pts.join(" ")}" fill="none" stroke="#111" stroke-width="2.6"/>` + italic(X(2 * Math.PI) + 16, Y(0) + 5, "x", "start") + italic(X(0) + 9, Y(6.6) + 8, "y", "start");
+    return svg(400, 280, b);
+  },
+
+  "m4-tangent.svg": () => {
+    // Drawn to scale: angle APO = 34°, so angle AOP = 56° and OP = R / cos 56°.
+    const O = [115, 140], R = 88, at = (d) => [r1(O[0] + R * Math.cos((d * Math.PI) / 180)), r1(O[1] - R * Math.sin((d * Math.PI) / 180))];
+    const A = at(56), B = at(0), C = at(195), P = [r1(O[0] + R / Math.cos((56 * Math.PI) / 180)), O[1]];
+    const b = `<circle cx="${O[0]}" cy="${O[1]}" r="${R}" fill="none" stroke="#111" stroke-width="2"/>` +
+      line(...P, ...A, 2.2) + line(...P, ...O, 2.2) + line(...O, ...A) + line(...C, ...A) + line(...C, ...B) + arc(P, 28, 146, 180) +
+      [O, A, B, C, P].map((p) => dot(...p)).join("") + text(P[0] - 33, P[1] - 7, "34°", "end", `font-size="14"`) +
+      italic(O[0] - 4, O[1] - 10, "O", "end") + italic(A[0] + 4, A[1] - 11, "A", "start") + italic(B[0] + 7, B[1] + 19, "B", "start") + italic(C[0] - 10, C[1] + 8, "C", "end") + italic(P[0] + 10, P[1] + 5, "P", "start");
+    return svg(300, 245, b);
+  },
+
+  "m4-compose.svg": () => {
+    const g = grid(-1, 6, -1, 7, 28);
+    g.body = g.body.replaceAll(`font-size="12"`, `font-size="13"`);
+    const pts = [[0, 4], [1, 6], [2, 1], [3, 5], [4, 2], [5, 3]];
+    let b = g.body + `<polyline points="${pts.map(([x, y]) => `${g.X(x)},${g.Y(y)}`).join(" ")}" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>` +
+      pts.map(([x, y]) => dot(g.X(x), g.Y(y))).join("") + italic(g.X(1) + 12, g.Y(6) - 4, "y = f(x)", "start");
+    for (const v of [2, 3, 4, 5]) b += text(g.X(v), g.Y(0) + 17, v, "middle", `font-size="13"`);
+    for (const v of [2, 3, 4, 5, 6]) b += text(g.X(0) - 7, g.Y(v) + 4, v, "end", `font-size="13"`);
+    b += tbl(12, g.h + 12, "Values of g(x)", ["x", "1", "2", "3", "4", "5"], [["g(x)", "7", "8", "4", "3", "1"]], [50, 34, 34, 34, 34, 34], 15);
+    return svg(g.w + 10, g.h + 92, b);
+  },
+
+  "m4-museum.svg": () => svg(400, 180,
+    tbl(20, 28, "Museum visitors", ["", "Rented a guide", "No guide", "Total"], [["Member", "28", "52", "80"], ["Not a member", "42", "78", "120"], ["Total", "70", "130", "200"]], [110, 110, 80, 60])),
+
+  "m4-law-sines.svg": () => {
+    // Drawn to scale: A = 45°, B = 60°, C = 75°, BC = 8.
+    const s = 26, k = (8 * s) / Math.sin(Math.PI / 4), AB = k * Math.sin((75 * Math.PI) / 180), AC = k * Math.sin(Math.PI / 3);
+    const A = [30, 205], B = [r1(30 + AB), 205], C = [r1(30 + AC * Math.SQRT1_2), r1(205 - AC * Math.SQRT1_2)];
+    const b = `<polygon points="${[A, B, C].map((p) => p.join(",")).join(" ")}" fill="none" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` +
+      arc(A, 32, 0, 45) + arc(C, 28, 225, 300) + text(A[0] + 40, 192, "45°", "start") + text(C[0] - 4, C[1] + 48, "75°") +
+      italic(A[0] - 6, 223, "A") + italic(B[0] + 6, 223, "B") + italic(C[0], C[1] - 9, "C") +
+      text((B[0] + C[0]) / 2 + 12, (B[1] + C[1]) / 2, "8", "start") + italic((A[0] + C[0]) / 2 - 12, (A[1] + C[1]) / 2, "x", "end");
+    return svg(345, 235, b);
+  },
+
+  "m4-stretch.svg": () => {
+    const g = grid(-1, 9, -1, 5, 36);
+    g.body = g.body.replaceAll(`font-size="12"`, `font-size="15"`);
+    const path = (pts, dash) => `<polyline points="${pts.map(([x, y]) => `${g.X(x)},${g.Y(y)}`).join(" ")}" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round" ${dash}/>` + pts.map(([x, y]) => dot(g.X(x), g.Y(y))).join("");
+    let b = g.body + path([[0, 0], [1, 3], [3, 1]], "") + path([[1, 0], [3, 3], [7, 1]], `stroke-dasharray="8 7"`) + italic(g.X(1) - 2, g.Y(3) - 12, "y = f(x)") + italic(g.X(3) + 6, g.Y(3) - 12, "y = g(x)", "start");
+    for (const v of [2, 3, 4, 5, 6, 7, 8]) b += text(g.X(v), g.Y(0) + 17, v, "middle", `font-size="15"`);
+    for (const v of [2, 3, 4]) b += text(g.X(0) - 7, g.Y(v) + 4, v, "end", `font-size="15"`);
+    return svg(g.w, g.h, b);
+  },
+
+  /* ---------- Science set 3 ---------- */
+
+  "science/s3a-sediment.svg": () => {
+    const x0 = 75, y0 = 330, w = 330, h = 275, X = (d) => r1(x0 + ((Math.log10(d) + 2) / 3) * w), Y = (v) => r1(y0 - (v / 110) * h);
+    let b = text(x0 + w / 2, 26, "Figure 1: Pickup speed of quartz grains", "middle", `font-weight="bold"`);
+    for (let v = 0; v <= 110; v += 10) b += line(x0, Y(v), x0 + w, Y(v), 1, v ? "#d4d4d4" : "#111") + text(x0 - 8, Y(v) + 4, v, "end", `font-size="13"`);
+    for (const dec of [0.01, 0.1, 1]) for (let k = 1; k <= 9; k++) b += line(X(dec * k), y0, X(dec * k), y0 - h, k === 1 ? 1.4 : 1, k === 1 ? "#9ca3af" : "#d4d4d4");
+    b += line(X(10), y0, X(10), y0 - h, 1.4, "#9ca3af");
+    for (const d of [0.01, 0.1, 1, 10]) b += line(X(d), y0, X(d), y0 + 6, 1.6) + text(X(d), y0 + 21, d, "middle", `font-size="13"`);
+    b += line(x0, y0, x0, y0 - h, 1.6) + text(x0 + w / 2, y0 + 43, "Grain diameter (mm, logarithmic scale)", "middle", `font-size="14"`) +
+      text(24, y0 - h / 2, "Pickup speed (cm/s)", "middle", `font-size="14" transform="rotate(-90 24 ${y0 - h / 2})"`);
+    const pts = [[0.01, 80], [0.02, 56], [0.05, 34], [0.1, 24], [0.2, 20], [0.5, 22], [1, 30], [2, 45], [5, 72], [10, 105]];
+    b += `<polyline points="${pts.map(([d, v]) => `${X(d)},${Y(v)}`).join(" ")}" fill="none" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/>` + pts.map(([d, v]) => dot(X(d), Y(v))).join("") +
+      tbl(50, 410, "Table 1: Usual flow speed near the bed (cm/s)", ["Site", "Dry season", "Flood"], [["1", "15", "38"], ["2", "26", "60"], ["3", "40", "95"], ["4", "12", "27"]], [80, 130, 130], 15);
+    return svg(440, 585, b);
+  },
+
+  "science/s3b-helmet.svg": () => {
+    const cx = 210, top = 78, plate = 184;
+    let b = text(210, 24, "Figure 1: Drop tower", "middle", `font-weight="bold"`) +
+      `<rect x="${cx - 95}" y="${plate}" width="190" height="16" fill="#6b7280" stroke="#111" stroke-width="1.5"/>` + text(cx, plate + 34, "flat steel plate", "middle", `font-size="14"`) +
+      line(cx - 75, plate, cx - 75, 40, 5, "#6b7280") + text(cx - 86, 140, "guide rail", "end", `font-size="14"`) +
+      line(cx - 75, top - 10, cx - 36, top - 10, 4) +
+      // liner: ring under and around the headform, cut flat at the top
+      `<path d="M ${cx - 38} ${top - 8} A 38 38 0 0 0 ${cx + 38} ${top - 8} L ${cx + 25} ${top - 8} A 25 25 0 0 1 ${cx - 25} ${top - 8} Z" fill="#d1d5db" stroke="#111" stroke-width="1.6"/>` +
+      `<circle cx="${cx}" cy="${top - 8}" r="25" fill="#fff" stroke="#111" stroke-width="1.8"/><rect x="${cx - 6}" y="${top - 14}" width="12" height="12" fill="#111"/>` +
+      line(cx + 4, top - 10, cx + 70, 50, 1.2) + text(cx + 74, 53, "sensor", "start", `font-size="14"`) +
+      line(cx + 22, top - 2, cx + 70, 75, 1.2) + text(cx + 74, 79, "headform (5.0 kg)", "start", `font-size="14"`) +
+      line(cx + 27, top + 9, cx + 70, 100, 1.2) + text(cx + 74, 105, "foam liner", "start", `font-size="14"`);
+    const y1 = top + 30;
+    b += line(cx, y1 + 2, cx, plate - 2, 1.4) + `<polygon points="${cx},${y1 + 1} ${cx - 5},${y1 + 11} ${cx + 5},${y1 + 11}" fill="#111"/><polygon points="${cx},${plate - 1} ${cx - 5},${plate - 11} ${cx + 5},${plate - 11}" fill="#111"/>` +
+      text(cx + 10, (y1 + plate) / 2 + 5, "2.0 m", "start") + text(cx, plate + 54, "(not drawn to scale)", "middle", `font-size="12" fill="#444"`);
+    const head = (h) => [h, "Peak (multiples of g)", "Liner mass (grams)"], cols = [120, 150, 134];
+    b += tbl(8, 266, "Table 1 (Test 1): Foam density 60 kg/m³", head("Thickness (mm)"), [["10", "410", "60"], ["15", "310", "90"], ["20", "260", "120"], ["25", "235", "150"], ["30", "222", "180"], ["35", "216", "210"]], cols) +
+      tbl(8, 512, "Table 2 (Test 2): Thickness 25 mm", head("Density (kg/m³)"), [["30", "300", "75"], ["45", "245", "113"], ["60", "235", "150"], ["90", "290", "225"]], cols);
+    return svg(420, 680, b);
+  },
+
+  "science/s3c-shrimp.svg": () => svg(440, 610,
+    plot({ x0: 80, y0: 300, w: 325, h: 250, xmin: 0, xmax: 70, xstep: 5, ymin: 0, ymax: 100, ystep: 10, title: "Figure 1 (Study 1): Hatching at 25°C", xlabel: "Salinity (g/L)", ylabel: "Percent hatched after 48 hours",
+      series: [{ pts: [[5, 48], [15, 72], [25, 84], [35, 80], [50, 60], [70, 28]], marker: "circle" }] }) +
+    tbl(30, 378, "Table 1 (Study 2): Hatching at 25 g/L", ["Temperature (°C)", "Cysts placed", "Cysts hatched"], [["10", "200", "6"], ["15", "250", "55"], ["20", "160", "96"], ["25", "250", "210"], ["30", "200", "176"], ["35", "150", "72"]], [135, 120, 125], 15)),
 
   "reading/pr3-waggle.svg": () => {
     let b = plot({ x0: 80, y0: 270, w: 320, h: 210, xmin: 0, xmax: 3000, xstep: 500, ymin: 0, ymax: 4, ystep: 1, ygrid: 0.5,

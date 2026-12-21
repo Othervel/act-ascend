@@ -97,7 +97,7 @@ function AuthPage() {
       <ContourPanel className="hidden rounded-[2rem] bg-[#141414] p-12 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 lg:flex lg:flex-col [&>div.relative]:flex [&>div.relative]:h-full [&>div.relative]:flex-col">
         <Link to="/" aria-label={`${APP_NAME} home`} className="self-start rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-lime"><Logo className="text-lg" /></Link>
         <div className="mt-auto">
-          <h2 className="display-wide max-w-md text-5xl leading-[1]">Your plan to test day starts here.</h2>
+          <p className="display-wide max-w-md text-5xl leading-[1]">Your plan to test day starts here.</p>
           <ul className="mt-8 grid max-w-md gap-3 text-[#f5f5f2]/80">
             {["A diagnostic that finds your weak spots", "A week-by-week roadmap for your test date", "Practice with an explanation for every answer"].map((t) => (
               <li key={t} className="flex items-start gap-3"><span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" />{t}</li>

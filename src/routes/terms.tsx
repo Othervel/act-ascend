@@ -32,7 +32,7 @@ function Page() {
           <p>You must be 13 or older to create an account. Keep your password private; you're responsible for what happens on your account.</p>
 
           <h2>What {APP_NAME} is</h2>
-          <p>{APP_NAME} is a free study tool for ACT preparation. It is not affiliated with or endorsed by ACT, Inc. All practice questions are original. Score estimates are approximations and do not guarantee any result on the real test.</p>
+          <p>{APP_NAME} is a free study tool for ACT preparation. It is not affiliated with or endorsed by ACT, Inc. ACT® is a registered trademark of its owner and is used here only to describe the test this site helps you study for. All practice questions are original. Score estimates are approximations and do not guarantee any result on the real test.</p>
 
           <h2>Fair use</h2>
           <ul>

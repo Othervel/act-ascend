@@ -5,11 +5,12 @@ import { ClipboardCheck, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs, SlideMark } from "@/components/act/ui";
-import { attemptsQuery, questionCountsQuery } from "@/lib/queries";
+import { attemptsQuery, profileQuery, questionCountsQuery } from "@/lib/queries";
+import { formatMinutes, taskMinutes } from "@/lib/roadmap";
 import { topicAccuracy } from "@/lib/stats";
 import { dueReviews, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
-import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds } from "@/lib/sections";
+import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds, takesScience } from "@/lib/sections";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -20,10 +21,9 @@ export const Route = createFileRoute("/_authenticated/practice/")({
 
 const DIFFS = ["easy", "medium", "hard", "mixed"] as const;
 const COUNTS = [5, 10, 20, 30];
-const TOTAL_MINUTES = SUBJECTS.reduce((sum, s) => sum + s.minutes, 0);
 const MODES = [
   { id: "untimed", label: "Untimed", body: "Take your time, see explanations" },
-  { id: "timed", label: "Timed", body: "ACT pace per question" },
+  { id: "timed", label: "Timed", body: "One clock at ACT pace, answers at the end" },
   { id: "missed", label: "Review my mistakes", body: "Questions you got wrong and haven't fixed yet" },
 ];
 
@@ -51,13 +51,15 @@ function Practice() {
       return n;
     },
   });
+  const profile = useQuery(profileQuery(user.id));
+  const science = takesScience(profile.data?.weak_sections);
   const mine = topicAccuracy((attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct })));
   const today = useMemo(() => {
     const learn = learnAttempts(attempts.data ?? []);
-    const plan = planSession(learn, { count: 10, subject: "all" });
+    const plan = planSession(learn, { count: 10, subject: "all", testDate: profile.data?.test_date, science });
     const parts = [...(plan.reviews.length ? [`${plan.reviews.length} review${plan.reviews.length === 1 ? "" : "s"}`] : []), ...plan.focus.map((f) => f.topic)];
-    return { parts, due: dueReviews(reviewSchedule(learn)).length };
-  }, [attempts.data]);
+    return { parts, due: dueReviews(reviewSchedule(learn, profile.data?.test_date)).length };
+  }, [attempts.data, profile.data, science]);
   const [subject, setSubject] = useState<Subject>("math");
   const [topic, setTopic] = useState("all");
   const [difficulty, setDifficulty] = useState<string>("mixed");
@@ -79,7 +81,7 @@ function Practice() {
         <section aria-labelledby="today-set" className="animate-rise flex flex-col gap-5 rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2 id="today-set" className="display-wide text-2xl">Today's set</h2>
-            <p className="mt-2 text-sm text-white/70">{attempts.isPending ? "Picking your questions." : `10 questions picked from your answers: ${today.parts.join(", ")}.`}</p>
+            <p className="mt-2 text-sm text-white/70">{attempts.isPending ? "Picking your questions." : `10 questions picked for you: ${today.parts.join(", ")}.`}</p>
           </div>
           <Button asChild size="lg" className="shrink-0 rounded-full bg-lime text-[#141414] hover:bg-white">
             <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "smart" }}>Start today's set</Link>
@@ -96,7 +98,7 @@ function Practice() {
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         {[
           { mode: "diagnostic", icon: ClipboardCheck, title: "Quick check", body: `${DIAGNOSTIC_PER_SECTION} questions from each section, untimed. A fast first look.` },
-          { mode: "full_test", icon: Timer, title: "Full-length test", body: `All four sections, timed like the real ACT (${Math.floor(TOTAL_MINUTES / 60)}h ${TOTAL_MINUTES % 60}m).` },
+          { mode: "full_test", icon: Timer, title: "Full-length test", body: `${science ? "All four sections" : "English, Math and Reading"}, timed like the real ACT (${formatMinutes(taskMinutes("full_test", science))}).${science ? "" : " Taking Science? Pick it in Settings."}` },
         ].map((t) => (
           <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
@@ -107,19 +109,16 @@ function Practice() {
       <section aria-labelledby="diag-title" className="mb-6 rounded-3xl bg-card p-5">
         <h2 id="diag-title" className="flex items-center gap-2 font-semibold"><ClipboardCheck className="h-5 w-5" />Section diagnostics</h2>
         <p className="mt-1 text-sm text-muted-foreground">A fixed, timed test for one section with a full score report: difficulty, problem types, ACT categories and every skill.</p>
-        <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
           {SUBJECTS.map((sub) => {
             const n = diag.data?.get(`diag-${sub.id}`) ?? 0;
+            if (n === 0) return null;
             return (
               <li key={sub.id}>
-                {n > 0 ? (
-                  <Link to="/practice/session" search={{ subject: sub.id, topic: "all", difficulty: "mixed", count: n, mode: "diagnostic" }} className="lift flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 hover:bg-lime hover:text-accent-foreground">
-                    <span className="font-semibold">{sub.label}</span>
-                    <span className="text-xs opacity-75">{n} questions, about {Math.round((n * perQuestionSeconds(sub.id)) / 60)} min</span>
-                  </Link>
-                ) : (
-                  <div className="flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 text-muted-foreground"><span className="font-semibold">{sub.label}</span><span className="text-xs">Coming soon</span></div>
-                )}
+                <Link to="/practice/session" search={{ subject: sub.id, topic: "all", difficulty: "mixed", count: n, mode: "diagnostic" }} className="lift flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 hover:bg-lime hover:text-accent-foreground">
+                  <span className="font-semibold">{sub.label}</span>
+                  <span className="text-xs opacity-75">{n} questions, about {Math.round((n * perQuestionSeconds(sub.id)) / 60)} min</span>
+                </Link>
               </li>
             );
           })}

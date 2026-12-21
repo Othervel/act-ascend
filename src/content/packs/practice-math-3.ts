@@ -46,9 +46,9 @@ export const practiceMath3: Pack = {
     },
     {
       key: "m3-06", topic: "Algebra", skill: "Simplifying Expressions", category: PHM, qtype: CALC, difficulty: "easy",
-      question: "Which expression is equivalent to $3(2x - 4) - 2(x - 5)$?",
-      choices: ["$4x - 22$", "$4x - 2$", "$4x + 2$", "$8x - 2$"], answer: "B",
-      explanation: "1. Distribute the $3$: $6x - 12$.\n2. Distribute the $-2$ to both terms: $-2 \\cdot x = -2x$ and $-2 \\cdot (-5) = +10$.\n3. Combine: $6x - 2x = 4x$ and $-12 + 10 = -2$.\nAnswer: {B}, $4x - 2$.\nWhy the others are wrong:\n{A}: $4x - 22$ writes $-2 \\times -5$ as $-10$.\n{C}: $4x + 2$ gets the sign of the constant wrong: $-12 + 10 = -2$.\n{D}: $8x - 2$ adds $6x + 2x$, but the second term is $-2x$.\nTip: Distribute the sign with the number. Here it's $-2$, so both terms inside change sign.",
+      question: "Which expression is equivalent to $4(3x - 2) - 5(x - 4)$?",
+      choices: ["$7x - 28$", "$7x + 12$", "$7x - 12$", "$17x + 12$"], answer: "B",
+      explanation: "1. Distribute the $4$: $12x - 8$.\n2. Distribute the $-5$ to both terms: $-5 \\cdot x = -5x$ and $-5 \\cdot (-4) = +20$.\n3. Combine: $12x - 5x = 7x$ and $-8 + 20 = 12$.\nAnswer: {B}, $7x + 12$.\nWhy the others are wrong:\n{A}: $7x - 28$ writes $-5 \\times -4$ as $-20$.\n{C}: $7x - 12$ gets the sign of the constant wrong: $-8 + 20 = 12$.\n{D}: $17x + 12$ adds $12x + 5x$, but the second term is $-5x$.\nTip: Distribute the sign with the number. Here it's $-5$, so both terms inside change sign.",
     },
     {
       key: "m3-07", topic: "Geometry", skill: "Angles", category: PHM, qtype: FIG, difficulty: "easy", figure: "math/m3-angles-line.svg",

@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { PageTitle, Panel, PillTabs, SegmentedBar } from "@/components/act/ui";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
-import { PHASES, ROAD_W, buildRoadmap, currentWeek, taskDate, startingEstimate, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
+import { PHASES, ROAD_W, buildRoadmap, currentWeek, formatMinutes, taskDate, startingEstimate, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
+import { takesScience } from "@/lib/sections";
 import { daysUntil } from "@/lib/stats";
 import { TEST_DAY } from "@/config/testday";
 import { play } from "@/lib/sfx";
@@ -100,17 +101,18 @@ function Roadmap() {
     );
   }
 
+  const science = takesScience(profile.data?.weak_sections);
   const startedAt = Math.min(...list.map((t) => new Date(t.created_at).getTime()));
   const weekNumbers = [...new Set(list.map((t) => t.week))];
   const thisWeek = currentWeek(list);
   const doneCount = list.filter((t) => t.completed).length;
   const daysLeft = daysUntil(profile.data?.test_date);
   const flat = (attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct, created_at: a.created_at }));
-  const details = weekDetails(list, startingEstimate(flat, startedAt), profile.data?.target_score ?? null);
+  const details = weekDetails(list, startingEstimate(flat, startedAt), profile.data?.target_score ?? null, science);
   const detailOf = (w: number) => details.find((d) => d.week === w);
   const start = new Date(startedAt);
   const dateOf = (t: Task) => taskDate(start, t.week, t.type, list.filter((x) => x.week === t.week && x.type !== "full_test").indexOf(t), profile.data?.test_date);
-  const taskInfo = new globalThis.Map(list.map((t) => [t.id, { ...taskDetail(t, flat), date: shortDate(dateOf(t)) }]));
+  const taskInfo = new globalThis.Map(list.map((t) => [t.id, { ...taskDetail(t, flat, science), date: shortDate(dateOf(t)) }]));
   const now = details.find((d) => d.week === thisWeek);
   const nowTasks = list.filter((t) => t.week === thisWeek);
   const minutesLeft = nowTasks.filter((t) => !t.completed).reduce((n, t) => n + (taskInfo.get(t.id)?.minutes ?? 0), 0);
@@ -159,7 +161,7 @@ function Roadmap() {
 
       {view === "road" ? (
         <Road
-          weeks={weekNumbers.map((w) => { const items = list.filter((t) => t.week === w); return { week: w, done: items.filter((t) => t.completed).length, total: items.length, detail: detailOf(w) }; })}
+          weeks={weekNumbers.map((w) => { const items = list.filter((t) => t.week === w); return { week: w, done: items.filter((t) => t.completed).length, total: items.length, fullTest: items.some((t) => t.type === "full_test"), detail: detailOf(w) }; })}
           current={thisWeek}
           daysLeft={daysLeft}
           onOpen={(w) => { play("tick"); setOpenWeek(w); }}
@@ -188,7 +190,7 @@ function Roadmap() {
   );
 }
 
-type WeekInfo = { week: number; done: number; total: number; detail: WeekDetail | undefined };
+type WeekInfo = { week: number; done: number; total: number; fullTest: boolean; detail: WeekDetail | undefined };
 
 function Road({ weeks, current, daysLeft, onOpen }: { weeks: WeekInfo[]; current: number; daysLeft: number | null; onOpen: (w: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -226,7 +228,7 @@ function Road({ weeks, current, daysLeft, onOpen }: { weeks: WeekInfo[]; current
             <button
               type="button"
               onClick={() => onOpen(w.week)}
-              aria-label={`Week ${w.week}, ${w.detail?.theme ?? ""}: ${w.done} of ${w.total} tasks done${here ? ", this week" : ""}`}
+              aria-label={`Week ${w.week}, ${w.detail?.theme ?? ""}: ${w.done} of ${w.total} tasks done${w.fullTest ? ", includes a full test" : ""}${here ? ", this week" : ""}`}
               className={cn(
                 "absolute left-0 top-0 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-lg font-bold shadow-md transition-transform hover:scale-110 active:scale-95 motion-reduce:transition-none",
                 done ? "bg-lime text-accent-foreground" : here ? "bg-primary text-primary-foreground ring-4 ring-lime" : "bg-card ring-2 ring-border",
@@ -245,6 +247,7 @@ function Road({ weeks, current, daysLeft, onOpen }: { weeks: WeekInfo[]; current
               <span className="block text-[11px] font-semibold text-muted-foreground">Week {w.week}, {w.detail?.phase}</span>
               <span className="line-clamp-2 block text-sm font-semibold leading-snug">{w.detail?.theme ?? `Week ${w.week}`}</span>
               <span className="block text-xs text-muted-foreground">{done ? "Complete" : `${w.done} of ${w.total} done`}</span>
+              {w.fullTest && <span className="mt-1 inline-block rounded-full bg-lime px-2 py-px text-[11px] font-semibold text-accent-foreground">Full test</span>}
             </button>
           </div>
         );
@@ -294,7 +297,6 @@ function Lessons() {
 
 type TaskInfo = TaskDetail & { date: string };
 const shortDate = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
 
 function PhaseStrip({ current }: { current: string | undefined }) {
   const at = PHASES.findIndex((p) => p.name === current);

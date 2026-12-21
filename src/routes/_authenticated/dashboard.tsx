@@ -21,6 +21,7 @@ import {
 } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
+import { takesScience } from "@/lib/sections";
 import { currentWeek, startingEstimate, taskDetail, taskSearch, weekDetails } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -50,7 +51,7 @@ function Dashboard() {
   const learn = useMemo(() => learnAttempts(attemptsQ.data ?? []), [attemptsQ.data]);
   const m = useMemo(() => {
     const sections = sectionEstimates(learn);
-    const schedule = reviewSchedule(learn);
+    const schedule = reviewSchedule(learn, profile.data?.test_date);
     const mastery = topicMastery(learn);
     const timed = learn.slice(0, 50).filter((a) => a.time > 0);
     return {
@@ -63,13 +64,13 @@ function Dashboard() {
       mastery,
       weak: mastery.filter((t) => t.answered >= 3 && t.level !== "mastered").sort((a, b) => a.score - b.score),
       mastered: recentlyMastered(learn),
-      plan: planSession(learn, { count: SET_SIZE, subject: "all" }),
+      plan: planSession(learn, { count: SET_SIZE, subject: "all", testDate: profile.data?.test_date, science: takesScience(profile.data?.weak_sections) }),
       history: estimateHistory(learn, 8),
       pace: timed.length >= 5 ? timed.reduce((n, a) => n + a.time, 0) / timed.length : null,
       tip: coachingTip(learn),
       week: lastSevenDays(learn),
     };
-  }, [learn]);
+  }, [learn, profile.data]);
 
   const goal = profile.data?.daily_goal ?? 20;
   const target = profile.data?.target_score ?? null;
@@ -99,7 +100,7 @@ function Dashboard() {
       ) : (
         <div className="grid grid-cols-1 gap-4">
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <ScoreHero sections={m.sections} composite={m.composite} counts={m.counts} target={target} days={daysUntil(profile.data?.test_date)} />
+            <ScoreHero science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} target={target} days={daysUntil(profile.data?.test_date)} />
             <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} hasData={hasData} />
           </div>
 
@@ -126,7 +127,7 @@ function Dashboard() {
                 </Panel>
               </div>
 
-              <ThisWeek tasks={roadmap.data} attempts={learn} goal={target} />
+              <ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} />
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <Panel aria-labelledby="trend-title">
@@ -141,7 +142,7 @@ function Dashboard() {
             </>
           ) : (
             <>
-              {roadmap.data?.length ? <ThisWeek tasks={roadmap.data} attempts={learn} goal={target} /> : <GettingStarted />}
+              {roadmap.data?.length ? <ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} /> : <GettingStarted />}
               <Suspense fallback={DailyFallback}><DailyQuestion userId={user.id} /></Suspense>
             </>
           )}
@@ -176,8 +177,10 @@ function TestDate({ days }: { days: number | null }) {
 }
 
 /** The practice estimate on the 1–36 trail: the dot is the estimate, the band its likely range, the flag the goal. */
-function ScoreHero({ sections, composite, counts, target, days }: { sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null }) {
+function ScoreHero({ sections, composite, counts, target, days, science }: { sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null; science: boolean }) {
   const gap = composite && target !== null ? target - composite.score : null;
+  // Science is optional, so its tile appears only for students who take it or have practiced it.
+  const shown = SUBJECTS.filter((s) => s.id !== "science" || science || (counts[s.id] ?? 0) > 0);
   return (
     <ContourPanel className="animate-rise rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -211,11 +214,11 @@ function ScoreHero({ sections, composite, counts, target, days }: { sections: Se
           `You're at your goal of ${target}. Raise it in Settings when you're ready.`
         )}
       </p>
-      <ul className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {SUBJECTS.map((s) => {
+      <ul className={cn("mt-6 grid gap-2", shown.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4")}>
+        {shown.map((s) => {
           const e = sections.find((x) => x.subject === s.id);
           return (
-            <li key={s.id} className="rounded-2xl bg-white/[0.07] px-4 py-3">
+            <li key={s.id} className="rounded-2xl bg-white/[0.07] px-3 py-3 sm:px-4">
               <p className="text-sm text-white/65">{s.label}</p>
               {e ? (
                 <>
@@ -225,10 +228,10 @@ function ScoreHero({ sections, composite, counts, target, days }: { sections: Se
               ) : (
                 <>
                   <span className="mt-3 mb-2 block h-1.5 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-lime" style={{ width: `${(Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE) / MIN_FOR_ESTIMATE) * 100}%` }} /></span>
-                  <p className="text-xs text-white/55">{Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE)} of {MIN_FOR_ESTIMATE} answered</p>
+                  <p className="text-xs text-white/55">{Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE)} of {MIN_FOR_ESTIMATE}<span className="sr-only"> answered</span></p>
                 </>
               )}
-              {s.id === "science" && <p className="text-xs text-white/45">Not in the composite</p>}
+              {s.id === "science" && <p className="text-xs text-white/60">Scored separately</p>}
             </li>
           );
         })}
@@ -281,7 +284,7 @@ function TodaySet({ plan, due, pace, tip, hasData }: { plan: SessionPlan; due: n
         <span className="text-sm text-muted-foreground">{SET_SIZE} questions{minutes ? `, about ${minutes} min` : ""}</span>
       </div>
       <p className="mt-1 text-sm text-muted-foreground">{hasData ? "Built from your answers: questions due for review first, then the topics that need you most." : "A first mix across the sections. It adapts as you answer."}</p>
-      <ul className="mt-4 grid gap-2">
+      <ul className="mt-4 grid flex-1 auto-rows-fr gap-2">
         {reviews > 0 && (
           <li className="flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
             <span className="min-w-0">
@@ -302,8 +305,8 @@ function TodaySet({ plan, due, pace, tip, hasData }: { plan: SessionPlan; due: n
         ))}
       </ul>
       {tip && <p className="mt-4 rounded-2xl bg-lime/20 px-4 py-3 text-sm">{tip}</p>}
-      <div className="mt-auto pt-5">
-        <Button asChild size="lg" className="w-full rounded-full">
+      <div className="pt-5">
+        <Button asChild size="lg" className="h-14 w-full rounded-full bg-lime text-base text-accent-foreground hover:bg-lime-strong">
           <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: SET_SIZE, mode: "smart" }}>Start today's set</Link>
         </Button>
       </div>
@@ -439,7 +442,7 @@ function GettingStarted() {
 type RoadTask = { id: string; week: number; title: string; type: string; topic: string | null; completed: boolean; created_at: string };
 
 /** This week's slice of the roadmap, so the plan is one tap away from the dashboard. */
-function ThisWeek({ tasks, attempts, goal }: { tasks: RoadTask[] | undefined; attempts: { topic: string | null; correct: boolean; created_at: string }[]; goal: number | null }) {
+function ThisWeek({ tasks, attempts, goal, science }: { tasks: RoadTask[] | undefined; attempts: { topic: string | null; correct: boolean; created_at: string }[]; goal: number | null; science: boolean }) {
   if (!tasks) return null;
   if (tasks.length === 0) {
     return (
@@ -454,10 +457,10 @@ function ThisWeek({ tasks, attempts, goal }: { tasks: RoadTask[] | undefined; at
   }
   const week = currentWeek(tasks);
   const startedAt = Math.min(...tasks.map((t) => new Date(t.created_at).getTime()));
-  const detail = weekDetails(tasks, startingEstimate(attempts, startedAt), goal).find((d) => d.week === week);
+  const detail = weekDetails(tasks, startingEstimate(attempts, startedAt), goal, science).find((d) => d.week === week);
   const items = tasks.filter((t) => t.week === week);
   const next = items.find((t) => !t.completed);
-  const info = next ? taskDetail(next, attempts) : null;
+  const info = next ? taskDetail(next, attempts, science) : null;
   const done = items.filter((t) => t.completed).length;
   return (
     <Panel aria-labelledby="this-week">

@@ -1,6 +1,7 @@
 import { TOPICS, type Subject } from "@/config/app";
 import { MATH_FORMULAS } from "@/config/formulas";
 import { GRAMMAR_RULES } from "@/config/grammar";
+import { COMPOSITE_SECTIONS, takesScience } from "./sections";
 import { daysUntil, estimateComposite } from "./stats";
 
 export type PlanTask = { week: number; title: string; topic: string | null; type: "practice" | "review" | "full_test" };
@@ -15,28 +16,37 @@ export function planWeeks(testDate: string | null | undefined, now = new Date())
   return days === null || days <= 0 ? 4 : Math.min(12, Math.max(1, Math.ceil(days / 7)));
 }
 
-/** Weakest topics first: lowest accuracy (untried counts as 50%), nudged up when its section feels weak. */
+/**
+ * Weakest topics first: lowest accuracy (untried counts as 50%), nudged up when its section feels weak.
+ * Science is left out unless the student takes it, and ties rotate through the sections, English first.
+ */
 export function rankTopics(attempts: { topic?: string | null; correct: boolean }[], weakSections: string[]) {
-  const score = (t: { subject: string; topic: string }) => {
+  const score = (t: { subject: Subject; topic: string }) => {
     const r = attempts.filter((a) => a.topic === t.topic);
     const acc = r.length ? r.filter((a) => a.correct).length / r.length : 0.5;
-    return acc - (weakSections.includes(t.subject) ? 0.15 : 0);
+    return acc - (weakSections.includes(t.subject) ? 0.15 : 0) + TOPICS[t.subject].indexOf(t.topic) / 1000 + ["english", "math", "reading", "science"].indexOf(t.subject) / 10000;
   };
-  return [...ALL_TOPICS].sort((a, b) => score(a) - score(b)).map((t) => t.topic);
+  return ALL_TOPICS.filter((t) => COMPOSITE_SECTIONS.includes(t.subject) || takesScience(weakSections)).sort((a, b) => score(a) - score(b)).map((t) => t.topic);
 }
 
-/** Two weakest-topic sets and a review each week; full tests at the midpoint (6+ weeks) and in the final week. */
+/** Marks a timed task by its title, the only free text a saved task has. */
+const TIMED = "Timed: ";
+
+/** Two weakest-topic sets, a timed set and a review each week; full tests at the midpoint (6+ weeks) and the week before the last, leaving time to review them. */
 export function buildRoadmap(weeks: number, topics: string[]): PlanTask[] {
   const tasks: PlanTask[] = [];
   const midpoint = weeks >= 6 ? Math.ceil(weeks / 2) : null;
   for (let week = 1; week <= weeks; week++) {
-    if (week === weeks || week === midpoint) tasks.push({ week, title: "Full-length practice test", topic: null, type: "full_test" });
+    if (week === Math.max(1, weeks - 1) || week === midpoint) tasks.push({ week, title: "Full-length practice test", topic: null, type: "full_test" });
     if (week !== weeks) {
       for (const k of [0, 1]) {
         const topic = topics[(2 * (week - 1) + k) % topics.length];
         if (topic) tasks.push({ week, title: `Practice ${topic} (10 questions)`, topic, type: "practice" });
       }
     }
+    // The timed set returns to a topic from the week before, so it's also spaced review.
+    const timed = topics[(2 * Math.max(0, week - 2)) % topics.length];
+    if (timed) tasks.push({ week, title: `${TIMED}${timed} (10 questions)`, topic: timed, type: "practice" });
     tasks.push({ week, title: "Review missed questions", topic: null, type: "review" });
   }
   return tasks;
@@ -80,29 +90,31 @@ export function phaseFor(week: number, weeks: number): Phase {
   return f <= 0.25 ? "Foundation" : f <= 0.75 ? "Build" : "Test-ready";
 }
 
-export const taskMinutes = (type: string) => (type === "full_test" ? 125 : type === "review" ? 20 : 15);
+export const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
+
+export const taskMinutes = (type: string, science = false) => (type === "full_test" ? (science ? 165 : 125) : type === "review" ? 20 : 15);
 
 /** Theme, phase, minutes and a score checkpoint stepping evenly from `start` (the estimate when the plan began) up to `goal`. */
-export function weekDetails(tasks: TaskLike[], start: number | null, goal: number | null): WeekDetail[] {
+export function weekDetails(tasks: TaskLike[], start: number | null, goal: number | null, science = false): WeekDetail[] {
   const weeks = [...new Set(tasks.map((t) => t.week))].sort((a, b) => a - b);
   const total = weeks.length;
   return weeks.map((week, i) => {
     const items = tasks.filter((t) => t.week === week);
-    const topics = items.filter((t) => t.type === "practice" && t.topic).map((t) => t.topic as string);
+    const topics = [...new Set(items.filter((t) => t.type === "practice" && t.topic).map((t) => t.topic as string))].slice(0, 2);
     const checkpoint = start === null || goal === null || goal <= start ? null : Math.round(start + ((goal - start) * (i + 1)) / total);
     return {
       week,
       phase: phaseFor(i + 1, total),
-      theme: topics.length ? topics.join(" + ") : "Full test and review",
+      theme: i === total - 1 && !items.some((t) => t.type === "full_test") ? "Review and rest" : topics.join(" + ") || "Full test and review",
       checkpoint,
-      minutes: items.reduce((n, t) => n + taskMinutes(t.type), 0),
+      minutes: items.reduce((n, t) => n + taskMinutes(t.type, science), 0),
     };
   });
 }
 
-export function taskDetail(task: TaskLike, attempts: { topic?: string | null; correct: boolean }[]): TaskDetail {
-  const minutes = taskMinutes(task.type);
-  if (task.type === "full_test") return { minutes, why: "A timed run of English, Math and Reading to check your score.", reviewFirst: null };
+export function taskDetail(task: TaskLike, attempts: { topic?: string | null; correct: boolean }[], science = false): TaskDetail {
+  const minutes = taskMinutes(task.type, science);
+  if (task.type === "full_test") return { minutes, why: `A timed run of English, Math${science ? ", Reading and Science" : " and Reading"} to check your score.`, reviewFirst: null };
   if (task.type !== "practice" || !task.topic) return { minutes, why: "Redo what you missed so the same mistakes don't come back.", reviewFirst: null };
   const tried = attempts.filter((a) => a.topic === task.topic);
   const right = tried.filter((a) => a.correct).length;
@@ -115,17 +127,19 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 /**
  * Suggested date for a task. Week 1 starts the day the plan was built. Other tasks go two days apart in the
- * order they were planned (`index` counts the week's tasks that aren't full tests); full tests go on that week's Saturday.
+ * order they were planned (`index` counts the week's tasks that aren't full tests); full tests go on that week's Saturday,
+ * at least five days before the real test so there is time to review and rest.
  */
 export function taskDate(start: Date, week: number, type: string, index: number, testDate?: string | null) {
   const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (week - 1) * 7);
   if (type === "full_test") d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
   else d.setDate(d.getDate() + Math.min(index * 2, 6));
-  // Never after the real test: cap at the day before it (but not before the plan began).
   if (testDate) {
     const t = new Date(testDate + "T00:00:00");
-    const eve = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1);
-    if (d > eve && eve >= new Date(start.getFullYear(), start.getMonth(), start.getDate())) return eve;
+    const before = (days: number) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - days);
+    const first = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    const last = before(type === "full_test" ? 5 : 1);
+    if (d > last && before(1) >= first) return last >= first ? last : first;
   }
   return d;
 }
@@ -144,9 +158,9 @@ export function currentWeek(tasks: { week: number; created_at: string }[], now =
 }
 
 /** Practice-session search params that start a roadmap task. */
-export function taskSearch(t: { type: string; topic: string | null }) {
+export function taskSearch(t: { type: string; topic: string | null; title?: string }) {
   const base = { topic: "all", difficulty: "mixed", count: 10 };
   return t.type === "practice" && t.topic
-    ? { ...base, subject: topicSubject(t.topic) ?? "all", topic: t.topic, mode: "untimed" }
+    ? { ...base, subject: topicSubject(t.topic) ?? "all", topic: t.topic, mode: t.title?.startsWith(TIMED) ? "timed" : "untimed" }
     : { ...base, subject: "all", mode: t.type === "full_test" ? "full_test" : "missed" };
 }
