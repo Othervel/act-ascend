@@ -28,6 +28,7 @@ export function SiteFooter() {
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-1">
           <Link to="/" className={FOOT_LINK}>Home</Link>
           <Link to="/faq" className={FOOT_LINK}>ACT questions</Link>
+          <Link to="/act-practice-questions/$subject" params={{ subject: "math" }} className={FOOT_LINK}>Practice questions</Link>
           <Link to="/act-math-formulas" className={FOOT_LINK}>Math formulas</Link>
           <Link to="/act-grammar-rules" className={FOOT_LINK}>Grammar rules</Link>
           <Link to="/schools" className={FOOT_LINK}>For schools</Link>

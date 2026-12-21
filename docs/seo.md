@@ -8,6 +8,7 @@
 | `/faq` | Question searches: "what is a good ACT score", "how is the ACT scored", "how many times can you take the ACT", "how to improve ACT English/Math/Reading/Science score", "what formulas to memorize for the ACT" |
 | `/act-math-formulas` | "ACT math formulas", "ACT formula sheet", "formulas to memorize for ACT" |
 | `/act-grammar-rules` | "ACT grammar rules", "ACT English rules", "ACT punctuation rules" |
+| `/act-practice-questions/{math,english,reading,science}` | "ACT Math practice questions", "ACT English practice", "free ACT practice questions with answers" |
 | `/schools` | "free ACT prep for schools", counselor searches |
 
 Everything behind sign-in is blocked in `public/robots.txt`: it holds nothing for search and redirects to `/auth`.
@@ -25,7 +26,7 @@ Re-check the answers in the "ACT basics" group of `src/content/faq.ts` whenever 
 ## Structured data
 
 - `/`: `WebSite` and `Organization`.
-- `/faq`, `/act-math-formulas`, `/act-grammar-rules`: `BreadcrumbList` (helper in `src/lib/seo.ts`).
+- `/faq`, `/act-math-formulas`, `/act-grammar-rules`, `/act-practice-questions/*`: `BreadcrumbList` (helper in `src/lib/seo.ts`).
 - No `FAQPage` markup: Google shows FAQ rich results only for well-known government and health sites, so it would add nothing here.
 
 ## Internal linking
@@ -35,6 +36,8 @@ Re-check the answers in the "ACT basics" group of `src/content/faq.ts` whenever 
 - Both guides link back to the matching FAQ answer and to sign-up.
 
 ## Google Search Console setup (manual, needs the domain owner)
+
+Status: the Domain property is verified (the TXT record is in Cloudflare) and `sitemap.xml` is submitted, with 8 pages discovered on December 21, 2026. Resubmit it so Google picks up the four practice pages.
 
 1. Go to https://search.google.com/search-console and click **Add property**.
 2. Choose **Domain** and enter `myactascend.com`.
@@ -53,11 +56,11 @@ Bing: https://www.bing.com/webmasters has an **Import from Google Search Console
 - Titles, descriptions, canonicals and Open Graph tags on every new page; one `h1` per page with `h2`/`h3` beneath it.
 - `Organization` schema on the home page and `BreadcrumbList` schema on the new pages.
 - `robots.txt` blocks the signed-in app pages; `sitemap.xml` lists the new pages with `lastmod` dates.
+- `/act-practice-questions/{math,english,reading,science}`: a public sample from practice set 1 (10 Math questions, or the first passage with all its questions), each with a reveal for the step-by-step explanation. The diagnostics stay private so they still measure students fairly. Unknown subjects return a 404.
 - Checked at phone and desktop widths: no sideways scroll, no console errors, and search works, including the no-results message.
 
 ## Still to do
 
 - Search Console verification and sitemap submission (steps above; needs DNS access).
-- Public practice pages ("ACT Math practice questions" and similar), with a sample of questions shown without signing in. This needs a decision about how many questions to make public.
 - Guides for ACT Reading and ACT Science strategies, and an "ACT study plan" page.
 - Once Search Console has 4–6 weeks of data, rewrite titles for pages with high impressions and low clicks.

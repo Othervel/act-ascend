@@ -28,6 +28,7 @@ import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedRoadmapRouteImport } from './routes/_authenticated/roadmap'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
+import { Route as ActPracticeQuestionsSubjectRouteImport } from './routes/act-practice-questions.$subject'
 import { Route as AuthenticatedPracticeIndexRouteImport } from './routes/_authenticated/practice/index'
 import { Route as AuthenticatedPracticeSessionRouteImport } from './routes/_authenticated/practice/session'
 
@@ -125,6 +126,12 @@ const AuthenticatedToolsRoute = AuthenticatedToolsRouteImport.update({
   path: '/tools',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ActPracticeQuestionsSubjectRoute =
+  ActPracticeQuestionsSubjectRouteImport.update({
+    id: '/act-practice-questions/$subject',
+    path: '/act-practice-questions/$subject',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedPracticeIndexRoute =
   AuthenticatedPracticeIndexRouteImport.update({
     id: '/practice/',
@@ -157,6 +164,7 @@ export interface FileRoutesByFullPath {
   '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools': typeof AuthenticatedToolsRoute
+  '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
   '/practice/': typeof AuthenticatedPracticeIndexRoute
 }
@@ -179,6 +187,7 @@ export interface FileRoutesByTo {
   '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/tools': typeof AuthenticatedToolsRoute
+  '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
   '/practice': typeof AuthenticatedPracticeIndexRoute
 }
@@ -203,6 +212,7 @@ export interface FileRoutesById {
   '/_authenticated/roadmap': typeof AuthenticatedRoadmapRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
+  '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/_authenticated/practice/session': typeof AuthenticatedPracticeSessionRoute
   '/_authenticated/practice/': typeof AuthenticatedPracticeIndexRoute
 }
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/roadmap'
     | '/settings'
     | '/tools'
+    | '/act-practice-questions/$subject'
     | '/practice/session'
     | '/practice/'
   fileRoutesByTo: FileRoutesByTo
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/roadmap'
     | '/settings'
     | '/tools'
+    | '/act-practice-questions/$subject'
     | '/practice/session'
     | '/practice'
   id:
@@ -272,6 +284,7 @@ export interface FileRouteTypes {
     | '/_authenticated/roadmap'
     | '/_authenticated/settings'
     | '/_authenticated/tools'
+    | '/act-practice-questions/$subject'
     | '/_authenticated/practice/session'
     | '/_authenticated/practice/'
   fileRoutesById: FileRoutesById
@@ -287,6 +300,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolsRoute: typeof SchoolsRoute
   TermsRoute: typeof TermsRoute
+  ActPracticeQuestionsSubjectRoute: typeof ActPracticeQuestionsSubjectRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -424,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedToolsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/act-practice-questions/$subject': {
+      id: '/act-practice-questions/$subject'
+      path: '/act-practice-questions/$subject'
+      fullPath: '/act-practice-questions/$subject'
+      preLoaderRoute: typeof ActPracticeQuestionsSubjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/practice/': {
       id: '/_authenticated/practice/'
       path: '/practice'
@@ -483,6 +504,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolsRoute: SchoolsRoute,
   TermsRoute: TermsRoute,
+  ActPracticeQuestionsSubjectRoute: ActPracticeQuestionsSubjectRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
