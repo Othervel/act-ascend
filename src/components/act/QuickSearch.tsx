@@ -43,7 +43,8 @@ export function QuickSearch({ open, onOpenChange, isAdmin, onTimer }: { open: bo
       <DialogContent className="top-[12vh] w-[calc(100%-2rem)] translate-y-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl">
         <DialogTitle className="sr-only">Quick search</DialogTitle>
         <DialogDescription className="sr-only">Jump to a page, topic, formula or grammar rule.</DialogDescription>
-        <Command className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-input]]:h-14 [&_[cmdk-item]]:rounded-xl [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5">
+        {/* Substring match: cmdk's default fuzzy match let "alg" hit "full length test" and Enter started it. */}
+        <Command filter={(value, search) => (value.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0)} className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-input]]:h-14 [&_[cmdk-item]]:rounded-xl [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5">
           <CommandInput placeholder="Search pages, topics, formulas, grammar…" />
           <CommandList className="max-h-[60vh] px-2 pb-2">
             <CommandEmpty>Nothing found. Try a topic like "Geometry" or a word like "slope".</CommandEmpty>
