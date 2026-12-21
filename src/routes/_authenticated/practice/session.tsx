@@ -602,7 +602,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           ) : askConfidence ? (
             <div className="mt-5 grid gap-2 sm:flex sm:items-center sm:justify-end">
               <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0">
                 {CONFIDENCE_LEVELS.map((l) => (
                   <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
                 ))}

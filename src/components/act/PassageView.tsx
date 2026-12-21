@@ -96,7 +96,7 @@ export function PassageView({ title, body, figure, active }: { title: string; bo
                   );
                   if ("marker" in t) return <Fragment key={k}>{box}</Fragment>;
                   if (t.box === undefined) return <Fragment key={k}>{text}</Fragment>;
-                  return <Fragment key={k}>{box}<span className={cn("underline decoration-2 underline-offset-4", t.box === active && "bg-lime/60 text-foreground")}>{text}</span></Fragment>;
+                  return <Fragment key={k}>{box}<span className={cn("underline decoration-2 underline-offset-4", t.box === active && "bg-lime text-accent-foreground")}>{text}</span></Fragment>;
                 })}
               </p>
             </div>

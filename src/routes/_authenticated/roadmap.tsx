@@ -210,7 +210,7 @@ function Road({ weeks, current, daysLeft, onOpen }: { weeks: WeekInfo[]; current
         <path d={road} fill="none" strokeWidth="44" strokeLinecap="round" className="stroke-secondary" />
         <motion.path d={road} fill="none" strokeWidth="44" strokeLinecap="round" className="stroke-card dark:stroke-[#2a2a2a]" style={{ pathLength: reduced ? 1 : drawn }} />
         {lit && lastDone >= 0 && <motion.path d={lit} fill="none" strokeWidth="44" strokeLinecap="round" className="stroke-lime" initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }} />}
-        <motion.path d={road} fill="none" strokeWidth="3" strokeDasharray="14 14" strokeLinecap="round" className="stroke-muted-foreground/40" style={{ pathLength: reduced ? 1 : drawn }} />
+        <motion.path d={road} fill="none" strokeWidth="3" strokeDasharray="14 14" strokeLinecap="round" className="stroke-muted-foreground/40" style={{ opacity: reduced ? 1 : drawn }} />
       </svg>
       {weeks.map((w, k) => {
         const s = stops[k];
@@ -221,7 +221,7 @@ function Road({ weeks, current, daysLeft, onOpen }: { weeks: WeekInfo[]; current
         return (
           <div key={w.week} className="absolute h-0 w-0" style={{ left: pct(s.x, ROAD_W), top: pct(s.y, height) }}>
             {here && (
-              <span className="absolute bottom-10 left-0 -translate-x-1/2 animate-bounce whitespace-nowrap rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-lg motion-reduce:animate-none">
+              <span className="absolute bottom-10 left-0 -translate-x-1/2 animate-bounce whitespace-nowrap rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground shadow-lg motion-reduce:animate-none dark:bg-white dark:text-black">
                 <MapPin className="mr-1 inline h-3 w-3" />You are here
               </span>
             )}
@@ -231,7 +231,7 @@ function Road({ weeks, current, daysLeft, onOpen }: { weeks: WeekInfo[]; current
               aria-label={`Week ${w.week}, ${w.detail?.theme ?? ""}: ${w.done} of ${w.total} tasks done${w.fullTest ? ", includes a full test" : ""}${here ? ", this week" : ""}`}
               className={cn(
                 "absolute left-0 top-0 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-lg font-bold shadow-md transition-transform hover:scale-110 active:scale-95 motion-reduce:transition-none",
-                done ? "bg-lime text-accent-foreground" : here ? "bg-primary text-primary-foreground ring-4 ring-lime" : "bg-card ring-2 ring-border",
+                done ? "bg-lime text-accent-foreground" : here ? "bg-primary text-primary-foreground ring-4 ring-lime dark:bg-white dark:text-black" : "bg-card ring-2 ring-border",
               )}
             >
               {here && <span className="absolute inset-0 animate-ping rounded-full bg-lime/40 motion-reduce:hidden" />}

@@ -269,7 +269,7 @@ function ScoreTrail({ estimate, goal }: { estimate: Estimate | null; goal: numbe
 }
 
 const REASON = {
-  weak: { label: "Needs work", tone: "tone-weak" },
+  weak: { label: "Focus", tone: "bg-foreground/10" },
   new: { label: "New topic", tone: "border border-dashed border-border" },
   stretch: { label: "Stretch", tone: "bg-lime text-accent-foreground" },
 } as const;

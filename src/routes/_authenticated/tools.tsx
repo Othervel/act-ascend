@@ -49,7 +49,7 @@ function Tools({ initial, topic }: { initial: Tool | null; topic?: string | unde
             onClick={() => setOpen(open === t.id ? null : t.id)}
             className={cn("lift animate-rise grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-3xl p-5 text-left", open === t.id ? "bg-primary text-primary-foreground" : "bg-card hover:bg-secondary")}
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
+            <span className={cn("flex h-12 w-12 items-center justify-center rounded-full bg-lime text-accent-foreground", open === t.id && "dark:bg-black dark:text-lime")}><t.icon className="h-5 w-5" /></span>
             <span className="min-w-0">
               <span className="block text-lg font-semibold">{t.title}</span>
               <span className="block text-sm opacity-75">{t.blurb}</span>

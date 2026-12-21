@@ -80,7 +80,7 @@ function Analytics() {
               <div className="my-3"><SegmentedBar value={accuracy(list)} /></div>
               <p className="text-sm text-muted-foreground">{list.length} answered, {avg === null ? "no pace yet" : `${avg}s per question`}</p>
               <p className="text-xs text-muted-foreground">ACT pace: {Math.round((s.minutes * 60) / s.questions)}s</p>
-              <p className="mt-3 border-t border-border pt-3 text-sm">{e ? <>Practice estimate <span className="font-semibold tabular-nums">{e.score}</span> <span className="text-muted-foreground">(likely {e.low}–{e.high})</span></> : <span className="text-muted-foreground">Practice estimate after {MIN_FOR_ESTIMATE} answers</span>}</p>
+              <p className="mt-3 border-t border-border pt-3 text-sm">{e ? <>Practice estimate <span className="font-semibold tabular-nums">{e.score}</span> <span className="whitespace-nowrap text-muted-foreground">(likely {e.low}–{e.high})</span></> : <span className="text-muted-foreground">Practice estimate after {MIN_FOR_ESTIMATE} answers</span>}</p>
             </Panel>
           );
         })}
