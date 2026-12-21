@@ -30,6 +30,11 @@ describe.each(PACKS.map((p) => [p.id, p] as const))("pack %s", (_id, pack) => {
     for (const n of Object.values(counts)) expect(n, JSON.stringify(counts)).toBeGreaterThanOrEqual(Math.floor(qs.length / 4) - 2);
   });
 
+  it("the right answer isn't usually the longest choice, so length can't be used to guess", () => {
+    const longest = qs.filter((q) => q.choices.every((c, i) => i === "ABCD".indexOf(q.answer) || c.length < q.choices["ABCD".indexOf(q.answer)]!.length));
+    expect(longest.length / qs.length).toBeLessThanOrEqual(0.4);
+  });
+
   it("explanations teach step by step, and their answer and wrong-choice lines match the key", () => {
     for (const q of qs) {
       const lines = q.explanation.split("\n");

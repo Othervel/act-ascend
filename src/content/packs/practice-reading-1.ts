@@ -34,7 +34,7 @@ I passed my test the next morning. That fall, Ines went back to school. Before s
           question: "The passage mainly focuses on:",
           choices: [
             "how the narrator and Ines each gained confidence during a difficult time.",
-            "the narrator's conflict with a strict mother.",
+            "the narrator's long-running conflict with a strict mother over learning how to drive.",
             "the history of the closed furniture store on Route 9.",
             "the reasons Ines decided to leave college.",
           ],
@@ -66,7 +66,7 @@ I passed my test the next morning. That fall, Ines went back to school. Before s
           choices: [
             "Ines secretly wanted to yell but was too tired to.",
             "the narrator preferred the mother's way of teaching.",
-            "Ines's silence made the narrator angry.",
+            "Ines's silence made the narrator angry, because it seemed like a way of avoiding the truth.",
             "being trusted to fix mistakes alone was uncomfortable but more helpful.",
           ],
           answer: "D",
@@ -95,7 +95,7 @@ I passed my test the next morning. That fall, Ines went back to school. Before s
           key: "pr07", topic: "Inferences", skill: "Interpreting Dialogue", category: IKI, difficulty: "hard",
           question: "The last sentence of the passage suggests that the narrator believes Ines's words on Route 9 were also about:",
           choices: [
-            "their mother's fear of driving.",
+            "their mother's fear of driving, which had kept the family close to home.",
             "the danger of the truck that passed them.",
             "Ines's own fears about going back out into the world.",
             "the narrator's chances of failing the test.",
@@ -107,7 +107,7 @@ I passed my test the next morning. That fall, Ines went back to school. Before s
           key: "pr08", topic: "Author's Purpose", skill: "Function of Details", category: CS, difficulty: "medium",
           question: "The detail that the dolphin key chain \"has lost another fin since then\" mainly emphasizes that:",
           choices: [
-            "the narrator is careless with belongings.",
+            "the narrator is careless with belongings and has never taken good care of the gift.",
             "Ines gave the narrator a broken gift on purpose.",
             "the narrator plans to return the key chain.",
             "a long time has passed and the narrator has kept the gift anyway.",
@@ -135,7 +135,7 @@ In recent decades, kintsugi has traveled far beyond Japan. Museums display repai
           question: "The main purpose of the passage is to:",
           choices: [
             "explain what kintsugi is, where it came from and the ideas behind it.",
-            "give step-by-step instructions for repairing a broken bowl.",
+            "give step-by-step instructions for repairing a broken bowl with lacquer and gold at home.",
             "argue that kintsugi kits sold online are dangerous.",
             "compare Japanese and Chinese pottery techniques.",
           ],
@@ -153,7 +153,7 @@ In recent decades, kintsugi has traveled far beyond Japan. Museums display repai
           key: "pr11", topic: "Author's Purpose", skill: "Function of Details", category: CS, difficulty: "medium",
           question: "In paragraph 2, the author mentions that historians caution about the shogun story most likely in order to:",
           choices: [
-            "prove that kintsugi was invented in China.",
+            "prove that kintsugi was first invented in China and was only later brought to Japan by a shogun.",
             "suggest that kintsugi is a recent invention.",
             "admit the story may not be literally true while explaining why it is still worth telling.",
             "criticize people who repeat the legend.",
@@ -186,7 +186,7 @@ In recent decades, kintsugi has traveled far beyond Japan. Museums display repai
           choices: [
             "broken objects should be sold quickly.",
             "damage becomes part of an object's ongoing history instead of ending its usefulness.",
-            "writers often describe pottery in their books.",
+            "writers often describe pottery in their books and compare broken bowls to unfinished novels.",
             "every repaired bowl tells exactly the same story.",
           ],
           answer: "B",
@@ -197,7 +197,7 @@ In recent decades, kintsugi has traveled far beyond Japan. Museums display repai
           question: "According to paragraph 5, some practitioners worry that kintsugi's popularity as a metaphor has:",
           choices: [
             "made real kintsugi bowls too expensive to buy.",
-            "caused museums to stop displaying flawless bowls.",
+            "caused museums to stop displaying flawless bowls in favor of repaired ones.",
             "led people to underestimate how difficult the actual craft is.",
             "replaced the use of gold with cheaper materials.",
           ],
@@ -239,7 +239,7 @@ Cities have begun experimenting with solutions. Some paint roofs white or cover 
             "why cities are often hotter than nearby areas and how they might cool down.",
             "how to measure the temperature of a parking lot.",
             "the history of asphalt as a building material.",
-            "why grass grows better in the countryside than in cities.",
+            "why grass grows better in the countryside than it does in the middle of large cities.",
           ],
           answer: "A",
           explanation: "1. Skim each paragraph: what a heat island is (1), dark surfaces (2), plants cool (3), health effects (4), solutions (5).\n2. Together: why cities are hotter and how they might cool down.\nAnswer: {A}, why cities are often hotter than nearby areas and how they might cool down.\nWhy the others are wrong:\n{B}: Measuring a parking lot is a small detail.\n{C}: The history of asphalt isn't discussed.\n{D}: Grass growth isn't discussed.\nTip: Pick the choice broad enough to cover both the problem and the solutions.",

@@ -47,6 +47,7 @@ Reproduce it with `bun scripts/audit-packs.ts`.
 Passed:
 - No pack leans on one narrow skill: the most repeated skill is at most 17% of a pack.
 - Every topic in each section appears in every full pack.
+- The right answer is the single longest choice in at most 36% of any pack (chance is about 25%). Reading packs were at 60-88% until December 2026, when wrong choices were lengthened; a test now fails any pack above 40%.
 - The correct letter is spread evenly (each letter is 20–30% of a pack's answers).
 
 Gaps to fix in the next packs:

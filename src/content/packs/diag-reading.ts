@@ -36,7 +36,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
           question: "The passage is mainly about:",
           choices: [
             "a teenager gradually learning patience and close listening while practicing a craft.",
-            "the history of an antique piano and the people who owned it.",
+            "the long history of an antique piano and of the several families who owned it before Tomas.",
             "a disagreement between the narrator and Tomas over how to repair a piano.",
             "the narrator's decision to become a professional musician.",
           ],
@@ -68,7 +68,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
             "is not yet ready to tune a piano.",
             "should be gluing hammer shanks instead.",
             "will learn best by working through the problem alone.",
-            "has damaged the piano by turning the pin too far.",
+            "has damaged the piano by turning the pin too far and should leave it alone.",
           ],
           answer: "C",
           explanation: "1. Note what Tomas does in paragraph 5: he doesn't help, keeps working nearby, and speaks only when the wobble is gone.\n2. Note what he says then: \"Now you've heard silence inside a sound.\" He praises what the narrator learned by doing it.\n3. Put it together: he holds back on purpose because he thinks struggling alone is how the narrator will learn.\nAnswer: {C}, will learn best by working through the problem alone.\nWhy the others are wrong:\n{A}: He let the narrator try and praised the result, so he clearly thought the narrator was ready.\n{B}: Tomas glues hammer shanks himself. Nothing suggests the narrator should switch jobs.\n{D}: The narrator turned the pin too far and started over. Tomas never treats this as damage.\nTip: For character questions, base your answer on what the character does and says. Avoid choices that need extra assumptions.",
@@ -78,7 +78,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
           question: "The examples in the last sentence of paragraph 6 (the refrigerator, the car horns and the gulls) mainly serve to:",
           choices: [
             "show how the narrator's new way of listening extended beyond the shop.",
-            "explain why the narrator found it difficult to concentrate.",
+            "explain why the narrator found it difficult to concentrate while working in the shop.",
             "suggest that the narrator missed the sounds of home.",
             "list the noises that interfered with tuning the piano.",
           ],
@@ -89,7 +89,7 @@ At the end of August, a woman from a small church up the coast came to pick up t
           key: "r06", topic: "Inferences", skill: "Interpreting Dialogue", category: CS, difficulty: "hard",
           question: "The narrator's reply \"It was a good patient\" in the last paragraph most likely shows that the narrator:",
           choices: [
-            "wants to hide the fact that Tomas did most of the work.",
+            "wants to hide the fact that Tomas did most of the work on the piano.",
             "is confused by the woman's question.",
             "has come to share Tomas's way of thinking about the work.",
             "believes the piano was easier to fix than expected.",
@@ -142,7 +142,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
           key: "r09", topic: "Main Ideas", skill: "Central Idea", category: KID, difficulty: "easy",
           question: "The main purpose of the passage is to:",
           choices: [
-            "argue that every informal trail should be paved.",
+            "argue that every informal trail should be paved so that walkers stay safe and dry.",
             "explain what desire paths are and how planners have responded to them.",
             "describe the history of one particular college campus.",
             "criticize the use of location data in city planning.",
@@ -155,7 +155,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
           question: "In paragraph 2, the author describes a desire path as \"a kind of conversation carried on by strangers who never meet\" mainly to suggest that:",
           choices: [
             "walkers often talk to one another while using desire paths.",
-            "planners should hold public meetings about new paths.",
+            "planners should hold public meetings before they decide where new paths go.",
             "desire paths are usually created by groups of friends.",
             "each walker's choice influences the choices of later walkers.",
           ],
@@ -166,7 +166,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
           key: "r11", topic: "Supporting Details", skill: "Cause and Effect", category: KID, difficulty: "easy",
           question: "According to paragraph 3, fences and shrubs often failed to stop desire paths because:",
           choices: [
-            "they were too expensive to maintain.",
+            "they were too expensive for the city to maintain year after year.",
             "city rules did not allow fences in parks.",
             "walkers went over, through or around them anyway.",
             "they blocked maintenance vehicles.",
@@ -187,7 +187,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
             "tell the story of one planner's career.",
             "present a planning approach and then weigh arguments for and against it.",
             "compare desire paths in two different countries.",
-            "list the steps for building a sidewalk.",
+            "list the steps a city should follow, in order, when it builds a new sidewalk.",
           ],
           answer: "B",
           explanation: "1. Trace paragraph 4 sentence by sentence: a new approach (wait, then pave), then supporters' reasons, then critics' concerns.\n2. That is: present an idea, then weigh both sides.\nAnswer: {B}, present a planning approach and then weigh arguments for and against it.\nWhy the others are wrong:\n{A}: No individual planner is named.\n{C}: No countries are compared.\n{D}: The paragraph doesn't explain how to build a sidewalk.\nTip: For structure questions, label each sentence with a short tag (idea, pro, con) and then match the pattern.",
@@ -209,7 +209,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
           question: "In paragraph 5, the author suggests that desire paths are valuable partly because they:",
           choices: [
             "reveal the needs of people who may not take part in formal planning.",
-            "help cities save money on bus routes.",
+            "help cities save money by showing them where bus routes are no longer needed.",
             "protect fragile habitats from development.",
             "are easy to photograph from the air.",
           ],
@@ -222,7 +222,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
           choices: [
             "introduce a new topic about communication skills.",
             "sum up the author's view that designers should observe how people behave before making choices.",
-            "criticize designers who skip public meetings.",
+            "criticize designers who skip public meetings and who ignore the complaints that residents send to city offices.",
             "suggest that designers should become better public speakers.",
           ],
           answer: "B",
@@ -262,7 +262,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
           question: "According to paragraph 2, when a tardigrade enters anhydrobiosis, it:",
           choices: [
             "grows a hard outer shell.",
-            "swims toward deeper water.",
+            "swims toward deeper water, where the temperature stays the same.",
             "speeds up its metabolism to produce heat.",
             "curls into a tun and loses most of its body water.",
           ],
@@ -274,7 +274,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
           question: "The comparison to amber in paragraph 3 is used to illustrate how:",
           choices: [
             "tardigrades trap insects for food.",
-            "tardigrades turn yellow when they dry out.",
+            "tardigrades turn yellow and harden when they dry out, the way tree sap does.",
             "certain proteins may hold cell structures in place during drying.",
             "fossil tardigrades were discovered.",
           ],
@@ -300,7 +300,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
             "humans naturally produce Dsup in small amounts.",
             "Dsup can provide some protection from radiation even outside a tardigrade.",
             "Dsup allows cells to survive without water.",
-            "X-rays cannot harm tardigrades in any state.",
+            "X-rays cannot harm tardigrades in any state, whether they are active or curled into a tun.",
           ],
           answer: "B",
           explanation: "1. Reread paragraph 5: scientists put the Dsup gene into human cells, and those cells had \"noticeably less DNA damage from X-rays.\"\n2. What this shows: the protein still protected cells even outside a tardigrade.\n3. Keep the answer as cautious as the evidence: \"some protection,\" not total protection.\nAnswer: {B}, Dsup can provide some protection from radiation even outside a tardigrade.\nWhy the others are wrong:\n{A}: The scientists had to add the gene, so humans don't naturally make it.\n{C}: The experiment tested X-rays, not drying out.\n{D}: The passage says active tardigrades are fragile, and the experiment wasn't on tardigrades at all.\nTip: \"Suggests\" questions want a careful conclusion. Avoid choices that go further than the experiment shows, like \"cannot harm ... in any state.\"",
@@ -316,7 +316,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
           question: "Paragraph 6 mainly serves to:",
           choices: [
             "qualify the earlier claims by pointing out tardigrades' weaknesses.",
-            "present new evidence that tardigrades are indestructible.",
+            "present new evidence that tardigrades are indestructible in every kind of environment.",
             "describe how tardigrades reproduce.",
             "introduce a competing theory about anhydrobiosis.",
           ],
@@ -327,7 +327,7 @@ It would be a mistake, however, to call tardigrades indestructible. Most of thei
           key: "r24", topic: "Inferences", skill: "Author's Claims", category: IKI, difficulty: "hard",
           question: "Based on the passage, the author would most likely say that tardigrades' most important survival ability is their:",
           choices: [
-            "large size compared to other microscopic animals.",
+            "large size compared to other microscopic animals that live in moss.",
             "tolerance of warm temperatures.",
             "sharp claws.",
             "ability to suspend activity until conditions improve.",

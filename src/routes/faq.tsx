@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,9 +31,16 @@ export const Route = createFileRoute("/faq")({
 });
 
 function FaqPage() {
-  const [query, setQuery] = useState("");
+  const [input, setQuery] = useState("");
+  const query = input.trim();
+  const hash = useLocation({ select: (l) => l.hash });
+  // Links such as /faq#improve-math should land on an open answer.
+  useEffect(() => {
+    const el = hash && document.getElementById(hash);
+    if (el instanceof HTMLDetailsElement) el.open = true;
+  }, [hash]);
   const groups = useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean).map((w) => w.replace(/(?<=\w{3})s$/, ""));
     if (!words.length) return FAQ_GROUPS;
     return FAQ_GROUPS.map((g) => ({ ...g, items: g.items.filter((f) => words.every((w) => `${f.q} ${f.a}`.toLowerCase().includes(w))) })).filter((g) => g.items.length);
   }, [query]);
@@ -47,7 +54,7 @@ function FaqPage() {
         <label className="relative mt-8 block max-w-xl">
           <span className="sr-only">Search the questions</span>
           <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search, like &quot;good score&quot;" className="h-12 rounded-full pl-12 text-base" />
+          <Input type="search" value={input} onChange={(e) => setQuery(e.target.value)} placeholder="Search, like &quot;good score&quot;" className="h-12 rounded-full pl-12 text-base" />
         </label>
         {!query && (
           <nav aria-label="Topics" className="mt-6 flex flex-wrap gap-2">
@@ -78,6 +85,7 @@ function FaqPage() {
                 </details>
               ))}
             </div>
+            {g.practice && <p className="mt-4"><Link to="/act-practice-questions/$subject" params={{ subject: g.practice }} className={LINK}>Try {g.title} practice questions</Link></p>}
           </section>
         ))}
 

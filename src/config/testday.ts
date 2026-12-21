@@ -4,7 +4,7 @@ export const TEST_DAY: { title: string; items: string[] }[] = [
     title: "The night before",
     items: [
       "Print your admission ticket and check your test center's address.",
-      "Pack a photo ID, two or three No. 2 pencils, an approved calculator with fresh batteries, and a watch without an alarm.",
+      "Pack a physical photo ID (not a picture of one), two or three No. 2 pencils, an approved calculator with fresh batteries, and a watch without an alarm.",
       "Pack water and a snack for the break.",
       "Stop studying early and get a full night of sleep.",
     ],

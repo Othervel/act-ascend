@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ActGrammarRulesRouteImport } from './routes/act-grammar-rules'
 import { Route as ActMathFormulasRouteImport } from './routes/act-math-formulas'
+import { Route as ActStudyPlanRouteImport } from './routes/act-study-plan'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -49,6 +50,11 @@ const ActGrammarRulesRoute = ActGrammarRulesRouteImport.update({
 const ActMathFormulasRoute = ActMathFormulasRouteImport.update({
   id: '/act-math-formulas',
   path: '/act-math-formulas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActStudyPlanRoute = ActStudyPlanRouteImport.update({
+  id: '/act-study-plan',
+  path: '/act-study-plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/act-grammar-rules': typeof ActGrammarRulesRoute
   '/act-math-formulas': typeof ActMathFormulasRoute
+  '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/act-grammar-rules': typeof ActGrammarRulesRoute
   '/act-math-formulas': typeof ActMathFormulasRoute
+  '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/act-grammar-rules': typeof ActGrammarRulesRoute
   '/act-math-formulas': typeof ActMathFormulasRoute
+  '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
   '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/'
     | '/act-grammar-rules'
     | '/act-math-formulas'
+    | '/act-study-plan'
     | '/auth'
     | '/faq'
     | '/privacy'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/'
     | '/act-grammar-rules'
     | '/act-math-formulas'
+    | '/act-study-plan'
     | '/auth'
     | '/faq'
     | '/privacy'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/act-grammar-rules'
     | '/act-math-formulas'
+    | '/act-study-plan'
     | '/auth'
     | '/faq'
     | '/privacy'
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ActGrammarRulesRoute: typeof ActGrammarRulesRoute
   ActMathFormulasRoute: typeof ActMathFormulasRoute
+  ActStudyPlanRoute: typeof ActStudyPlanRoute
   AuthRoute: typeof AuthRoute
   FaqRoute: typeof FaqRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -331,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/act-math-formulas'
       fullPath: '/act-math-formulas'
       preLoaderRoute: typeof ActMathFormulasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/act-study-plan': {
+      id: '/act-study-plan'
+      path: '/act-study-plan'
+      fullPath: '/act-study-plan'
+      preLoaderRoute: typeof ActStudyPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -498,6 +518,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ActGrammarRulesRoute: ActGrammarRulesRoute,
   ActMathFormulasRoute: ActMathFormulasRoute,
+  ActStudyPlanRoute: ActStudyPlanRoute,
   AuthRoute: AuthRoute,
   FaqRoute: FaqRoute,
   PrivacyRoute: PrivacyRoute,

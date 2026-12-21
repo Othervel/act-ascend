@@ -17,5 +17,7 @@ for (const p of PACKS) {
   console.log(`difficulty: ${show(qs.map((q) => q.difficulty))}`);
   console.log(`types: ${show(qs.map((q) => q.qtype ?? "?"))}`);
   console.log(`answers: ${show(qs.map((q) => String(q.answer)))}`);
+  const longest = qs.filter((q) => q.choices.every((c, i) => i === "ABCD".indexOf(q.answer) || c.length < q.choices["ABCD".indexOf(q.answer)]!.length)).length;
+  console.log(`right answer is the longest choice: ${Math.round((100 * longest) / qs.length)}% (chance is about 25%)`);
   console.log(`skills: ${new Set(qs.map((q) => q.skill)).size} distinct; most repeated "${top[0]}" ${top[1]} (${Math.round((100 * top[1]) / qs.length)}%)\n`);
 }
