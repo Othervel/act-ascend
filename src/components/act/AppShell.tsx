@@ -13,8 +13,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
 // Below xl the rail is icons only and shrinks on short screens; from xl it is a labeled sidebar.
-const SIDE_BUTTON = "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:scale-90 motion-reduce:active:scale-100 max-xl:[@media(max-height:56rem)]:h-10 max-xl:[@media(max-height:56rem)]:w-10 xl:h-9 xl:w-9 xl:rounded-xl";
-const SIDE_LINK = "flex h-12 w-12 shrink-0 items-center justify-center gap-3 rounded-2xl text-sm font-medium text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:scale-95 motion-reduce:active:scale-100 max-xl:[@media(max-height:56rem)]:h-10 max-xl:[@media(max-height:56rem)]:w-10 xl:h-10 xl:w-full xl:justify-start xl:rounded-xl xl:px-3";
+const SIDE_BUTTON = "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:scale-90 motion-reduce:active:scale-100 max-lg:[@media(max-height:56rem)]:h-10 max-lg:[@media(max-height:56rem)]:w-10 lg:h-9 lg:w-9 lg:rounded-xl";
+const SIDE_LINK = "flex h-12 w-12 shrink-0 items-center justify-center gap-3 rounded-2xl text-sm font-medium text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:scale-95 motion-reduce:active:scale-100 max-lg:[@media(max-height:56rem)]:h-10 max-lg:[@media(max-height:56rem)]:w-10 lg:h-10 lg:w-full lg:justify-start lg:rounded-xl lg:px-3";
 const ON = "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground";
 
 const NAV = [
@@ -74,38 +74,38 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
   const extra = nav.filter((n) => !BAR.includes(n.to));
   return (
     <div className="min-h-screen bg-background">
-      <aside className="app-nav fixed inset-y-3 left-3 z-30 hidden w-20 flex-col items-center overflow-y-auto rounded-3xl bg-sidebar py-5 [scrollbar-width:none] md:flex max-xl:[@media(max-height:56rem)]:py-3 xl:w-56 xl:items-stretch xl:px-3 xl:py-4">
+      <aside className="app-nav fixed inset-y-3 left-3 z-30 hidden w-20 flex-col items-center overflow-y-auto rounded-3xl bg-sidebar py-5 [scrollbar-width:none] md:flex max-lg:[@media(max-height:56rem)]:py-3 lg:w-56 lg:items-stretch lg:px-3 lg:py-4">
         {/* Short laptop screens can't fit every button at full size, so they shrink and the bar scrolls as a last resort. */}
-        <Link to="/dashboard" aria-label={`${APP_NAME} home`} className="flex shrink-0 items-center gap-2.5 xl:px-1">
+        <Link to="/dashboard" aria-label={`${APP_NAME} home`} className="flex shrink-0 items-center gap-2.5 lg:px-1">
           <LogoMark className="h-10 w-10" />
-          <span className="hidden font-bold tracking-tight text-sidebar-accent-foreground xl:inline">{APP_NAME}</span>
+          <span className="hidden font-bold tracking-tight text-sidebar-accent-foreground lg:inline">{APP_NAME}</span>
         </Link>
-        <button type="button" onClick={() => setSearch(true)} className="mt-5 hidden h-10 shrink-0 items-center gap-3 rounded-xl bg-sidebar-accent px-3 text-sm text-sidebar-foreground transition-colors hover:text-sidebar-accent-foreground xl:flex">
+        <button type="button" onClick={() => setSearch(true)} className="mt-5 hidden h-10 shrink-0 items-center gap-3 rounded-xl bg-sidebar-accent px-3 text-sm text-sidebar-foreground transition-colors hover:text-sidebar-accent-foreground lg:flex">
           <Search className="h-4 w-4" />Search<kbd className="ml-auto font-sans text-xs opacity-70">Ctrl K</kbd>
         </button>
-        <nav aria-label="Main" className="mt-8 flex flex-1 flex-col items-center gap-2 max-xl:[@media(max-height:56rem)]:mt-4 max-xl:[@media(max-height:56rem)]:gap-1 xl:mt-4 xl:items-stretch xl:gap-0.5">
+        <nav aria-label="Main" className="mt-8 flex flex-1 flex-col items-center gap-2 max-lg:[@media(max-height:56rem)]:mt-4 max-lg:[@media(max-height:56rem)]:gap-1 lg:mt-4 lg:items-stretch lg:gap-0.5">
           {nav.map((n) => (
             <Link key={n.to} to={n.to} title={n.label} className={cn(SIDE_LINK, active(n.to) && ON)}>
-              <n.icon className="h-5 w-5 shrink-0 xl:h-[1.125rem] xl:w-[1.125rem]" aria-hidden="true" />
-              <span className="sr-only xl:not-sr-only">{n.label}</span>
+              <n.icon className="h-5 w-5 shrink-0 lg:h-[1.125rem] lg:w-[1.125rem]" aria-hidden="true" />
+              <span className="sr-only lg:not-sr-only">{n.label}</span>
             </Link>
           ))}
         </nav>
-        <div className="mb-3 mt-2 flex flex-col items-center gap-2 max-xl:[@media(max-height:56rem)]:gap-1 xl:flex-row xl:justify-between xl:gap-0 xl:px-1">
-          <button type="button" aria-label="Quick search (Ctrl+K)" title="Quick search (Ctrl+K)" onClick={() => setSearch(true)} className={cn(SIDE_BUTTON, "xl:hidden")}><Search className="h-[1.125rem] w-[1.125rem]" /></button>
+        <div className="mb-3 mt-2 flex flex-col items-center gap-2 max-lg:[@media(max-height:56rem)]:gap-1 lg:flex-row lg:justify-between lg:gap-0 lg:px-1">
+          <button type="button" aria-label="Quick search (Ctrl+K)" title="Quick search (Ctrl+K)" onClick={() => setSearch(true)} className={cn(SIDE_BUTTON, "lg:hidden")}><Search className="h-[1.125rem] w-[1.125rem]" /></button>
           <button type="button" aria-label="Study timer" title="Study timer" aria-pressed={timer} onClick={() => setTimer(!timer)} className={SIDE_BUTTON}><Timer className="h-[1.125rem] w-[1.125rem]" /></button>
           <SoundButton className={SIDE_BUTTON} />
           <ThemeButton className={SIDE_BUTTON} />
           <FeedbackDialog><button type="button" aria-label="Send feedback" title="Send feedback" className={SIDE_BUTTON}><MessageSquare className="h-[1.125rem] w-[1.125rem]" /></button></FeedbackDialog>
           <DonateDialog><button type="button" aria-label="Donate" title="Donate" className={SIDE_BUTTON}><Heart className="h-[1.125rem] w-[1.125rem]" /></button></DonateDialog>
         </div>
-        <Link to="/settings" title="Your profile" className="flex shrink-0 items-center gap-3 rounded-full xl:rounded-2xl xl:p-1 xl:hover:bg-sidebar-accent/60">
+        <Link to="/settings" title="Your profile" className="flex shrink-0 items-center gap-3 rounded-full lg:rounded-2xl lg:p-1 lg:hover:bg-sidebar-accent/60">
           <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">{initials}</span>
-          <span className="sr-only text-sm font-medium text-sidebar-foreground xl:not-sr-only">Your profile</span>
+          <span className="sr-only text-sm font-medium text-sidebar-foreground lg:not-sr-only">Your profile</span>
         </Link>
       </aside>
 
-      <main id="main" tabIndex={-1} className="app-main outline-none px-4 pb-28 pt-6 sm:px-6 md:pb-10 md:pl-32 md:pr-8 md:pt-8 xl:pl-68">
+      <main id="main" tabIndex={-1} className="app-main outline-none px-4 pb-28 pt-6 sm:px-6 md:pb-10 md:pl-32 md:pr-8 md:pt-8 lg:pl-68">
         <div className="mx-auto max-w-7xl">{children}</div>
       </main>
 
