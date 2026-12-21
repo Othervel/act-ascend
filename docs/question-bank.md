@@ -18,6 +18,7 @@ Research is for understanding how the ACT tests a skill, never for copying.
 | --- | --- | --- | --- | --- |
 | ACT, enhanced test design framework | https://www.act.org/content/dam/act/unsecured/documents/R2519-Design-Framework-for-the-ACT-Enhancements-2026-02.pdf | All sections | Section lengths, reporting categories, Science optional | Pack sizes, categories and the Composite formula |
 | ACT, Preparing for the ACT 2025–2026 | https://www.act.org/content/dam/act/unsecured/documents/Preparing-for-the-ACT-e.pdf | All sections | Official question formats and directions | Question formats and directions |
+| ACT College and Career Readiness Standards, English and Science (read only as search excerpts; the full pages were not reachable) | https://www.act.org/content/act/en/college-and-career-readiness/standards/english-standards.html | English, Science | Upper bands ask for transitions and wording chosen from the whole essay's purpose, and exact use of sophisticated words | English set 4: conclusion, whole-essay purpose and connotation questions. The Science excerpts gave no skill wording, so Science set 2 targets the gaps in the audit below |
 
 Add a row whenever new research shapes a pack.
 
@@ -40,6 +41,8 @@ Reproduce it with `bun scripts/audit-packs.ts`.
 | English practice 3 | 50 | 23 | Commas, 6 (12%) | 3 |
 | Math practice 3 | 50 | 48 | 2 (4%) | 7 |
 | Reading practice 3 | 50 | 18 | 7 (14%) | 9 |
+| English practice 4 | 25 | 17 | Semicolons, 3 (12%) | 9 |
+| Science practice 2 | 25 | 17 | Evaluating Hypotheses, 3 (12%) | 10 |
 
 Passed:
 - No pack leans on one narrow skill: the most repeated skill is at most 17% of a pack.
@@ -47,6 +50,6 @@ Passed:
 - The correct letter is spread evenly (each letter is 20–30% of a pack's answers).
 
 Gaps to fix in the next packs:
-- **Too few hard questions in English and Science**: 3–5 of 50, against 7–11 in Math and Reading. The next English and Science packs should aim for about 10 hard questions.
-- **Only one Science pack**, and only 7 Conflicting Viewpoints questions in it.
+- **Hard questions in English and Science**: the 50-question packs have only 3-5 each. English set 4 (9 of 25) and Science set 2 (10 of 25) start to close this; keep about a third of new questions hard.
+- **Science has 75 questions in two packs**, 14 of them Conflicting Viewpoints. It is still the smallest section.
 - **Trigonometry has 3 questions per Math pack.** That roughly matches the test's weighting, but it's thin for a student drilling that topic.

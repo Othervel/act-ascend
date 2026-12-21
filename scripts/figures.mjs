@@ -633,6 +633,35 @@ const figures = {
     return svg(420, 680, b);
   },
 
+  /* ---------- Science practice set 2 ---------- */
+
+  "science/s2a-lake.svg": () => {
+    const D = [0, 5, 10, 15, 20, 25];
+    const g = (y0, title, ylabel, ymax, ystep, ygrid, july, nov) => plot({ x0: 80, y0, w: 300, h: 220, xmin: 0, xmax: 25, xstep: 5, ymin: 0, ymax, ystep, ygrid, title, xlabel: "Depth (m)", ylabel,
+      series: [
+        { pts: D.map((d, i) => [d, july[i]]), marker: "circle", label: "July" },
+        { pts: D.map((d, i) => [d, nov[i]]), marker: "square", label: "November" },
+      ] });
+    return svg(480, 640, g(270, "Figure 1: Water temperature", "Temperature (°C)", 26, 2, 1, [24, 22, 12, 7, 6, 6], [9, 9, 9, 9, 8, 8]) +
+      g(590, "Figure 2: Dissolved oxygen", "DO (mg/L)", 12, 1, 1, [8, 8, 6, 3, 1, 0], [11, 11, 11, 11, 10, 10]));
+  },
+
+  "science/s2b-wires.svg": () => svg(320, 650,
+    tbl(20, 30, "Table 1 (Study 1): Nichrome, 0.50 mm", ["Length (m)", "Resistance (Ω)"], [["0.5", "2.8"], ["1.0", "5.6"], ["1.5", "8.4"], ["2.0", "11.2"]], [130, 150]) +
+    tbl(20, 250, "Table 2 (Study 2): Nichrome, 1.0 m", ["Diameter (mm)", "Resistance (Ω)"], [["0.25", "22.4"], ["0.50", "5.6"], ["1.00", "1.4"]], [130, 150]) +
+    tbl(20, 440, "Table 3 (Study 3): 1.0 m, 0.50 mm", ["Metal", "Resistance (Ω)"], [["Copper", "0.09"], ["Tungsten", "0.29"], ["Iron", "0.50"], ["Nichrome", "5.60"]], [130, 150])),
+
+  "science/s2d-decay.svg": () => {
+    const s = (half) => [0, 5, 10, 15, 20, 25, 30, 35, 40].map((t) => [t, 100 * 0.5 ** (t / half)]);
+    return svg(460, 400, plot({ x0: 80, y0: 330, w: 300, h: 290, xmin: 0, xmax: 40, xstep: 5, ymin: 0, ymax: 100, ystep: 10,
+      title: "Figure 1: Isotope remaining", xlabel: "Time (days)", ylabel: "Percent remaining",
+      series: [
+        { pts: s(5), marker: "circle", label: "X", dy: 2 },
+        { pts: s(10), marker: "square", label: "Y", dy: -3 },
+        { pts: s(20), marker: "triangle", label: "Z" },
+      ] }));
+  },
+
   /* ---------- Practice pack 3: math ---------- */
 
   "m3-rect-diag.svg": () => {
