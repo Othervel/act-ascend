@@ -82,7 +82,7 @@ function AuthPage() {
       const { error: err } = await supabase.auth.resetPasswordForEmail(r.data, { redirectTo: `${window.location.origin}/reset-password` });
       setBusy(false);
       if (err) return setError(friendlyAuthError(err.message));
-      return setSent("Check your email for a reset link.");
+      return setSent("We sent a reset link to your email. You can open it on any device, like your phone. Once you've picked a new password, come back here and sign in with it.");
     }
     const parsed = schema.safeParse({ email, password });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Check your details");
@@ -132,7 +132,7 @@ function AuthPage() {
         <div className="rounded-[2rem] bg-card p-7 sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
           {sent ? (
-            <p className="mt-4 rounded-2xl bg-lime p-4 text-sm text-accent-foreground">{sent}</p>
+            <p className="mt-4 rounded-2xl bg-lime p-4 text-sm text-accent-foreground" role="status">{sent}</p>
           ) : (
             <>
               {mode !== "forgot" && googleOn && (
@@ -177,7 +177,7 @@ function AuthPage() {
                 <button className="text-muted-foreground hover:underline" onClick={() => { setMode("forgot"); setSent(null); }}>Forgot password?</button>
               </>
             ) : (
-              <button className="font-medium underline-offset-4 hover:underline" onClick={() => { setMode("signin"); setSent(null); }}>I already have an account</button>
+              <button className="font-medium underline-offset-4 hover:underline" onClick={() => { setMode("signin"); setSent(null); setError(null); setPassword(""); }}>{mode === "forgot" ? (sent ? "Sign in with my new password" : "Back to sign in") : "I already have an account"}</button>
             )}
           </div>
         </div>

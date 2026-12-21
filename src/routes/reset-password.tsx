@@ -33,7 +33,7 @@ function Reset() {
     if (pw.length < 8) return setErr("At least 8 characters");
     const { error } = await supabase.auth.updateUser({ password: pw });
     if (error) return setErr(friendlyAuthError(error.message));
-    toast.success("Password updated");
+    toast.success("Password updated. Use it to sign in on your other devices too.");
     navigate({ to: "/dashboard" });
   }
   return (
