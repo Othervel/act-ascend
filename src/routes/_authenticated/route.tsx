@@ -38,7 +38,7 @@ function Layout() {
   if (path === "/onboarding") return <Outlet />;
   if (profile.isPending) {
     return (
-      <div className="min-h-screen bg-background p-8 md:pl-32 xl:pl-68">
+      <div className="min-h-screen bg-background p-8 md:pl-32 lg:pl-68">
         <Skeleton className="h-12 w-72 rounded-full" />
         <div className="mt-6 grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36 rounded-3xl" />)}</div>
       </div>

@@ -52,7 +52,7 @@ function Tools({ initial, topic }: { initial: Tool | null; topic?: string | unde
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
             <span className="min-w-0">
               <span className="block text-lg font-semibold">{t.title}</span>
-              <span className="block truncate text-sm opacity-75">{t.blurb}</span>
+              <span className="block text-sm opacity-75">{t.blurb}</span>
             </span>
             <ChevronDown className={cn("h-5 w-5 transition-transform", open === t.id && "rotate-180")} />
           </button>
