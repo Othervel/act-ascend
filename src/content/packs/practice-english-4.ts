@@ -24,9 +24,9 @@ The principle was [[3|simple; because]] Earth turns fifteen degrees every hour, 
 
 [[5|Trained as a carpenter, the problem fascinated John Harrison.]] Over some three decades, he built a series of large sea clocks, each meant to be [[6|steadier then]] the one before it. None of them fully satisfied him. [[7|For instance,]] he set the large clocks aside and built something that looked more like an oversized pocket watch.
 
-In 1761, Harrison's son William carried the watch on a voyage to Jamaica. When the ship arrived after eighty-one days, the watch, once its known daily error was taken into account, had lost [[8|only about five seconds]]. The judges, [[9|whom suspected]] that the result was luck, demanded more tests. By 1773, when Harrison finally received a large payment from Parliament, he [[10|is]] eighty years old.
+In 1761, Harrison's son William carried the watch on a voyage to Jamaica. When the ship arrived after eighty-one days, the watch, once its known daily error was taken into account, had lost [[8|only about five seconds]]. The officials judging the prize, [[9|whom suspected]] that the result was luck, demanded more tests. By 1773, when Harrison finally received a large payment from Parliament, he [[10|is]] eighty years old.
 
-Other navigators came to trust the new kind of timekeeper. [[11|Harrison had been born in Yorkshire in 1693.]] In time, sea clocks, called chronometers, became [[12|standard equipment that was normally and usually found]] on oceangoing ships.[[13]]`,
+Navigators came to trust the new kind of timekeeper. [[11|Harrison had been born in Yorkshire in 1693.]] In time, sea clocks, called chronometers, became [[12|standard equipment that was normally and usually found]] on oceangoing ships.[[13]]`,
       questions: withType("Informative Essay", [
         {
           key: "e4-01", topic: "Sentence Structure", skill: "Run-ons & Comma Splices", category: CSE, difficulty: "medium",
@@ -86,7 +86,7 @@ Other navigators came to trust the new kind of timekeeper. [[11|Harrison had bee
         {
           key: "e4-09", topic: "Grammar and Usage", skill: "Pronouns", category: CSE, difficulty: "medium",
           question: `[9] ${UNDERLINED}`, choices: ["NO CHANGE", "who suspected", "which suspected", "whom, suspecting"], answer: "B",
-          explanation: "1. The pronoun starts a clause about the judges and is doing the action: ___ suspected.\n2. A pronoun that does the action is a subject, so use \"who.\"\n3. Test it: \"they suspected\" works and \"them suspected\" doesn't. \"They\" matches \"who.\"\nAnswer: {B}, \"who suspected\"\nWhy the others are wrong:\n{A}: \"Whom\" is for objects, like \"them.\"\n{C}: \"Which\" is for things, and judges are people.\n{D}: \"Whom\" is still wrong, and this leaves the clause without a complete verb.\nTip: Swap in they or them. They means who, and them means whom.",
+          explanation: "1. The pronoun starts a clause about the officials and is doing the action: ___ suspected.\n2. A pronoun that does the action is a subject, so use \"who.\"\n3. Test it: \"they suspected\" works and \"them suspected\" doesn't. \"They\" matches \"who.\"\nAnswer: {B}, \"who suspected\"\nWhy the others are wrong:\n{A}: \"Whom\" is for objects, like \"them.\"\n{C}: \"Which\" is for things, and officials are people.\n{D}: \"Whom\" is still wrong, and this leaves the clause without a complete verb.\nTip: Swap in they or them. They means who, and them means whom.",
         },
         {
           key: "e4-10", topic: "Grammar and Usage", skill: "Verb Tense", category: CSE, difficulty: "easy",
@@ -103,7 +103,7 @@ Other navigators came to trust the new kind of timekeeper. [[11|Harrison had bee
             "Many clockmakers of the time worked mainly in brass and steel.",
           ],
           answer: "C",
-          explanation: "1. Read the sentence before: \"Other navigators came to trust the new kind of timekeeper.\"\n2. Support would be a navigator who trusted it.\n3. Captain Cook relying on a copy of the watch is exactly that.\nAnswer: {C}, the sentence about Captain James Cook.\nWhy the others are wrong:\n{A}: Harrison's birthplace has nothing to do with other navigators.\n{B}: The value of the prize doesn't show that anyone trusted the watch.\n{D}: This is about clockmakers, not navigators.\nTip: Underline the key words in the claim (other navigators, trust) and look for a choice that covers both.",
+          explanation: "1. Read the sentence before: \"Navigators came to trust the new kind of timekeeper.\"\n2. Support would be a navigator who trusted it.\n3. Captain Cook relying on a copy of the watch is exactly that.\nAnswer: {C}, the sentence about Captain James Cook.\nWhy the others are wrong:\n{A}: Harrison's birthplace has nothing to do with navigators.\n{B}: The value of the prize doesn't show that anyone trusted the watch.\n{D}: This is about clockmakers, not navigators.\nTip: Underline the key words in the claim (navigators, trust) and look for a choice that covers both.",
         },
         {
           key: "e4-12", topic: "Rhetorical Skills", skill: "Concision", category: KLA, difficulty: "medium",

@@ -52,10 +52,10 @@ A certain kind of trout can live only where the water temperature is 18°C or lo
             "Yes, because temperature and DO both decreased with depth.",
             "Yes, because the coldest water contained the most DO.",
             "No, because the temperature was the same at every depth.",
-            "No, because the coldest water contained the least DO.",
+            "No, because the water at 20 m and 25 m had the same temperature but different DO concentrations.",
           ],
           answer: "D",
-          explanation: "1. Work out what the claim predicts: cold water can hold more DO, so the deep, cold water should have the most.\n2. Check July: at 25 m the water was coldest (6°C), but DO was 0 mg/L, the lowest value.\n3. The data go against the prediction, so something besides temperature mattered.\nAnswer: {D}, No, because the coldest water contained the least DO.\nWhy the others are wrong:\n{A}: Both did decrease, but that is the opposite of what temperature alone would cause.\n{B}: In July the coldest water had the least DO, not the most.\n{C}: The July temperature ranged from 24°C to 6°C.\nTip: Before judging a claim, say what the data would look like if the claim were true.",
+          explanation: "1. Focus on the word \"alone.\" If only temperature mattered, two depths with the same temperature would have the same DO.\n2. Find a match in July (Figure 1): 20 m and 25 m were both 6°C.\n3. Compare their DO (Figure 2): 1 mg/L at 20 m but 0 mg/L at 25 m. Something besides temperature mattered.\nAnswer: {D}, No, because 20 m and 25 m had the same temperature but different DO concentrations.\nWhy the others are wrong:\n{A}: Both did tend to decrease, but moving together doesn't show that temperature was the only cause.\n{B}: In July the coldest water had the least DO, not the most.\n{C}: The July temperature ranged from 24°C to 6°C.\nTip: To test \"X alone determines Y,\" look for two points with the same X. If Y differs, the claim fails.",
         },
         {
           key: "s2-05", topic: "Data Interpretation", skill: "Interpolation", category: IOD, difficulty: "medium",
