@@ -56,6 +56,7 @@ function Page() {
             <li><strong className="text-foreground">Supabase</strong> stores the database and handles sign-in.</li>
             <li><strong className="text-foreground">Cloudflare</strong> hosts the website.</li>
             <li><strong className="text-foreground">YouTube</strong> plays lesson videos in its privacy-enhanced mode, and only after you press play.</li>
+            <li><strong className="text-foreground">Desmos</strong> runs the graphing calculator in practice, and only loads after you press Calculator. It works under its own privacy policy.</li>
             <li><strong className="text-foreground">Cash App</strong> handles donations. Donating is optional and happens on Cash App, under its own privacy policy.</li>
           </ul>
 
