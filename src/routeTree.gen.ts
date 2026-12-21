@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ActGrammarRulesRouteImport } from './routes/act-grammar-rules'
+import { Route as ActMathFormulasRouteImport } from './routes/act-math-formulas'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchoolsRouteImport } from './routes/schools'
@@ -37,9 +40,24 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ActGrammarRulesRoute = ActGrammarRulesRouteImport.update({
+  id: '/act-grammar-rules',
+  path: '/act-grammar-rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActMathFormulasRoute = ActMathFormulasRouteImport.update({
+  id: '/act-math-formulas',
+  path: '/act-math-formulas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -122,7 +140,10 @@ const AuthenticatedPracticeSessionRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/act-grammar-rules': typeof ActGrammarRulesRoute
+  '/act-math-formulas': typeof ActMathFormulasRoute
   '/auth': typeof AuthRoute
+  '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
@@ -141,7 +162,10 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/act-grammar-rules': typeof ActGrammarRulesRoute
+  '/act-math-formulas': typeof ActMathFormulasRoute
   '/auth': typeof AuthRoute
+  '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
@@ -162,7 +186,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/act-grammar-rules': typeof ActGrammarRulesRoute
+  '/act-math-formulas': typeof ActMathFormulasRoute
   '/auth': typeof AuthRoute
+  '/faq': typeof FaqRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
@@ -183,7 +210,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/act-grammar-rules'
+    | '/act-math-formulas'
     | '/auth'
+    | '/faq'
     | '/privacy'
     | '/reset-password'
     | '/schools'
@@ -202,7 +232,10 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/act-grammar-rules'
+    | '/act-math-formulas'
     | '/auth'
+    | '/faq'
     | '/privacy'
     | '/reset-password'
     | '/schools'
@@ -222,7 +255,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/act-grammar-rules'
+    | '/act-math-formulas'
     | '/auth'
+    | '/faq'
     | '/privacy'
     | '/reset-password'
     | '/schools'
@@ -243,7 +279,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ActGrammarRulesRoute: typeof ActGrammarRulesRoute
+  ActMathFormulasRoute: typeof ActMathFormulasRoute
   AuthRoute: typeof AuthRoute
+  FaqRoute: typeof FaqRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolsRoute: typeof SchoolsRoute
@@ -266,11 +305,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/act-grammar-rules': {
+      id: '/act-grammar-rules'
+      path: '/act-grammar-rules'
+      fullPath: '/act-grammar-rules'
+      preLoaderRoute: typeof ActGrammarRulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/act-math-formulas': {
+      id: '/act-math-formulas'
+      path: '/act-math-formulas'
+      fullPath: '/act-math-formulas'
+      preLoaderRoute: typeof ActMathFormulasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -415,7 +475,10 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ActGrammarRulesRoute: ActGrammarRulesRoute,
+  ActMathFormulasRoute: ActMathFormulasRoute,
   AuthRoute: AuthRoute,
+  FaqRoute: FaqRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolsRoute: SchoolsRoute,

@@ -19,6 +19,7 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
       ...SHARE_IMAGE_META,
       { "script:ld+json": { "@context": "https://schema.org", "@type": "WebSite", name: APP_NAME, url: SITE_URL, description: "Free ACT prep: a diagnostic, a week-by-week roadmap and practice for every section with explanations." } },
+      { "script:ld+json": { "@context": "https://schema.org", "@type": "Organization", name: APP_NAME, url: SITE_URL, logo: `${SITE_URL}/icon-512.png` } },
     ],
     links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
@@ -160,7 +161,7 @@ function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted-foreground">
           <span>© {new Date().getFullYear()} {APP_NAME}. Not affiliated with ACT, Inc.</span>
-          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 [&>*]:min-h-8"><Link to="/schools" className="inline-flex items-center hover:text-foreground">For schools</Link><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Take the tour</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="inline-flex items-center hover:text-foreground">Terms</Link><Link to="/privacy" className="inline-flex items-center hover:text-foreground">Privacy</Link></nav>
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 [&>*]:min-h-8"><Link to="/schools" className="inline-flex items-center hover:text-foreground">For schools</Link><Link to="/faq" className="inline-flex items-center hover:text-foreground">ACT questions</Link><Link to="/act-math-formulas" className="inline-flex items-center hover:text-foreground">Math formulas</Link><Link to="/act-grammar-rules" className="inline-flex items-center hover:text-foreground">Grammar rules</Link><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Take the tour</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="inline-flex items-center hover:text-foreground">Terms</Link><Link to="/privacy" className="inline-flex items-center hover:text-foreground">Privacy</Link></nav>
         </div>
       </footer>
     </main>
