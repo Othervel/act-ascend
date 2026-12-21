@@ -465,12 +465,30 @@ function BulkImport({ onDone }: { onDone: () => void }) {
 
 /* ---------- Question packs ---------- */
 
+async function loadPack(pack: Pack) {
+  const { passages, questions } = await packRows(pack);
+  // Upsert by stable ids: never delete, so attempts that point at these questions survive.
+  if (passages.length) { const { error } = await supabase.from("passages").upsert(passages); if (error) throw error; }
+  const { error } = await supabase.from("questions").upsert(questions);
+  if (error) throw error;
+}
+
 function Packs() {
+  const qc = useQueryClient();
+  const loadAll = useMutation({
+    mutationFn: async () => {
+      for (const p of PACKS) await loadPack(p).catch((e) => { throw new Error(`${p.title}: ${e.message}`); });
+    },
+    onSuccess: () => toast.success(`All ${PACKS.length} packs are up to date`),
+    onError: (e) => toast.error(`Stopped at ${e.message}. Packs before it were loaded; try again.`),
+    onSettled: () => { for (const key of ["pack-count", "admin-questions", "question-counts"]) qc.invalidateQueries({ queryKey: [key] }); },
+  });
   return (
     <>
       <Panel>
         <h2 className="flex items-center gap-2 text-lg font-semibold"><PackageCheck className="h-5 w-5" />Question packs</h2>
         <p className="mt-2 text-sm text-muted-foreground">Ready-made sets that ship with the site. Load adds them to the question bank; after an update, Load again to refresh them. Students' answers are kept.</p>
+        <Button className="mt-4 rounded-full" disabled={loadAll.isPending} onClick={() => loadAll.mutate()}>{loadAll.isPending ? "Loading all packs…" : "Load or update all packs"}</Button>
       </Panel>
       {PACKS.map((p) => <PackRow key={p.id} pack={p} />)}
     </>
@@ -489,13 +507,7 @@ function PackRow({ pack }: { pack: Pack }) {
     },
   });
   const load = useMutation({
-    mutationFn: async () => {
-      const { passages, questions } = await packRows(pack);
-      // Upsert by stable ids: never delete, so attempts that point at these questions survive.
-      if (passages.length) { const { error } = await supabase.from("passages").upsert(passages); if (error) throw error; }
-      const { error } = await supabase.from("questions").upsert(questions);
-      if (error) throw error;
-    },
+    mutationFn: () => loadPack(pack),
     onSuccess: () => { for (const key of [["pack-count", pack.id], ["admin-questions"], ["question-counts"]]) qc.invalidateQueries({ queryKey: key }); toast.success(`${pack.title} loaded`); },
     onError: (e) => toast.error(`Couldn't load: ${e.message}`),
   });

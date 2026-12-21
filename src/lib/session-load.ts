@@ -1,8 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { attemptsQuery } from "@/lib/queries";
+import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { assembleSession, dueReviews, groupByPassage, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
-import { DIAGNOSTIC_PER_SECTION, wholePassages } from "@/lib/sections";
+import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, takesScience, wholePassages } from "@/lib/sections";
 import { stillMissed } from "@/lib/stats";
 import { SUBJECTS, type Subject } from "@/config/app";
 import type { PracticeSearch } from "@/lib/practice-search";
@@ -28,15 +28,17 @@ async function byIds(ids: readonly string[]) {
 /** Smart and review sets come from the student's own history; the rest follow the search. `pool` feeds follow-up questions. */
 export async function loadSession(s: PracticeSearch, userId: string, qc: QueryClient): Promise<LoadedSession> {
   if (s.mode === "smart" || s.mode === "review") {
-    const learn = learnAttempts(await qc.fetchQuery(attemptsQuery(userId)));
+    const [rows, profile] = await Promise.all([qc.fetchQuery(attemptsQuery(userId)), qc.fetchQuery(profileQuery(userId))]);
+    const learn = learnAttempts(rows);
+    const testDate = profile?.test_date;
     const subject = SUBJECTS.some((x) => x.id === s.subject) ? (s.subject as Subject) : "all";
     if (s.mode === "review") {
-      const due = dueReviews(reviewSchedule(learn)).filter((r) => subject === "all" || r.subject === subject).slice(0, s.count);
+      const due = dueReviews(reviewSchedule(learn, testDate)).filter((r) => subject === "all" || r.subject === subject).slice(0, s.count);
       const order = new Map(due.map((r, k) => [r.question_id, k]));
       const rows = await byIds(due.map((r) => r.question_id));
       return { questions: groupByPassage(rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))), pool: [] };
     }
-    const plan = planSession(learn, { count: s.count, subject });
+    const plan = planSession(learn, { count: s.count, subject, testDate, science: takesScience(profile?.weak_sections) });
     const since = Date.now() - RECENT_DAYS * 86_400_000;
     const recent = new Set(learn.filter((a) => new Date(a.created_at).getTime() >= since).map((a) => a.question_id));
     const topics = [...new Set(plan.focus.map((f) => f.topic))];
@@ -54,8 +56,9 @@ export async function loadSession(s: PracticeSearch, userId: string, qc: QueryCl
     return { questions: data ?? [], pool: [] };
   }
   if (s.mode === "diagnostic" || s.mode === "full_test") {
+    const science = s.mode !== "full_test" || takesScience((await qc.fetchQuery(profileQuery(userId)))?.weak_sections);
     const sets = await Promise.all(
-      SUBJECTS.map(async (sub) => {
+      SUBJECTS.filter((sub) => science || COMPOSITE_SECTIONS.includes(sub.id)).map(async (sub) => {
         const { data, error } = await questionRows().eq("subject", sub.id).or(NOT_DIAGNOSTIC).limit(300);
         if (error) throw error;
         if (s.mode === "full_test") return wholePassages(data ?? [], sub.questions);

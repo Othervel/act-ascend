@@ -16,8 +16,8 @@ const PLANS: { id: string; title: string; who: string; weeks: [when: string, foc
     weeks: [
       ["Week 1", "Find the gaps", "Take a diagnostic in English, Math and Reading. List your three weakest topics. Start memorizing the math formulas and read through the grammar rules."],
       ["Week 2", "Fix the rules", "Practice punctuation, agreement and sentence structure in English. In Math, work on your weakest topic, untimed, until you can explain each step."],
-      ["Week 3", "Add the clock", "Do one timed section on each study day, switching subjects. Spend as long reviewing the section as you spent taking it."],
-      ["Week 4", "Rehearse", "Take one full timed test early in the week. Redo the questions you missed, then keep the last two days light."],
+      ["Week 3", "Add the clock", "Do one timed section on each study day, switching subjects. Spend as long reviewing the section as you spent taking it. End the week with one full timed test."],
+      ["Week 4", "Rehearse", "Go over last weekend's full test and redo the questions you missed, then keep the last two days light."],
     ],
   },
   {
@@ -39,10 +39,10 @@ const PLANS: { id: string; title: string; who: string; weeks: [when: string, foc
     who: "For a bigger score jump, or a busy season. Plan on two or three sessions a week of 45 minutes, so school and sports still fit.",
     weeks: [
       ["Week 1", "Measure", "Take a diagnostic and choose a goal score. Put your study days on a calendar now, while it's still empty."],
-      ["Weeks 2 to 4", "English and Math basics", "Learn the grammar rules a few at a time and the formulas a topic at a time. Practice each one the same day you learn it."],
+      ["Weeks 2 to 4", "English and Math basics", "Learn the grammar rules a few at a time and the formulas a topic at a time. Practice each one the same day you learn it, then mix in a few questions from earlier topics."],
       ["Weeks 5 and 6", "Reading and Science", "Work through one passage per session. For each miss, find the line or the data point that proves the right answer."],
       ["Week 7", "First full test", "Take a full timed test, then use the whole week to review it. Update your list of weak topics."],
-      ["Weeks 8 to 10", "Mixed practice", "Mix topics in each session, which is how the real test feels. Move from medium to hard questions in your stronger subjects."],
+      ["Weeks 8 to 10", "Mixed and timed", "Keep mixing topics, now against the clock, which is how the real test feels. Move from medium to hard questions in your stronger subjects."],
       ["Week 11", "Second full test", "Take another full test at the time of day your real one starts. Fix pacing problems, not just missed topics."],
       ["Week 12", "Taper", "Redo your logged mistakes, do two short timed sections, and stop studying the night before."],
     ],

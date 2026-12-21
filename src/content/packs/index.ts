@@ -14,6 +14,8 @@ import { practiceEnglish3 } from "./practice-english-3";
 import { practiceReading3 } from "./practice-reading-3";
 import { practiceEnglish4 } from "./practice-english-4";
 import { practiceScience2 } from "./practice-science-2";
+import { practiceMath4 } from "./practice-math-4";
+import { practiceScience3 } from "./practice-science-3";
 import type { Pack } from "./types";
 
 export { CATEGORIES, packQuestions, type Pack, type PackPassage, type PackQuestion } from "./types";
@@ -22,7 +24,8 @@ export { CATEGORIES, packQuestions, type Pack, type PackPassage, type PackQuesti
 export const PACKS: readonly Pack[] = [diagMath, diagEnglish, diagReading, practiceEnglish1, practiceMath1, practiceReading1,
   practiceEnglish2, practiceMath2, practiceReading2, practiceScience1,
   practiceEnglish3, practiceMath3, practiceReading3,
-  practiceEnglish4, practiceScience2];
+  practiceEnglish4, practiceScience2,
+  practiceMath4, practiceScience3];
 
 /** Name-based UUID (v5 layout) so reloading a pack updates the same rows and keeps students' history. */
 export async function stableId(name: string): Promise<string> {

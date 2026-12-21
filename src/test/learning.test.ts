@@ -171,6 +171,20 @@ describe("spaced review", () => {
   });
 });
 
+describe("last look before the test", () => {
+  // Climbed to the 16-day box on Jan 21, so next due Feb 6.
+  const list = [a({ correct: false, created_at: t(10) }), ...[11, 14, 21].map((d) => a({ correct: true, created_at: t(d) }))];
+  const now = new Date(2026, 0, 22).getTime();
+  const due = (test: string | null, at = now) => reviewSchedule(list, test, at)[0]!.due;
+  it("pulls a review that would fall after the test to five days before it", () => {
+    expect(due("2026-02-01")).toBe(new Date(2026, 0, 27).getTime());
+  });
+  it("leaves reviews alone when they already fit, the test has passed, or there's no date", () => {
+    const usual = new Date(2026, 1, 6).getTime();
+    expect([due("2026-03-01"), due("2026-01-15"), due(null)]).toEqual([usual, usual, usual]);
+  });
+});
+
 describe("planSession", () => {
   it("caps reviews at 40% and focuses on the weakest started topics at a matching difficulty", () => {
     const list = [
@@ -186,7 +200,7 @@ describe("planSession", () => {
   });
   it("spreads a brand-new student across sections", () => {
     const plan = planSession([], { count: 10, subject: "all" });
-    expect(new Set(plan.focus.map((f) => f.subject)).size).toBe(3);
+    expect(plan.focus.map((f) => f.subject).sort()).toEqual(["english", "math", "reading"]);
     expect(plan.focus.every((f) => f.reason === "new" && f.difficulty === "medium")).toBe(true);
   });
 });

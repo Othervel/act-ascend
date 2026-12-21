@@ -67,6 +67,7 @@ export function ProfileForm({ userId, defaults, submitLabel, onSaved }: { userId
             );
           })}
         </div>
+        <p className="text-sm text-muted-foreground">Science is optional on the ACT and doesn't count toward your Composite. Pick it here if you're taking it, and your plan and full tests will include it.</p>
       </fieldset>
       {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
       <Button type="submit" disabled={save.isPending} className="h-12 rounded-full text-base">{save.isPending ? "Saving…" : submitLabel}</Button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRoadmap, currentWeek, startingEstimate, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails } from "@/lib/roadmap";
+import { buildRoadmap, currentWeek, startingEstimate, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails, taskSearch } from "@/lib/roadmap";
 import { lastWeeks } from "@/lib/stats";
 
 describe("roadmap", () => {
@@ -14,14 +14,20 @@ describe("roadmap", () => {
     const ranked = rankTopics([{ topic: "Geometry", correct: false }, { topic: "Algebra", correct: true }], []);
     expect(ranked[0]).toBe("Geometry");
     expect(ranked.at(-1)).toBe("Algebra");
+    expect(ranked).not.toContain("Data Interpretation");
+    expect(rankTopics([], []).slice(0, 4).map(topicSubject)).toEqual(["english", "math", "reading", "english"]);
+    expect(rankTopics([], ["science"])[0]).toBe("Data Interpretation");
     expect(topicSubject("Punctuation")).toBe("english");
   });
   it("rotates topics weekly and ends with a full test", () => {
     const plan = buildRoadmap(6, ["A", "B", "C"]);
-    expect(plan.filter((t) => t.week === 1).map((t) => t.topic)).toEqual(["A", "B", null]);
-    expect(plan.filter((t) => t.week === 2).map((t) => t.topic)).toEqual(["C", "A", null]);
-    expect(plan.filter((t) => t.type === "full_test").map((t) => t.week)).toEqual([3, 6]);
-    expect(plan.filter((t) => t.week === 6).map((t) => t.type)).toEqual(["full_test", "review"]);
+    expect(plan.filter((t) => t.week === 1).map((t) => t.topic)).toEqual(["A", "B", "A", null]);
+    expect(plan.filter((t) => t.week === 2).map((t) => t.topic)).toEqual(["C", "A", "A", null]);
+    expect(plan.filter((t) => t.type === "full_test").map((t) => t.week)).toEqual([3, 5]);
+    expect(buildRoadmap(4, ["A"]).filter((t) => t.type === "full_test").map((t) => t.week)).toEqual([3]);
+    expect(buildRoadmap(1, ["A"]).filter((t) => t.type === "full_test")).toHaveLength(1);
+    expect(plan.filter((t) => t.week === 6).map((t) => t.type)).toEqual(["practice", "review"]);
+    expect(plan.filter((t) => taskSearch(t).mode === "timed")).toHaveLength(6);
   });
   it("buckets answers into weeks", () => {
     const now = new Date(2026, 10, 28, 12);
@@ -66,11 +72,11 @@ describe("plan details", () => {
     const weeks = weekDetails(tasks, 20, 28);
     expect(weeks.map((w) => w.week)).toEqual([1, 2, 3, 4]);
     expect(weeks[0]?.theme).toBe("Algebra + Punctuation");
-    expect(weeks[3]?.theme).toBe("Full test and review");
+    expect(weeks[3]?.theme).toBe("Review and rest");
     const cps = weeks.map((w) => w.checkpoint ?? 0);
     expect(cps.at(-1)).toBe(28);
     expect(cps.every((c, i) => i === 0 || c >= (cps[i - 1] ?? 0))).toBe(true);
-    expect(weeks[0]?.minutes).toBe(50);
+    expect(weeks[0]?.minutes).toBe(65);
     expect(weekDetails(tasks, null, 28)[0]?.checkpoint).toBeNull();
     expect(weekDetails(tasks, 20, null)[0]?.checkpoint).toBeNull();
     expect(weekDetails(tasks, 30, 28)[0]?.checkpoint).toBeNull();
@@ -96,8 +102,17 @@ describe("taskDate", () => {
     expect(taskDate(start, 1, "review", 2).getDate()).toBe(13);
     expect(taskDate(start, 1, "practice", 9).getDate()).toBe(15);
     expect(taskDate(start, 2, "full_test", 0).getDate()).toBe(19);
-    // Test on Thu Dec 17: week 2's Saturday full test moves to the 16th.
-    expect(taskDate(start, 2, "full_test", 0, "2026-12-17").getDate()).toBe(16);
+    // Test on Thu Dec 17: the full test moves to five days before it, and never before the plan starts.
+    expect(taskDate(start, 2, "full_test", 0, "2026-12-17").getDate()).toBe(12);
+    expect(taskDate(start, 1, "full_test", 0, "2026-12-12").getDate()).toBe(9);
+    // Any start day before a Saturday test leaves at least five days after the last full test.
+    for (let n = 6; n <= 60; n++) {
+      const s = new Date(2027, 1, 13 - n);
+      const plan = buildRoadmap(planWeeks("2027-02-13", s), ["A", "B", "C"]);
+      for (const t of plan.filter((x) => x.type === "full_test")) {
+        expect((new Date(2027, 1, 13).getTime() - taskDate(s, t.week, t.type, 0, "2027-02-13").getTime()) / 86_400_000).toBeGreaterThanOrEqual(5);
+      }
+    }
     expect(taskDate(start, 1, "practice", 0, "2026-12-17").getDate()).toBe(9);
   });
 });

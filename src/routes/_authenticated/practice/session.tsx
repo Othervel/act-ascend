@@ -142,7 +142,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const lastPassage = useRef<string | null>(null);
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
 
-  const test = s.mode === "diagnostic" || s.mode === "full_test";
+  const test = s.mode === "diagnostic" || s.mode === "full_test" || s.mode === "timed";
   const sectionDiag = s.mode === "diagnostic" && s.subject !== "all";
   const cur = over ? undefined : list[i];
   const get = (id: string) => store.current[id] ?? blank();
@@ -163,13 +163,12 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     if (!cur) { setDeadline(null); return; }
     setPane(cur.passage_id && cur.passage_id !== lastPassage.current ? "passage" : "question");
     lastPassage.current = cur.passage_id;
-    if (s.mode === "timed") setDeadline(Date.now() + perQuestionSeconds(cur.subject) * 1000);
-    else if (s.mode === "full_test" || sectionDiag) {
+    if (s.mode === "full_test" || s.mode === "timed" || sectionDiag) {
       // One clock per section, started the first time the section opens, so moving back and forth doesn't reset it.
       const key = sectionDiag ? "all" : cur.subject;
       let d = sectionDeadlines.current.get(key);
       if (d === undefined) {
-        d = Date.now() + (sectionDiag ? list.length * perQuestionSeconds(cur.subject) : sectionSeconds(cur.subject)) * 1000;
+        d = Date.now() + (s.mode === "timed" || sectionDiag ? (sectionEnd(i) - sectionStart(i)) * perQuestionSeconds(cur.subject) : sectionSeconds(cur.subject)) * 1000;
         sectionDeadlines.current.set(key, d);
       }
       setDeadline(d);
@@ -186,7 +185,6 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
 
   useEffect(() => {
     if (remaining !== 0 || !cur) return;
-    if (s.mode === "timed" && !e.done) void submit(null, null);
     if (test) finishSection(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once when the clock reaches zero
   }, [remaining]);
@@ -606,7 +604,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
               <div className="grid grid-cols-3 gap-2">
                 {CONFIDENCE_LEVELS.map((l) => (
-                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="rounded-full" disabled={e.selected === null} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
+                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
                 ))}
               </div>
             </div>

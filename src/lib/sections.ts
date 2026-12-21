@@ -29,6 +29,9 @@ export const scaleScore = (correct: number, total: number) => rawToScale(total >
 /** Since 2025 the ACT composite averages English, Math and Reading; Science is scored on its own. */
 export const COMPOSITE_SECTIONS: readonly string[] = ["english", "math", "reading"];
 
+/** Science is optional on the ACT, so plans and full tests include it only when a student picks it in their profile. */
+export const takesScience = (weakSections: readonly string[] | null | undefined) => weakSections?.includes("science") ?? false;
+
 /** Per-section scale scores, and a composite averaged over the core sections taken. */
 export function sectionScores(results: { subject: string; correct: boolean }[]) {
   const sections = SUBJECTS.flatMap((s) => {
