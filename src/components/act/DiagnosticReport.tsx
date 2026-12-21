@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { CountUp, Panel } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
 import { Explanation } from "@/components/act/Explanation";
-import { CATEGORIES } from "@/content/packs";
+import { CATEGORIES } from "@/content/packs/types";
 import { choiceLetters, subjectLabel, type Subject } from "@/config/app";
 import { diagnosticBreakdown, type Group } from "@/lib/diagnostic";
 import { scaleScore } from "@/lib/sections";

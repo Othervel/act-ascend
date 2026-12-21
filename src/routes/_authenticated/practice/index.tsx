@@ -10,8 +10,14 @@ import { topicAccuracy } from "@/lib/stats";
 import { dueReviews, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
 import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds } from "@/lib/sections";
-import { PACKS, packQuestions } from "@/content/packs";
+import { packQuestions, type Pack } from "@/content/packs/types";
+import { diagEnglish } from "@/content/packs/diag-english";
+import { diagMath } from "@/content/packs/diag-math";
+import { diagReading } from "@/content/packs/diag-reading";
 import { cn } from "@/lib/utils";
+
+// Only the diagnostic packs are needed here; importing the full pack index would pull every practice pack into this route.
+const DIAG_PACKS: readonly Pack[] = [diagMath, diagEnglish, diagReading];
 
 export const Route = createFileRoute("/_authenticated/practice/")({
   head: () => ({ meta: [{ title: `Practice — ${APP_NAME}` }, { name: "description", content: "Build a focused ACT practice set." }, { property: "og:title", content: `Practice — ${APP_NAME}` }, { property: "og:description", content: "Build a focused ACT practice set." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -98,7 +104,7 @@ function Practice() {
         <p className="mt-1 text-sm text-muted-foreground">A fixed, timed test for one section with a full score report: difficulty, problem types, ACT categories and every skill.</p>
         <ul className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {SUBJECTS.map((sub) => {
-            const pack = PACKS.find((p) => p.id === `diag-${sub.id}`);
+            const pack = DIAG_PACKS.find((p) => p.id === `diag-${sub.id}`);
             const n = pack ? packQuestions(pack).length : 0;
             return (
               <li key={sub.id}>

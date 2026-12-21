@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { CalendarDays, Clock, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,6 @@ import { LEVEL_TONE, WeaknessRadar } from "@/components/act/WeaknessRadar";
 import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { EstimateTrend } from "@/components/act/EstimateTrend";
 import { Badges } from "@/components/act/Badges";
-import { DailyQuestion } from "@/components/act/DailyQuestion";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
 import { badges } from "@/lib/badges";
 import { accuracy, currentStreak, daysUntil, lastSevenDays } from "@/lib/stats";
@@ -28,6 +27,15 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: `Dashboard — ${APP_NAME}` }, { name: "description", content: "Your ACT progress and goals." }, { property: "og:title", content: `Dashboard — ${APP_NAME}` }, { property: "og:description", content: "Your ACT progress and goals." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dashboard,
 });
+
+// Lazy so KaTeX (via MathText) stays out of the dashboard's first load.
+const DailyQuestion = lazy(() => import("@/components/act/DailyQuestion").then((m) => ({ default: m.DailyQuestion })));
+const DailyFallback = (
+  <section className="flex flex-col rounded-3xl bg-card p-5 sm:p-6">
+    <p className="mb-3 text-sm font-semibold">Question of the day</p>
+    <Skeleton className="h-40 rounded-2xl" />
+  </section>
+);
 
 /** Questions in today's set; the session loader plans with the same count, so the preview matches. */
 const SET_SIZE = 10;
@@ -126,7 +134,7 @@ function Dashboard() {
                   <p className="mt-1 mb-4 text-sm text-muted-foreground">Where your practice estimate stood at the end of each of the last 8 weeks. The band is the likely range.</p>
                   <EstimateTrend history={m.history} goal={target} />
                 </Panel>
-                <DailyQuestion userId={user.id} />
+                <Suspense fallback={DailyFallback}><DailyQuestion userId={user.id} /></Suspense>
               </div>
 
               <Badges list={badges(learn)} />
@@ -134,7 +142,7 @@ function Dashboard() {
           ) : (
             <>
               {roadmap.data?.length ? <ThisWeek tasks={roadmap.data} attempts={learn} goal={target} /> : <GettingStarted />}
-              <DailyQuestion userId={user.id} />
+              <Suspense fallback={DailyFallback}><DailyQuestion userId={user.id} /></Suspense>
             </>
           )}
         </div>
