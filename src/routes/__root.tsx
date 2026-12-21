@@ -44,6 +44,17 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
 
+  // After a deploy, a tab still running the old version asks for script files that no longer exist.
+  // Reload once to pick up the new version; the timestamp stops a reload loop if the error is real.
+  useEffect(() => {
+    if (!/dynamically imported module|Importing a module script failed|error loading dynamically imported/i.test(String(error instanceof Error ? error.message : error))) return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem("stale-reload") ?? 0) < 10_000) return;
+      sessionStorage.setItem("stale-reload", String(Date.now()));
+    } catch { return; }
+    location.reload();
+  }, [error]);
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
