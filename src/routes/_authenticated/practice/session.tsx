@@ -24,6 +24,7 @@ import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "
 import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/session-load";
 import { CONFIDENCE_LEVELS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
 import { bookmarkIdsQuery, roadmapQuery } from "@/lib/queries";
+import { dropUnfinished, saveUnfinished } from "@/lib/unfinished";
 import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
 import { useAskConfidence, useFocusPractice, usePredictFirst, setFocusPractice, setPredictFirst } from "@/lib/comfort";
@@ -48,7 +49,7 @@ function Session() {
   const s = Route.useSearch();
   const { user } = Route.useRouteContext();
   const qc = useQueryClient();
-  // gcTime 0: smart and review sets depend on history, so a new visit always builds a fresh set.
+  // gcTime 0: smart and review sets depend on history, so a new visit builds a fresh set unless one was left unfinished.
   const q = useQuery({ queryKey: ["practice-set", s], queryFn: () => loadSession(s, user.id, qc), staleTime: Infinity, gcTime: 0 });
 
   if (q.isPending) return <SessionSkeleton />;
@@ -111,13 +112,14 @@ type AttemptRow = Pick<TablesInsert<"attempts">, "question_id" | "selected_index
 
 function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: string; initial: LoadedSession; onRestart: () => void }) {
   const qc = useQueryClient();
+  const back = initial.resume;
   const [list, setList] = useState<SessionQuestion[]>(initial.questions);
   const pool = useRef(initial.pool);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(back?.i ?? 0);
   const [over, setOver] = useState(false);
   // Questions before `floor` belong to finished test sections, which (like the real ACT) can't be reopened.
-  const [floor, setFloor] = useState(0);
-  const [combo, setCombo] = useState(0);
+  const [floor, setFloor] = useState(back?.floor ?? 0);
+  const [combo, setCombo] = useState(back?.combo ?? 0);
   const [showKeys, setShowKeys] = useState(false);
   const [showNav, setShowNav] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
@@ -128,7 +130,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   // Entries live in a ref so async saves always read the latest answer; `render` repaints after each change.
-  const store = useRef<Record<string, Entry>>({});
+  const store = useRef((back?.entries ?? {}) as Record<string, Entry>);
   const [, render] = useReducer((n: number) => n + 1, 0);
   const focus = useFocusPractice();
   const askConfidence = useAskConfidence();
@@ -137,11 +139,13 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const bookmarks = useQuery(bookmarkIdsQuery(userId));
   const [plan, setPlan] = useState<PlanState>("none");
   const start = useRef(Date.now());
-  const sessionId = useRef<PromiseLike<string | null> | null>(null);
+  const savedId = useRef(back?.sessionId ?? null);
+  const sessionId = useRef<PromiseLike<string | null> | null>(back?.sessionId ? Promise.resolve(back.sessionId) : null);
   const saves = useRef(new Map<string, Promise<void>>());
   const inflight = useRef<PromiseLike<unknown>[]>([]);
-  const followUps = useRef(0);
+  const followUps = useRef(back?.followUps ?? 0);
   const sectionDeadlines = useRef(new Map<string, number>());
+  const closed = useRef(false); // Finished or restarted: nothing left to come back to.
   const lastPassage = useRef<string | null>(null);
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
 
@@ -150,7 +154,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const quickCheck = s.mode === "diagnostic" && !sectionDiag;
   const cur = over ? undefined : list[i];
   const get = (id: string) => store.current[id] ?? blank();
-  const patch = (id: string, p: Partial<Entry>) => { store.current = { ...store.current, [id]: { ...get(id), ...p } }; render(); };
+  const patch = (id: string, p: Partial<Entry>) => { store.current = { ...store.current, [id]: { ...get(id), ...p } }; render(); save.current(); };
   const e = cur ? get(cur.id) : blank();
   const sectionStart = (k: number) => { let a = k; while (a > 0 && list[a - 1]?.subject === list[k]?.subject) a--; return a; };
   const sectionEnd = (k: number) => { let b = k; while (b < list.length && list[b]?.subject === list[k]?.subject) b++; return b; };
@@ -159,6 +163,37 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     const en = store.current[x.id];
     return en?.done ? [{ id: x.id, selected: en.selected, subject: x.subject, topic: x.topic, difficulty: x.difficulty, correct: en.selected === x.correct_index, seconds: en.seconds, confidence: en.confidence, mistake: en.mistake }] : [];
   });
+
+  // Keeps the student's place on this device. Read through a ref so late answer saves and the unmount see the latest state.
+  const save = useRef(() => {});
+  save.current = () => {
+    if (closed.current || over || !cur) return;
+    const answered = Object.values(store.current).filter((x) => x.done || x.selected !== null).length;
+    if (!answered) return;
+    const mine = get(cur.id);
+    const entries = mine.done ? store.current : { ...store.current, [cur.id]: { ...mine, seconds: mine.seconds + Math.round((Date.now() - start.current) / 1000) } };
+    saveUnfinished(userId, {
+      s, i, floor, combo, entries, answered,
+      ids: list.map((x) => x.id),
+      // shortcut: 200 spare questions for follow-ups is plenty for a set of 50; raise it if sets get longer.
+      pool: pool.current.slice(0, 200).map((x) => x.id),
+      followUps: followUps.current,
+      sessionId: savedId.current,
+      left: Object.fromEntries([...sectionDeadlines.current].map(([k, d]) => [k, Math.max(0, d - Date.now())])),
+      at: Date.now(),
+    });
+  };
+  useEffect(() => { save.current(); }, [i, floor, list, combo]);
+  useEffect(() => {
+    const f = () => save.current();
+    window.addEventListener("pagehide", f);
+    return () => { window.removeEventListener("pagehide", f); f(); };
+  }, []);
+  useEffect(() => {
+    if (!back) return;
+    toast.info("Picked up where you left off.", { action: { label: "Start over", onClick: () => { closed.current = true; dropUnfinished(userId, s); onRestart(); } } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the set opens
+  }, []);
 
   useEffect(() => {
     start.current = Date.now();
@@ -172,7 +207,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
       const key = sectionDiag ? "all" : cur.subject;
       let d = sectionDeadlines.current.get(key);
       if (d === undefined) {
-        d = Date.now() + (s.mode === "timed" || sectionDiag ? (sectionEnd(i) - sectionStart(i)) * perQuestionSeconds(cur.subject) : sectionSeconds(cur.subject)) * 1000;
+        const left = back?.left[key];
+        d = Date.now() + (left !== undefined ? left / 1000 : s.mode === "timed" || sectionDiag ? (sectionEnd(i) - sectionStart(i)) * perQuestionSeconds(cur.subject) : sectionSeconds(cur.subject)) * 1000;
         sectionDeadlines.current.set(key, d);
       }
       setDeadline(d);
@@ -195,6 +231,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
 
   useEffect(() => {
     if (!over) return;
+    closed.current = true;
+    dropUnfinished(userId, s);
     const score = sectionScores(results);
     if (quickCheck) setPlan("building");
     void Promise.allSettled(inflight.current).then(async () => {
@@ -250,7 +288,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
       .insert({ user_id: userId, type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject })
       .select("id")
       .single()
-      .then((r) => r.data?.id ?? null));
+      .then((r) => (savedId.current = r.data?.id ?? null)));
 
   function track<T>(p: Promise<T>) {
     inflight.current.push(p);
@@ -275,7 +313,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     if (!cur || e.done) return;
     const item = cur;
     const correct = selected === item.correct_index;
-    const seconds = Math.round((Date.now() - start.current) / 1000);
+    const seconds = e.seconds + Math.round((Date.now() - start.current) / 1000);
     let note: Entry["note"] = null;
     let nextList = list;
     const used = new Set(list.map((x) => x.id));
