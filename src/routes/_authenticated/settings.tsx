@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Download, Settings, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import { useTheme } from "@/lib/theme";
 import { ProfileForm } from "@/components/act/ProfileForm";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery } from "@/lib/queries";
-import { deleteAccount, exportMyData } from "@/lib/account";
+import { deleteAccount, exportMyData, remindersReady } from "@/lib/account";
 import { APP_NAME } from "@/config/app";
 
 export const Route = createFileRoute("/_authenticated/settings")({
@@ -71,6 +71,7 @@ function SettingsPage() {
       <ThemePanel />
       <ComfortPanel />
       <PracticePanel />
+      <ReminderPanel userId={user.id} />
       <SoundPanel />
       <Panel className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Signed in</p><p className="text-sm text-muted-foreground">{user.email}</p></div>
@@ -159,6 +160,34 @@ function SoundPanel() {
           ))}
         </fieldset>
       </div>
+    </Panel>
+  );
+}
+
+/** Email nudges. Hidden until the site can send email and migration 0010 is applied. */
+function ReminderPanel({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  const key = ["email-reminder", userId];
+  const ready = useQuery({ queryKey: ["reminders-ready"], queryFn: () => remindersReady(), staleTime: Infinity, retry: false });
+  const on = useQuery({
+    queryKey: key,
+    enabled: ready.data === true,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("email_reminders").select("user_id").eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      return data !== null;
+    },
+  });
+  if (!on.isSuccess) return null;
+  async function change(next: boolean) {
+    qc.setQueryData(key, next);
+    const { error } = next ? await supabase.from("email_reminders").insert({ user_id: userId }) : await supabase.from("email_reminders").delete().eq("user_id", userId);
+    if (error) { qc.setQueryData(key, !next); toast.error("Couldn't change your reminders."); }
+  }
+  return (
+    <Panel>
+      <SwitchRow id="email-reminders" title="Practice reminders by email" body="One email in the afternoon on days you haven't practiced. They stop after 5 in a row or once your test has passed." checked={on.data} onChange={(v) => void change(v)} />
     </Panel>
   );
 }

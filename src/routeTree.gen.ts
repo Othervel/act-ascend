@@ -19,6 +19,7 @@ import { Route as FaqRouteImport } from './routes/faq'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchoolsRouteImport } from './routes/schools'
+import { Route as StopEmailsRouteImport } from './routes/stop-emails'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
@@ -82,6 +83,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SchoolsRoute = SchoolsRouteImport.update({
   id: '/schools',
   path: '/schools',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StopEmailsRoute = StopEmailsRouteImport.update({
+  id: '/stop-emails',
+  path: '/stop-emails',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
@@ -227,6 +235,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
+  '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/schools'
+    | '/stop-emails'
     | '/terms'
     | '/admin'
     | '/analytics'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/schools'
+    | '/stop-emails'
     | '/terms'
     | '/admin'
     | '/analytics'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/schools'
+    | '/stop-emails'
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/analytics'
@@ -336,6 +348,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolsRoute: typeof SchoolsRoute
+  StopEmailsRoute: typeof StopEmailsRoute
   TermsRoute: typeof TermsRoute
   ActPracticeQuestionsSubjectRoute: typeof ActPracticeQuestionsSubjectRoute
 }
@@ -410,6 +423,13 @@ declare module '@tanstack/react-router' {
       path: '/schools'
       fullPath: '/schools'
       preLoaderRoute: typeof SchoolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stop-emails': {
+      id: '/stop-emails'
+      path: '/stop-emails'
+      fullPath: '/stop-emails'
+      preLoaderRoute: typeof StopEmailsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -566,6 +586,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolsRoute: SchoolsRoute,
+  StopEmailsRoute: StopEmailsRoute,
   TermsRoute: TermsRoute,
   ActPracticeQuestionsSubjectRoute: ActPracticeQuestionsSubjectRoute,
 }

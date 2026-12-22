@@ -5,6 +5,7 @@ import { assembleSession, dueReviews, groupByPassage, learnAttempts, planSession
 import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, takesScience, wholePassages } from "@/lib/sections";
 import { stillMissed } from "@/lib/stats";
 import { SUBJECTS, type Subject } from "@/config/app";
+import { dropUnfinished, findUnfinished, type Unfinished } from "@/lib/unfinished";
 import type { PracticeSearch } from "@/lib/practice-search";
 
 const SELECT = `${QUESTION_COLUMNS}, passages(title, body, figure_url)`;
@@ -16,7 +17,7 @@ const shuffle = <T,>(list: readonly T[]) => [...list].sort(() => Math.random() -
 
 const questionRows = () => supabase.from("questions").select(SELECT);
 export type SessionQuestion = NonNullable<Awaited<ReturnType<typeof questionRows>>["data"]>[number];
-export type LoadedSession = { questions: SessionQuestion[]; pool: SessionQuestion[] };
+export type LoadedSession = { questions: SessionQuestion[]; pool: SessionQuestion[]; resume?: Unfinished };
 
 async function byIds(ids: readonly string[]) {
   // The ids travel in the URL, so a long list goes out in chunks.
@@ -29,8 +30,16 @@ async function byIds(ids: readonly string[]) {
   return parts.flat();
 }
 
-/** Smart and review sets come from the student's own history; the rest follow the search. `pool` feeds follow-up questions. */
+/** An unfinished set with the same settings picks up where it stopped. Otherwise smart and review sets come from the student's own history; the rest follow the search. `pool` feeds follow-up questions. */
 export async function loadSession(s: PracticeSearch, userId: string, qc: QueryClient): Promise<LoadedSession> {
+  const resume = findUnfinished(userId, s);
+  if (resume) {
+    const rows = new Map((await byIds([...resume.ids, ...resume.pool])).map((q) => [q.id, q]));
+    const pick = (ids: string[]) => ids.flatMap((id) => rows.get(id) ?? []);
+    const questions = pick(resume.ids);
+    if (questions.length === resume.ids.length) return { questions, pool: pick(resume.pool), resume };
+    dropUnfinished(userId, s); // A question was removed since, so the saved place no longer fits.
+  }
   if (s.mode === "smart" || s.mode === "review") {
     const [rows, profile] = await Promise.all([qc.fetchQuery(attemptsQuery(userId)), qc.fetchQuery(profileQuery(userId))]);
     const learn = learnAttempts(rows);

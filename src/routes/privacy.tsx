@@ -57,6 +57,7 @@ function Page() {
           <ul>
             <li><strong className="text-foreground">Supabase</strong> stores the database and handles sign-in.</li>
             <li><strong className="text-foreground">Cloudflare</strong> hosts the website.</li>
+            <li><strong className="text-foreground">Resend</strong> delivers practice reminders. They're off unless you turn them on in Settings. If you do, Resend receives your email address, first name and days to your test, and every email has a link to stop them.</li>
             <li><strong className="text-foreground">YouTube</strong> plays lesson videos in its privacy-enhanced mode, and only after you press play.</li>
             <li><strong className="text-foreground">Desmos</strong> runs the graphing calculator in practice, and only loads after you press Calculator. It works under its own privacy policy.</li>
             <li><strong className="text-foreground">Cash App</strong> handles donations. Donating is optional and happens on Cash App, under its own privacy policy.</li>

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ClipboardCheck, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,9 +9,10 @@ import { attemptsQuery, profileQuery, questionCountsQuery } from "@/lib/queries"
 import { formatMinutes, taskMinutes } from "@/lib/roadmap";
 import { topicAccuracy } from "@/lib/stats";
 import { dueReviews, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
-import { APP_NAME, SUBJECTS, TOPICS, type Subject } from "@/config/app";
+import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
 import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds, takesScience } from "@/lib/sections";
 import { supabase } from "@/integrations/supabase/client";
+import { dropUnfinished, unfinishedSets, type Unfinished } from "@/lib/unfinished";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/")({
@@ -33,6 +34,36 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
       <h2 className="mb-4 flex items-center gap-3 font-semibold"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">{n}</span>{title}</h2>
       {children}
     </Panel>
+  );
+}
+
+const SET_NAME: Record<string, string> = { smart: "Today's set", review: "Review", full_test: "Full-length test", missed: "My mistakes", bookmarks: "Bookmarks" };
+function setName({ mode, subject, topic }: Unfinished["s"]) {
+  if (mode === "diagnostic") return subject === "all" ? "Quick check" : `${subjectLabel(subject as Subject)} diagnostic`;
+  return SET_NAME[mode] ?? `${subject === "all" ? "Mixed practice" : subjectLabel(subject as Subject)}${topic === "all" ? "" : `, ${topic}`}`;
+}
+
+/** Sets left partway through on this device. */
+function Unfinished({ userId }: { userId: string }) {
+  const [sets, setSets] = useState<Unfinished[]>([]);
+  useEffect(() => setSets(unfinishedSets(userId)), [userId]);
+  if (sets.length === 0) return null;
+  return (
+    <section aria-labelledby="unfinished" className="mb-4 rounded-3xl bg-card p-6">
+      <h2 id="unfinished" className="font-semibold">Pick up where you left off</h2>
+      <ul className="mt-3 grid gap-2">
+        {sets.map((u) => (
+          <li key={JSON.stringify(u.s)} className="flex flex-wrap items-center gap-2 rounded-2xl bg-secondary px-4 py-3">
+            <div className="mr-auto min-w-0 max-sm:w-full">
+              <p className="font-medium">{setName(u.s)}</p>
+              <p className="text-sm text-muted-foreground">{u.answered} of {u.ids.length} answered{Object.keys(u.left).length > 0 && ", clock paused"}</p>
+            </div>
+            <Button variant="ghost" className="rounded-full max-sm:order-last" aria-label={`Remove ${setName(u.s)}`} onClick={() => { dropUnfinished(userId, u.s); setSets(unfinishedSets(userId)); }}>Remove</Button>
+            <Button asChild className="rounded-full"><Link to="/practice/session" search={u.s} aria-label={`Continue ${setName(u.s)}`}>Continue</Link></Button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -77,6 +108,7 @@ function Practice() {
   return (
     <div>
       <PageTitle title="Practice Center" icon={Target} subtitle="Start today's set, or build your own below." />
+      <Unfinished userId={user.id} />
       <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby="today-set" className="animate-rise flex flex-col gap-5 rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
