@@ -14,8 +14,6 @@ export const SHARE_IMAGE_META = [
   { name: "twitter:image", content: `${SITE_URL}/og.png` },
 ];
 
-/** Turn on once the Google provider is enabled in Supabase (Authentication → Providers). */
-export const GOOGLE_SIGN_IN = false;
 
 /** Cash App accounts that donations go to, without the "$". */
 export const DONATION_CASHTAGS = ["UTXV", "ZurielPerales"];

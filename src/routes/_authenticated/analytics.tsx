@@ -13,7 +13,7 @@ import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { accuracy, lastWeeks } from "@/lib/stats";
 import { useAskConfidence } from "@/lib/comfort";
 import {
-  calibration, CALIBRATION_MIN, estimateHistory, learnAttempts, MASTERY_LABEL, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile, sectionEstimates, targetDifficulty, topicMastery,
+  calibration, CALIBRATION_MIN, estimateHistory, learnAttempts, MASTERY_LABEL, masteryNeeds, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile, sectionEstimates, targetDifficulty, topicMastery,
   type LearnAttempt, type MasteryLevel, type TopicMastery,
 } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
@@ -81,7 +81,7 @@ function Analytics() {
               <div className="my-3"><SegmentedBar value={accuracy(list)} /></div>
               <p className="text-sm text-muted-foreground">{list.length} answered, {avg === null ? "no pace yet" : `${avg}s per question`}</p>
               <p className="text-xs text-muted-foreground">ACT pace: {Math.round((s.minutes * 60) / s.questions)}s</p>
-              <p className="mt-3 border-t border-border pt-3 text-sm">{e ? <>Practice estimate <span className="font-semibold tabular-nums">{e.score}</span> <span className="text-muted-foreground">(likely {e.low}–{e.high})</span></> : <span className="text-muted-foreground">Practice estimate after {MIN_FOR_ESTIMATE} answers</span>}</p>
+              <p className="mt-3 border-t border-border pt-3 text-sm">{e ? <>Practice estimate <span className="font-semibold tabular-nums">{e.score}</span> <span className="whitespace-nowrap text-muted-foreground">(likely {e.low}–{e.high})</span></> : <span className="text-muted-foreground">Practice estimate after {MIN_FOR_ESTIMATE} answers</span>}</p>
             </Panel>
           );
         })}
@@ -154,7 +154,7 @@ function Analytics() {
   );
 }
 
-const LEVELS: MasteryLevel[] = ["mastered", "proficient", "learning", "new"];
+const LEVELS: MasteryLevel[] = ["mastered", "proficient", "learning", "started", "new"];
 
 /** Every topic on the test, colored by mastery level, with the score printed so color isn't the only cue. */
 function MasteryMap({ mastery }: { mastery: TopicMastery[] }) {
@@ -163,7 +163,7 @@ function MasteryMap({ mastery }: { mastery: TopicMastery[] }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="mastery-map" className="text-lg font-semibold">Mastery map</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Every topic on the test. Recent answers count most and hard questions count more.</p>
+          <p className="mt-1 text-sm text-muted-foreground">A topic is rated after 5 answers: 60 or more is Proficient, below that is Learning. Mastered takes 10 answers, a score of 80 and 4 of your last 5 right. Recent and hard questions count more.</p>
         </div>
         <ul className="flex flex-wrap gap-2 text-xs" aria-label="Levels">
           {LEVELS.map((l) => <li key={l} className={cn("rounded-full px-2.5 py-0.5 font-semibold", LEVEL_TONE[l])}>{MASTERY_LABEL[l]}</li>)}
@@ -179,10 +179,10 @@ function MasteryMap({ mastery }: { mastery: TopicMastery[] }) {
                   <Link
                     to="/practice/session"
                     search={{ subject: s.id, topic: t.topic, difficulty: t.level === "new" ? "mixed" : targetDifficulty(t.score), count: 10, mode: "untimed" }}
-                    aria-label={`${t.topic}: ${MASTERY_LABEL[t.level]}${t.level === "new" ? "" : `, score ${t.score}, ${t.right} of ${t.answered} right`}. Practice it`}
+                    aria-label={`${t.topic}: ${MASTERY_LABEL[t.level]}${t.level === "new" ? "" : `, score ${t.score}, ${t.right} of ${t.answered} right${masteryNeeds(t) ? `, ${masteryNeeds(t)}` : ""}`}. Practice it`}
                     className={cn("flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none", LEVEL_TONE[t.level])}
                   >
-                    <span className="truncate font-medium">{t.topic}</span>
+                    <span className="min-w-0"><span className="block truncate font-medium">{t.topic}</span>{masteryNeeds(t) && <span className="block text-xs opacity-75">{masteryNeeds(t)}</span>}</span>
                     <span className="shrink-0 font-semibold tabular-nums">{t.level === "new" ? "—" : t.score}</span>
                   </Link>
                 </li>

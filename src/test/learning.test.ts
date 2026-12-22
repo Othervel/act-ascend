@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeDays, assembleSession, calibration, classifyMistake, compositeEstimate, dueReviews, followUpFor, insertFollowUp, interleave,
-  learnAttempts, mistakeProfile, planSession, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, stepUp, studyMinutes,
+  learnAttempts, masteryNeeds, mistakeProfile, planSession, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, stepUp, studyMinutes,
   suggestMistake, topicMastery, type LearnAttempt, type PlanQuestion,
 } from "@/lib/learning";
 import { rawToScale } from "@/lib/sections";
@@ -74,7 +74,10 @@ describe("topicMastery", () => {
   it("needs ten answers and a strong recent run to call a topic mastered", () => {
     expect(algebra(many(9, { correct: true })).level).toBe("proficient");
     expect(algebra(many(10, { correct: true })).level).toBe("mastered");
-    expect(algebra(many(3, { correct: true })).level).toBe("learning");
+    expect(algebra(many(3, { correct: true })).level).toBe("started");
+    expect(masteryNeeds(algebra(many(3, { correct: true })))).toBe("2 more to rate it");
+    expect(masteryNeeds(algebra(many(9, { correct: true })))).toBe("1 more to master it");
+    expect(masteryNeeds(algebra(many(12, { correct: true })))).toBeNull();
   });
   it("weighs recent answers more than old ones", () => {
     const oldWrong = [...many(5, { correct: false, created_at: t(1) }), ...many(5, { correct: true, created_at: t(9) }, 10)];

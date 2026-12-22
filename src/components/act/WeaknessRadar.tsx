@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { PillTabs } from "@/components/act/ui";
-import { MASTERY_LABEL, targetDifficulty, type MasteryLevel, type TopicMastery } from "@/lib/learning";
+import { MASTERY_LABEL, masteryNeeds, targetDifficulty, type MasteryLevel, type TopicMastery } from "@/lib/learning";
 import { SUBJECTS, type Subject } from "@/config/app";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ export const LEVEL_TONE: Record<MasteryLevel, string> = {
   mastered: "bg-lime text-accent-foreground",
   proficient: "bg-secondary",
   learning: "tone-weak",
+  started: "border border-border",
   new: "border border-dashed border-border text-muted-foreground",
 };
 
@@ -105,7 +106,7 @@ export function WeaknessRadar({ mastery, initial }: { mastery: TopicMastery[]; i
             <div className="rounded-2xl border border-border p-4" aria-live="polite">
               <p className="font-semibold">{active.topic}</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {active.level === "new" ? "Not started yet." : `${active.right} of ${active.answered} right. Last practiced ${lastPracticed(active.lastAt ?? Date.now())}.`}
+                {active.level === "new" ? "Not started yet." : `${active.right} of ${active.answered} right${masteryNeeds(active) ? ` (${masteryNeeds(active)})` : ""}. Last practiced ${lastPracticed(active.lastAt ?? Date.now())}.`}
               </p>
               <Button asChild size="sm" className="mt-3 rounded-full">
                 <Link to="/practice/session" search={{ subject: active.subject, topic: active.topic, difficulty: active.level === "new" ? "mixed" : targetDifficulty(active.score), count: 10, mode: "untimed" }}>Practice {active.topic}</Link>

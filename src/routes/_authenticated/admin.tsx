@@ -18,7 +18,7 @@ import { periodTrend } from "@/lib/trend";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
-import { QUESTION_COLUMNS, answerKeys, isAdminQuery, questionCountsQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, allRows, answerKeys, isAdminQuery, questionCountsQuery } from "@/lib/queries";
 import { IMPORT_COLUMNS, QuestionDraft, firstIssue, parseImport } from "@/lib/question-import";
 import { cn } from "@/lib/utils";
 import { listPacks, loadPack } from "@/lib/packs";
@@ -529,11 +529,7 @@ function Students() {
   const [q, setQ] = useState("");
   const list = useQuery({
     queryKey: ["admin-users"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_users");
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () => allRows((from, to) => supabase.rpc("admin_users").order("created_at", { ascending: false }).order("id").range(from, to)),
     retry: false,
   });
   if (list.isPending) return <Skeleton className="h-40 rounded-3xl" />;

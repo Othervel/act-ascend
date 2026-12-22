@@ -3,16 +3,23 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/act/AppShell";
-import { isAdminQuery, profileQuery } from "@/lib/queries";
+import { attemptsQuery, isAdminQuery, profileQuery } from "@/lib/queries";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-    return { user: data.user };
+  beforeLoad: async ({ context: { queryClient } }) => {
+    // The saved session, not a server round trip: every read and write is still checked by the database's own rules.
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) throw redirect({ to: "/auth" });
+    // Nearly every page needs these, so they load alongside the page's code instead of after it.
+    void queryClient.prefetchQuery(profileQuery(user.id));
+    void queryClient.prefetchQuery(attemptsQuery(user.id));
+    return { user };
   },
+  // Sent with the first HTML, so the page has a shape before any script runs.
+  pendingComponent: AppSkeleton,
   component: Layout,
 });
 
@@ -36,19 +43,26 @@ function Layout() {
   }, [needsOnboarding, path, navigate]);
 
   if (path === "/onboarding") return <Outlet />;
-  if (profile.isPending) {
-    return (
-      <div className="min-h-screen bg-background p-8 md:pl-32 lg:pl-68">
-        <Skeleton className="h-12 w-72 rounded-full" />
-        <div className="mt-6 grid gap-4 md:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36 rounded-3xl" />)}</div>
-      </div>
-    );
-  }
+  if (profile.isPending) return <AppSkeleton />;
   const name = profile.data?.name || user.email || "?";
   const initials = name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase();
   return (
     <AppShell initials={initials} isAdmin={admin.data === true}>
       <Outlet />
     </AppShell>
+  );
+}
+
+function AppSkeleton() {
+  return (
+    <div className="min-h-screen bg-background px-4 pt-6 sm:px-6 md:pl-32 md:pr-8 md:pt-8 lg:pl-68" aria-busy="true" aria-label="Loading">
+      <div className="fixed inset-y-3 left-3 hidden w-20 rounded-3xl bg-sidebar md:block lg:w-56" />
+      <div className="fixed inset-x-3 bottom-3 h-14 rounded-3xl bg-sidebar md:hidden" />
+      <Skeleton className="h-12 w-64 max-w-full rounded-full" />
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Skeleton className="h-96 rounded-3xl" />
+        <Skeleton className="h-96 rounded-3xl" />
+      </div>
+    </div>
   );
 }

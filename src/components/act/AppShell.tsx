@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Target, History, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, Sun, Moon, Monitor, Search, Timer, Volume2, VolumeX, Menu } from "lucide-react";
+import { LayoutGrid, Target, History, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, Sun, Moon, Monitor, Search, Timer, Volume2, VolumeX, Menu, UserRound } from "lucide-react";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { preview, useMuted } from "@/lib/sfx";
 import { QuickSearch } from "./QuickSearch";
@@ -71,7 +71,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
   const [more, setMore] = useState(false);
   const active = (to: string) => path === to || path.startsWith(to + "/");
   const nav = [...NAV, ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: Shield } as const] : [])];
-  const extra = nav.filter((n) => !BAR.includes(n.to));
+  const extra = [{ to: "/profile", label: "Your profile", icon: UserRound } as const, ...nav.filter((n) => !BAR.includes(n.to))];
   return (
     <div className="min-h-screen bg-background">
       <aside className="app-nav fixed inset-y-3 left-3 z-30 hidden w-20 flex-col items-center overflow-y-auto rounded-3xl bg-sidebar py-5 [scrollbar-width:none] md:flex max-lg:[@media(max-height:56rem)]:py-3 lg:w-56 lg:items-stretch lg:px-3 lg:py-4">
@@ -99,7 +99,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
           <FeedbackDialog><button type="button" aria-label="Send feedback" title="Send feedback" className={SIDE_BUTTON}><MessageSquare className="h-[1.125rem] w-[1.125rem]" /></button></FeedbackDialog>
           <DonateDialog><button type="button" aria-label="Donate" title="Donate" className={SIDE_BUTTON}><Heart className="h-[1.125rem] w-[1.125rem]" /></button></DonateDialog>
         </div>
-        <Link to="/settings" title="Your profile" className="flex shrink-0 items-center gap-3 rounded-full lg:rounded-2xl lg:p-1 lg:hover:bg-sidebar-accent/60">
+        <Link to="/profile" title="Your profile" className={cn("flex shrink-0 items-center gap-3 rounded-full lg:rounded-2xl lg:p-1 lg:hover:bg-sidebar-accent/60", active("/profile") && "ring-2 ring-sidebar-primary lg:bg-sidebar-accent/60")}>
           <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">{initials}</span>
           <span className="sr-only text-sm font-medium text-sidebar-foreground lg:not-sr-only">Your profile</span>
         </Link>

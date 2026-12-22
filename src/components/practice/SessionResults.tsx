@@ -14,10 +14,13 @@ import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-pre
 
 export type Result = { id: string; selected: number | null; subject: string; topic: string; difficulty: string; correct: boolean; seconds: number; confidence: Confidence | null; mistake: MistakeType | null };
 
-const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
-const TITLE: Record<string, string> = { diagnostic: "Diagnostic complete", full_test: "Practice test complete", missed: "Mistakes reviewed", review: "Review complete", smart: "Today's set complete" };
+/** The roadmap a first quick check builds: "none" when there is no plan yet or building it failed. */
+export type PlanState = "none" | "building" | "ready";
 
-export function SessionResults({ search, results, onRestart }: { search: PracticeSearch; results: Result[]; onRestart: () => void }) {
+const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
+const TITLE: Record<string, string> = { diagnostic: "Quick check complete", full_test: "Practice test complete", missed: "Mistakes reviewed", review: "Review complete", smart: "Today's set complete" };
+
+export function SessionResults({ search, results, plan, onRestart }: { search: PracticeSearch; results: Result[]; plan: PlanState; onRestart: () => void }) {
   const { mode } = search;
   const right = results.filter((r) => r.correct).length;
   const pct = results.length ? Math.round((right / results.length) * 100) : 0;
@@ -81,7 +84,7 @@ export function SessionResults({ search, results, onRestart }: { search: Practic
           </>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {mode === "diagnostic" && <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>}
+          {mode === "diagnostic" && (plan === "building" ? <Button className="rounded-full" disabled><MapIcon />Building your plan…</Button> : <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />{plan === "ready" ? "See my plan" : "Build my roadmap"}</Link></Button>)}
           {!sectioned && <Button className="rounded-full" onClick={onRestart}><RotateCcw />Another set like this</Button>}
           {right < results.length && mode !== "full_test" && mode !== "missed" && <Button asChild variant="secondary" className="rounded-full"><Link to="/practice/session" search={{ ...search, mode: "missed", topic: "all", difficulty: "mixed" }}>Retry my mistakes</Link></Button>}
           <Button asChild variant="outline" className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>

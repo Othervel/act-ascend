@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Eye, EyeOff, Flag, Flame, Keyboard, ListChecks, Map as MapIcon, MessageSquareWarning, PartyPopper, Timer, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Eye, EyeOff, Flag, Flame, Keyboard, ListChecks, Map as MapIcon, Maximize2, MessageSquareWarning, Minimize2, PartyPopper, Timer, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { PassageView } from "@/components/act/PassageView";
 import { DiagnosticReport } from "@/components/act/DiagnosticReport";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
 import { ReportDialog } from "@/components/practice/ReportDialog";
-import { SessionResults, type Result } from "@/components/practice/SessionResults";
+import { SessionResults, type PlanState, type Result } from "@/components/practice/SessionResults";
 import { lessonFor } from "@/config/lessons";
 import { APP_NAME, choiceLetters, subjectLabel, type Subject } from "@/config/app";
 import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
@@ -22,8 +22,10 @@ import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "
 import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/session-load";
 import { CONFIDENCE_LEVELS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
 import { answerKeys, bookmarkIdsQuery, changeTestAnswer, submitAnswers, tagMistake, type Answer, type AnswerKey } from "@/lib/queries";
+import { roadmapQuery } from "@/lib/queries";
+import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
-import { useAskConfidence, useFocusPractice, usePredictFirst, setPredictFirst } from "@/lib/comfort";
+import { useAskConfidence, useFocusPractice, usePredictFirst, setFocusPractice, setPredictFirst } from "@/lib/comfort";
 import { play } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
@@ -135,6 +137,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const predict = usePredictFirst();
   const calc = useDesmosCalculator();
   const bookmarks = useQuery(bookmarkIdsQuery(userId));
+  const [plan, setPlan] = useState<PlanState>("none");
   const start = useRef(Date.now());
   const sessionId = useRef<PromiseLike<string | null> | null>(null);
   const saves = useRef(new Map<string, Promise<void>>());
@@ -146,6 +149,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
 
   const test = s.mode === "diagnostic" || s.mode === "full_test" || s.mode === "timed";
   const sectionDiag = s.mode === "diagnostic" && s.subject !== "all";
+  const quickCheck = s.mode === "diagnostic" && !sectionDiag;
   const cur = over ? undefined : list[i];
   const get = (id: string) => store.current[id] ?? blank();
   const patch = (id: string, p: Partial<Entry>) => { store.current = { ...store.current, [id]: { ...get(id), ...p } }; render(); };
@@ -195,15 +199,24 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   // At the end, wait for every save, then (tests) fetch the keys the database kept back, and score from them.
   async function scoreSet() {
     setScored("pending");
+    if (quickCheck) setPlan("building");
     await Promise.allSettled(inflight.current);
     try {
       if (test) for (const [id, key] of await answerKeys(list.map((x) => x.id))) patch(id, { key });
     } catch {
       setScored("error");
+      if (quickCheck) setPlan("none");
       return;
     }
     setScored("ok");
-    void qc.invalidateQueries({ queryKey: ["attempts", userId] });
+    await qc.invalidateQueries({ queryKey: ["attempts", userId] });
+    if (quickCheck) {
+      try {
+        // A first check builds the first plan. An existing plan is left alone: rebuilding clears ticked-off tasks.
+        if ((await qc.fetchQuery({ ...roadmapQuery(userId), staleTime: 0 })).length === 0) await buildPlan(qc, userId);
+        setPlan("ready");
+      } catch { setPlan("none"); }
+    }
     const id = await sessionId.current;
     if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString(), score_json: sectionScores(collect()) }).eq("id", id);
   }
@@ -213,10 +226,10 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   }, [over]);
 
   useEffect(() => {
-    if (!focus) return;
+    if (!focus || over) return; // The menu comes back with the results.
     document.documentElement.dataset["focus"] = "";
     return () => { delete document.documentElement.dataset["focus"]; };
-  }, [focus]);
+  }, [focus, over]);
 
   // Read through a ref so the single listener always sees this render's state.
   onKey.current = (ev) => {
@@ -421,7 +434,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           </div>
         </div>
       );
-    return <SessionResults search={s} results={results} onRestart={onRestart} />;
+    return <SessionResults search={s} results={results} plan={plan} onRestart={onRestart} />;
   }
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
@@ -463,6 +476,9 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               <ListChecks className="h-4 w-4" />Questions
             </button>
           )}
+          <button type="button" aria-pressed={focus} title={focus ? "Show the menu" : "Hide the menu"} onClick={() => setFocusPractice(!focus)} className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors", focus ? "bg-primary text-primary-foreground" : "bg-card hover:bg-secondary")}>
+            {focus ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}<span className="max-sm:sr-only">{focus ? "Show menu" : "Hide menu"}</span>
+          </button>
           <h1 className="px-1 text-sm"><span className="font-semibold">{subjectLabel(cur.subject)}</span> <span className="tabular-nums text-muted-foreground">{number} of {secEnd - secStart}</span></h1>
           <button type="button" aria-label="Keyboard shortcuts" aria-expanded={showKeys} title="Keyboard shortcuts (?)" onClick={() => setShowKeys((v) => !v)} className="hidden h-10 w-10 items-center justify-center rounded-full bg-card hover:bg-secondary sm:inline-flex"><Keyboard className="h-4 w-4" /></button>
         </div>
@@ -618,7 +634,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           ) : askConfidence ? (
             <div className="mt-5 grid gap-2 sm:flex sm:items-center sm:justify-end">
               <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0">
                 {CONFIDENCE_LEVELS.map((l) => (
                   <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null || grading} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
                 ))}

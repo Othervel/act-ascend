@@ -4,7 +4,7 @@ import { Check, Copy, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
-import { ContourPanel } from "@/components/act/Landing";
+import { ContourPanel } from "@/components/act/ContourPanel";
 import { FeedbackDialog } from "@/components/act/SupportDialogs";
 import { SiteFooter, SiteHeader } from "@/components/act/SiteChrome";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
@@ -29,14 +29,14 @@ export const Route = createFileRoute("/schools")({
 
 const HOST = SITE_URL.replace(/^https?:\/\//, "");
 
-const ANNOUNCEMENT = `Free ACT prep for our students: ${APP_NAME} (${HOST}) is a free study site with a diagnostic, a week-by-week plan built around your test date, and practice for English, Math, Reading and Science with an explanation for every answer. There is no cost, no trial and no ads. Sign up with an email address on any Chromebook, laptop or phone. You need to be 13 or older to make an account.`;
+const ANNOUNCEMENT = `Free ACT prep for our students: ${APP_NAME} (${HOST}) is a free study site with a diagnostic, a week-by-week plan built around your test date, and practice for English, Math, Reading and Science with an explanation for every answer. There is no cost, no trial and no ads. Sign up with Google or an email address on any Chromebook, laptop or phone. You need to be 13 or older to make an account.`;
 
 // Every line here restates the privacy policy, the terms or what the app does. Keep them in step.
 const FACTS = [
   { term: "Cost", detail: "Free for every student. No trial, no paywall. Donations are optional and unlock nothing." },
   { term: "Ads and tracking", detail: "No ads, no analytics, no ad trackers and no tracking cookies." },
   { term: "Student data", detail: "Never sold and never used to train AI. Students can download or delete everything from Settings." },
-  { term: "Accounts", detail: "Email sign-up for students 13 and older. Accounts found to belong to someone under 13 are deleted." },
+  { term: "Accounts", detail: "Sign-up with Google or an email address, for students 13 and older. Accounts found to belong to someone under 13 are deleted." },
   { term: "Devices", detail: "Runs in the browser on Chromebooks, laptops, tablets and phones. Nothing to install." },
   { term: "Questions", detail: `Original ACT-style questions written for ${APP_NAME} with AI assistance and review. Not affiliated with ACT, Inc.` },
 ];

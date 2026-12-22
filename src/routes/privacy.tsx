@@ -25,7 +25,7 @@ function Page() {
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-6">
         <article className="mx-auto max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
           <h1 className="display-wide text-4xl text-foreground sm:text-5xl">Privacy Policy</h1>
-          <p className="pt-2 text-sm">Last updated December 4, 2026</p>
+          <p className="pt-2 text-sm">Last updated December 21, 2026</p>
           <p>{APP_NAME} is a free ACT study site. This page explains, in plain words, what we collect, who can see it and what you can do about it.</p>
 
           <h2>Who can use {APP_NAME}</h2>
@@ -34,6 +34,7 @@ function Page() {
           <h2>What we collect</h2>
           <ul>
             <li>Your email address and password. Passwords are stored scrambled (hashed); nobody can read them, including us.</li>
+            <li>If you sign in with Google: your name, email address and profile picture link from your Google account. We never see your Google password.</li>
             <li>What you enter in your profile: display name, test date, target score, daily goal and the sections you want to work on.</li>
             <li>Your practice: the answers you give, bookmarks, and any problems you report with a question.</li>
             <li>Which hours you had the site open, so we can count how many students are active.</li>

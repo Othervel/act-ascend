@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { Check, X as XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Tilt, trackPointer } from "@/components/act/ui";
+import { Tilt } from "@/components/act/ui";
 
 /* Elevation profile: the ACT's 1–36 scale as a mountain the score climbs over the weeks to test day. */
 const W = 640, H = 440, PAD_L = 44, PAD_B = 40, TOP = 24;
@@ -223,32 +223,6 @@ function PhoneFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-[22rem] rounded-[2.6rem] bg-[#0b0b0b] p-2.5 shadow-[0_30px_60px_-20px_rgb(0_0_0/0.45)] ring-1 ring-foreground/15">
       <div className="relative aspect-[645/1146] overflow-hidden rounded-[2.1rem] bg-[#141414]">{children}</div>
-    </div>
-  );
-}
-
-/* Topographic rings for the closing panel, built once. */
-const RINGS = Array.from({ length: 14 }, (_, k) => {
-  const r = 50 + k * 46;
-  return Array.from({ length: 49 }, (_, j) => {
-    const a = (j / 48) * Math.PI * 2;
-    const w = 1 + 0.09 * Math.sin(a * 3 + k * 0.7) + 0.05 * Math.sin(a * 5 - k);
-    return `${j ? "L" : "M"}${(r * 1.35 * w * Math.cos(a)).toFixed(1)},${(r * w * Math.sin(a)).toFixed(1)}`;
-  }).join(" ") + "Z";
-});
-
-/** A dark panel whose contour lines light up around the pointer. */
-export function ContourPanel({ children, className }: { children: React.ReactNode; className?: string }) {
-  const rings = (cls: string) => (
-    <svg aria-hidden="true" className={cn("pointer-events-none absolute inset-0 h-full w-full", cls)} preserveAspectRatio="xMaxYMax slice" viewBox="-900 -560 1000 620">
-      {RINGS.map((d) => <path key={d} d={d} fill="none" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />)}
-    </svg>
-  );
-  return (
-    <div onPointerMove={trackPointer} className={cn("group/contour relative overflow-hidden", className)}>
-      {rings("stroke-white/10")}
-      {rings("stroke-lime opacity-0 transition-opacity duration-500 [mask-image:radial-gradient(circle_220px_at_var(--px,50%)_var(--py,50%),black,transparent)] group-hover/contour:opacity-100")}
-      <div className="relative">{children}</div>
     </div>
   );
 }

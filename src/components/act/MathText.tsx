@@ -4,10 +4,10 @@ import "katex/dist/katex.min.css";
 
 const DOLLAR = "\u0000";
 
-/** Renders text with $inline$ and $$display$$ LaTeX segments. Write \$ for a literal dollar sign, e.g. \$4.50. */
+/** Renders text with $inline$ and $$display$$ LaTeX segments. Write \$ for a literal dollar sign, e.g. \$4.50, and *word* for italics. */
 export function MathText({ text, className }: { text: string; className?: string }) {
   const html = useMemo(() => {
-    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>").replaceAll(DOLLAR, "$");
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br/>").replace(/\*([A-Za-z][^*]*)\*/g, "<em>$1</em>").replaceAll(DOLLAR, "$");
     return text
       .replace(/\\\$/g, DOLLAR)
       .split(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g)

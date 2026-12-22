@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Logo } from "@/components/act/Logo";
-import { ContourPanel } from "@/components/act/Landing";
-import { APP_NAME, GOOGLE_SIGN_IN, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
+import { ContourPanel } from "@/components/act/ContourPanel";
+import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 import { friendlyAuthError } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/auth")({
@@ -31,6 +31,17 @@ export const Route = createFileRoute("/auth")({
 
 const schema = z.object({ email: z.string().trim().email("Enter a valid email"), password: z.string().min(8, "At least 8 characters") });
 
+/** Whether Google is switched on in Supabase (Authentication, Providers), so the button never shows before it works. */
+async function googleEnabled() {
+  try {
+    const r = await fetch(`${import.meta.env["VITE_SUPABASE_URL"]}/auth/v1/settings`, { headers: { apikey: String(import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]) } });
+    const settings = (await r.json()) as { external?: { google?: boolean } };
+    return settings.external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
 const GoogleG = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
 );
@@ -47,6 +58,13 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
+  const [googleOn, setGoogleOn] = useState(false);
+
+  useEffect(() => {
+    void googleEnabled().then(setGoogleOn);
+    // Google sends students back here with an error in the address if they cancel or it fails.
+    if (/[?&#]error=/.test(window.location.href)) setError("Google sign-in didn't finish. Try again, or use your email.");
+  }, []);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_e, session) => {
@@ -66,7 +84,7 @@ function AuthPage() {
       const { error: err } = await supabase.auth.resetPasswordForEmail(r.data, { redirectTo: `${window.location.origin}/reset-password` });
       setBusy(false);
       if (err) return setError(friendlyAuthError(err.message));
-      return setSent("Check your email for a reset link.");
+      return setSent("We sent a reset link to your email. You can open it on any device, like your phone. Once you've picked a new password, come back here and sign in with it.");
     }
     const parsed = schema.safeParse({ email, password });
     if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "Check your details");
@@ -116,18 +134,19 @@ function AuthPage() {
         <div className="rounded-[2rem] bg-card p-7 sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
           {sent ? (
-            <p className="mt-4 rounded-2xl bg-lime p-4 text-sm text-accent-foreground">{sent}</p>
+            <p className="mt-4 rounded-2xl bg-lime p-4 text-sm text-accent-foreground" role="status">{sent}</p>
           ) : (
             <>
-              {mode !== "forgot" && GOOGLE_SIGN_IN && (
+              {mode !== "forgot" && googleOn && (
                 <div className="mt-6 grid gap-3">
                   <Button type="button" variant="outline" className="h-12 rounded-full border-[#747775] bg-[#FFFFFF] text-[#1F1F1F] hover:bg-[#F7F7F7] hover:text-[#1F1F1F]" onClick={google}>
                     <GoogleG /> Continue with Google
                   </Button>
+                  {mode === "signin" && <p className="text-xs text-muted-foreground">New here? By continuing with Google you confirm you're 13 or older and agree to the <Link to="/terms" target="_blank" className="underline underline-offset-4">Terms</Link> and <Link to="/privacy" target="_blank" className="underline underline-offset-4">Privacy Policy</Link>.</p>}
                   <div className="my-2 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or with email<span className="h-px flex-1 bg-border" /></div>
                 </div>
               )}
-              <form onSubmit={submit} className={GOOGLE_SIGN_IN && mode !== "forgot" ? "grid gap-4" : "mt-6 grid gap-4"} noValidate>
+              <form onSubmit={submit} className={googleOn && mode !== "forgot" ? "grid gap-4" : "mt-6 grid gap-4"} noValidate>
                 <div className="grid gap-2">
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" autoComplete="email" className="h-12 rounded-2xl" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -160,7 +179,7 @@ function AuthPage() {
                 <button className="text-muted-foreground hover:underline" onClick={() => { setMode("forgot"); setSent(null); }}>Forgot password?</button>
               </>
             ) : (
-              <button className="font-medium underline-offset-4 hover:underline" onClick={() => { setMode("signin"); setSent(null); }}>I already have an account</button>
+              <button className="font-medium underline-offset-4 hover:underline" onClick={() => { setMode("signin"); setSent(null); setError(null); setPassword(""); }}>{mode === "forgot" ? (sent ? "Sign in with my new password" : "Back to sign in") : "I already have an account"}</button>
             )}
           </div>
         </div>

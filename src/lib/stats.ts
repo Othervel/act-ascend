@@ -20,6 +20,26 @@ export function currentStreak(dates: string[], now = new Date()) {
   return streak;
 }
 
+/** Longest streak of days, longest run of right answers and most questions in one day. */
+export function personalBests(list: readonly { correct: boolean; created_at: string }[]) {
+  const chrono = [...list].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const perDay = new Map<string, number>();
+  let run = 0, bestRun = 0, streak = 0, bestStreak = 0;
+  for (const a of chrono) {
+    run = a.correct ? run + 1 : 0;
+    bestRun = Math.max(bestRun, run);
+    const d = new Date(a.created_at);
+    const k = dayKey(d);
+    if (!perDay.has(k)) {
+      const before = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+      streak = perDay.has(dayKey(before)) ? streak + 1 : 1;
+      bestStreak = Math.max(bestStreak, streak);
+    }
+    perDay.set(k, (perDay.get(k) ?? 0) + 1);
+  }
+  return { streak: bestStreak, run: bestRun, day: Math.max(0, ...perDay.values()) };
+}
+
 /** Rough composite estimate from accuracy: 1 + 35 * accuracy. Null with too little data. */
 export function estimateComposite(list: { correct: boolean }[]) {
   if (list.length < 10) return null;
