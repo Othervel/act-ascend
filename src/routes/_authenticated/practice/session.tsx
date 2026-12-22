@@ -15,6 +15,7 @@ import { PassageView } from "@/components/act/PassageView";
 import { DiagnosticReport } from "@/components/act/DiagnosticReport";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
 import { ReportDialog } from "@/components/practice/ReportDialog";
+import { TalkThread } from "@/components/practice/TalkThread";
 import { SessionResults, type PlanState, type Result } from "@/components/practice/SessionResults";
 import { lessonFor } from "@/config/lessons";
 import { APP_NAME, choiceLetters, subjectLabel, type Subject } from "@/config/app";
@@ -603,6 +604,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               {fix && <p className="mt-2 text-sm text-muted-foreground">{fix}</p>}
             </fieldset>
           )}
+
+          {!test && e.attemptId && <TalkThread questionId={cur.id} />}
 
           {!test && e.done && lesson && <div className="mt-3"><LessonCard key={cur.id} lesson={lesson} compact /></div>}
 

@@ -12,6 +12,7 @@ import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { EstimateTrend } from "@/components/act/EstimateTrend";
 import { Badges } from "@/components/act/Badges";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
+import { useTalkMe } from "@/lib/talk";
 import { badges } from "@/lib/badges";
 import { accuracy, currentStreak, daysUntil, lastSevenDays } from "@/lib/stats";
 import {
@@ -47,6 +48,7 @@ function Dashboard() {
   const { user } = Route.useRouteContext();
   const profile = useQuery(profileQuery(user.id));
   const attemptsQ = useQuery(attemptsQuery(user.id));
+  const talk = useTalkMe();
   const roadmap = useQuery(roadmapQuery(user.id));
   const learn = useMemo(() => learnAttempts(attemptsQ.data ?? []), [attemptsQ.data]);
   const m = useMemo(() => {
@@ -138,7 +140,7 @@ function Dashboard() {
               </div>
 
               <MoreOnPhone due={m.due} />
-              <div className="max-md:hidden"><Badges list={badges(learn)} /></div>
+              <div className="max-md:hidden"><Badges list={badges(learn, new Date(), talk?.helped ?? null)} /></div>
             </>
           ) : (
             <>

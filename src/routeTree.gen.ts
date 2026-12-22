@@ -29,6 +29,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated/review'
 import { Route as AuthenticatedRoadmapRouteImport } from './routes/_authenticated/roadmap'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedTalkRouteImport } from './routes/_authenticated/talk'
 import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/tools'
 import { Route as ActPracticeQuestionsSubjectRouteImport } from './routes/act-practice-questions.$subject'
 import { Route as AuthenticatedPracticeIndexRouteImport } from './routes/_authenticated/practice/index'
@@ -133,6 +134,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTalkRoute = AuthenticatedTalkRouteImport.update({
+  id: '/talk',
+  path: '/talk',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedToolsRoute = AuthenticatedToolsRouteImport.update({
   id: '/tools',
   path: '/tools',
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/review': typeof AuthenticatedReviewRoute
   '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/talk': typeof AuthenticatedTalkRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
@@ -202,6 +209,7 @@ export interface FileRoutesByTo {
   '/review': typeof AuthenticatedReviewRoute
   '/roadmap': typeof AuthenticatedRoadmapRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/talk': typeof AuthenticatedTalkRoute
   '/tools': typeof AuthenticatedToolsRoute
   '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
@@ -229,6 +237,7 @@ export interface FileRoutesById {
   '/_authenticated/review': typeof AuthenticatedReviewRoute
   '/_authenticated/roadmap': typeof AuthenticatedRoadmapRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/talk': typeof AuthenticatedTalkRoute
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
   '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/_authenticated/practice/session': typeof AuthenticatedPracticeSessionRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/roadmap'
     | '/settings'
+    | '/talk'
     | '/tools'
     | '/act-practice-questions/$subject'
     | '/practice/session'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/roadmap'
     | '/settings'
+    | '/talk'
     | '/tools'
     | '/act-practice-questions/$subject'
     | '/practice/session'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/_authenticated/review'
     | '/_authenticated/roadmap'
     | '/_authenticated/settings'
+    | '/_authenticated/talk'
     | '/_authenticated/tools'
     | '/act-practice-questions/$subject'
     | '/_authenticated/practice/session'
@@ -470,6 +482,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/talk': {
+      id: '/_authenticated/talk'
+      path: '/talk'
+      fullPath: '/talk'
+      preLoaderRoute: typeof AuthenticatedTalkRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/tools': {
       id: '/_authenticated/tools'
       path: '/tools'
@@ -511,6 +530,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReviewRoute: typeof AuthenticatedReviewRoute
   AuthenticatedRoadmapRoute: typeof AuthenticatedRoadmapRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedTalkRoute: typeof AuthenticatedTalkRoute
   AuthenticatedToolsRoute: typeof AuthenticatedToolsRoute
   AuthenticatedPracticeSessionRoute: typeof AuthenticatedPracticeSessionRoute
   AuthenticatedPracticeIndexRoute: typeof AuthenticatedPracticeIndexRoute
@@ -526,6 +546,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReviewRoute: AuthenticatedReviewRoute,
   AuthenticatedRoadmapRoute: AuthenticatedRoadmapRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedTalkRoute: AuthenticatedTalkRoute,
   AuthenticatedToolsRoute: AuthenticatedToolsRoute,
   AuthenticatedPracticeSessionRoute: AuthenticatedPracticeSessionRoute,
   AuthenticatedPracticeIndexRoute: AuthenticatedPracticeIndexRoute,

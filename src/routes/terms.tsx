@@ -25,7 +25,7 @@ function Page() {
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-6">
         <article className="mx-auto max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
           <h1 className="display-wide text-4xl text-foreground sm:text-5xl">Terms of Service</h1>
-          <p className="pt-2 text-sm">Last updated December 4, 2026</p>
+          <p className="pt-2 text-sm">Last updated December 22, 2026</p>
           <p>By creating an account or using {APP_NAME}, you agree to these terms.</p>
 
           <h2>Who can use it</h2>
@@ -41,6 +41,16 @@ function Page() {
             <li>Don't try to break, overload or get into parts of the site you aren't allowed to use.</li>
           </ul>
           <p>We may suspend or delete accounts that break these rules.</p>
+
+          <h2>ACT Talk</h2>
+          <p>ACT Talk lets students explain and ask about practice questions. What you post is seen by other signed-in students under your nickname, so:</p>
+          <ul>
+            <li>Be kind. No bullying, threats, hate, sexual content or swearing.</li>
+            <li>Keep it private. Never post your or anyone else's real name, school, address, phone number, email or social accounts.</li>
+            <li>Don't post links, ads or questions from a real ACT test.</li>
+            <li>Write your own words. You keep the rights to what you write and let us show it on the site.</li>
+          </ul>
+          <p>We check first posts before others see them, hide reported posts until we've looked, and can remove any post or stop anyone from posting. We can't read everything before it appears, and advice from other students can be wrong. Report anything that breaks these rules with the Report button. If someone is in danger, call 911; to talk to someone any time, call or text 988.</p>
 
           <h2>Donations</h2>
           <p>Donations are optional, one-time gifts sent through Cash App. They don't buy any features or services, there is no subscription, and they are not refundable through us.</p>

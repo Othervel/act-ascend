@@ -359,6 +359,102 @@ export type Database = {
         }
         Relationships: []
       }
+      talk_helped: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      talk_members: {
+        Row: {
+          approved: boolean
+          banned: boolean
+          created_at: string
+          nickname: string
+          user_id: string
+        }
+        Insert: {
+          approved?: boolean
+          banned?: boolean
+          created_at?: string
+          nickname: string
+          user_id: string
+        }
+        Update: {
+          approved?: boolean
+          banned?: boolean
+          created_at?: string
+          nickname?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      talk_posts: {
+        Row: {
+          body: string
+          cleared: boolean
+          created_at: string
+          id: string
+          kind: string
+          parent_id: string | null
+          question_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          cleared?: boolean
+          created_at?: string
+          id?: string
+          kind: string
+          parent_id?: string | null
+          question_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          cleared?: boolean
+          created_at?: string
+          id?: string
+          kind?: string
+          parent_id?: string | null
+          question_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      talk_reports: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -409,6 +505,25 @@ export type Database = {
       admin_users: {
         Args: never
         Returns: { id: string; email: string; name: string | null; created_at: string; last_seen_at: string | null; answers: number }[]
+      }
+      talk_delete: { Args: { post: string }; Returns: undefined }
+      talk_feed: {
+        Args: { sort?: string }
+        Returns: { id: string; question_id: string; subject: string; topic: string; kind: string; body: string | null; nickname: string; answered: boolean; helped: number; replies: number; created_at: string }[]
+      }
+      talk_join: { Args: { name: string }; Returns: undefined }
+      talk_me: { Args: never; Returns: Json }
+      talk_moderate: { Args: { action: string; post: string }; Returns: undefined }
+      talk_post: { Args: { body: string; kind: string; parent?: string; q: string }; Returns: string }
+      talk_queue: {
+        Args: never
+        Returns: { id: string; question_id: string; question_text: string; kind: string; body: string; status: string; nickname: string; first_post: boolean; reports: number; created_at: string }[]
+      }
+      talk_report: { Args: { post: string }; Returns: undefined }
+      talk_thank: { Args: { post: string }; Returns: undefined }
+      talk_thread: {
+        Args: { q: string }
+        Returns: { id: string; parent_id: string | null; kind: string; body: string; status: string; nickname: string; helper: boolean; mine: boolean; helped: number; i_helped: boolean; created_at: string }[]
       }
       touch_presence: { Args: never; Returns: undefined }
       has_role: {

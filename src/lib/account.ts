@@ -23,6 +23,9 @@ export const deleteAccount = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Deleting the account removes these on its own (they do have a foreign key), so they're only listed for the download. */
+const TALK_TABLES = { talk_members: "user_id", talk_posts: "id", talk_helped: "post_id", talk_reports: "post_id" } as const;
+
 /** Everything stored about the signed-in user, for the Settings download. RLS limits each read to their own rows. */
 export async function exportMyData(userId: string) {
   const [profile, ...rows] = await Promise.all([
@@ -30,5 +33,13 @@ export async function exportMyData(userId: string) {
     ...USER_TABLES.map((t) => allRows<unknown>((from, to) => supabase.from(t).select("*").eq("user_id", userId).order(ORDER[t]).range(from, to))),
   ]);
   if (profile.error) throw profile.error;
-  return { exported_at: new Date().toISOString(), profile: profile.data, ...Object.fromEntries(USER_TABLES.map((t, i) => [t, rows[i] ?? []])) };
+  const talk = await Promise.all((Object.keys(TALK_TABLES) as (keyof typeof TALK_TABLES)[]).map(async (t) => {
+    try {
+      return [t, await allRows<unknown>((from, to) => supabase.from(t).select("*").eq("user_id", userId).order(TALK_TABLES[t]).range(from, to))] as const;
+    } catch (e) {
+      if ((e as { code?: string }).code === "PGRST205") return [t, []] as const; // Migration 0009 isn't applied yet.
+      throw e;
+    }
+  }));
+  return { exported_at: new Date().toISOString(), profile: profile.data, ...Object.fromEntries(USER_TABLES.map((t, i) => [t, rows[i] ?? []])), ...Object.fromEntries(talk) };
 }

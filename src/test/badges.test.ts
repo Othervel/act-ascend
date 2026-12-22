@@ -32,6 +32,12 @@ describe("badges", () => {
   });
 });
 
+it("offers the Helper badge only while ACT Talk is on", () => {
+  expect(badges([], now).some((b) => b.id === "helper")).toBe(false);
+  expect(badges([], now, 9).find((b) => b.id === "helper")).toMatchObject({ earned: false, have: 9 });
+  expect(badges([], now, 10).find((b) => b.id === "helper")?.earned).toBe(true);
+});
+
 describe("learning badges", () => {
   it("counts comebacks, hard questions, sure answers, sections, steady days and reviews", () => {
     const comeback = Array.from({ length: 10 }, (_, k) => [

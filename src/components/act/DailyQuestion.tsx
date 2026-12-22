@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TalkThread } from "@/components/practice/TalkThread";
 import { MathText } from "@/components/act/MathText";
 import { Explanation } from "@/components/act/Explanation";
 import { attemptsQuery } from "@/lib/queries";
@@ -38,6 +39,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
   });
   const [sel, setSel] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   async function submit() {
     if (!q.data || sel === null) return;
@@ -46,7 +48,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
     if (correct) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
     const { error } = await supabase.from("attempts").insert({ user_id: userId, question_id: q.data.id, selected_index: sel, correct, time_spent_sec: 0, mode: "daily" });
     if (error) toast.error("Couldn't save your answer.");
-    else void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey });
+    else { setSaved(true); void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey }); }
   }
 
   const wrap = (body: React.ReactNode) => (
@@ -93,6 +95,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
         <div className="animate-rise mt-4 rounded-2xl bg-secondary p-3 text-sm">
           <p className="font-semibold">{sel === d.correct_index ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
           {d.explanation && <Explanation text={withLetters(d.explanation, letters)} className="mt-2" />}
+          {saved && <TalkThread questionId={d.id} />}
         </div>
       ) : (
         <Button className="mt-4 self-end rounded-full" disabled={sel === null} onClick={submit}>Check answer</Button>

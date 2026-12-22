@@ -1,11 +1,12 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Bookmark, ClipboardCheck, History, LayoutGrid, Map, Moon, PenLine, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2, UserRound } from "lucide-react";
+import { BarChart3, BookOpen, Bookmark, ClipboardCheck, History, LayoutGrid, Map, MessagesSquare, Moon, PenLine, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2, UserRound } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
 import { MATH_FORMULAS } from "@/config/formulas";
 import { GRAMMAR_RULES } from "@/config/grammar";
+import { useTalkMe } from "@/lib/talk";
 import { THEMES, useTheme } from "@/lib/theme";
 import { play, useMuted } from "@/lib/sfx";
 
@@ -28,6 +29,7 @@ export function QuickSearch({ open, onOpenChange, isAdmin, onTimer }: { open: bo
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const [muted, setMuted] = useMuted();
+  const talk = useTalkMe();
 
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -51,6 +53,7 @@ export function QuickSearch({ open, onOpenChange, isAdmin, onTimer }: { open: bo
             <CommandEmpty>Nothing found. Try a topic like "Geometry" or a word like "slope".</CommandEmpty>
             <CommandGroup heading="Go to">
               {PAGES.map((p) => <CommandItem key={p.to} value={`page ${p.label}`} onSelect={run(() => navigate({ to: p.to }))}><p.icon />{p.label}</CommandItem>)}
+              {talk && <CommandItem value="page act talk discussion" onSelect={run(() => navigate({ to: "/talk" }))}><MessagesSquare />ACT Talk</CommandItem>}
               {isAdmin && <CommandItem value="page admin" onSelect={run(() => navigate({ to: "/admin" }))}><Shield />Admin</CommandItem>}
             </CommandGroup>
             <CommandGroup heading="Start">
