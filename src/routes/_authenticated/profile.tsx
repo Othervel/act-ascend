@@ -5,7 +5,7 @@ import { CalendarDays, Clock, Flame, Pencil, Target, Trophy, UserRound, type Luc
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp, EmptyState, Panel } from "@/components/act/ui";
-import { ContourPanel } from "@/components/act/Landing";
+import { ContourPanel } from "@/components/act/ContourPanel";
 import { LEVEL_TONE } from "@/components/act/WeaknessRadar";
 import { Badges } from "@/components/act/Badges";
 import { answerCountQuery, attemptsQuery, profileQuery } from "@/lib/queries";

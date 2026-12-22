@@ -2,11 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { CalendarDays, Clock, TrendingUp } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CountUp, PageTitle, Panel, ProgressRing, SegmentedBar } from "@/components/act/ui";
-import { ContourPanel } from "@/components/act/Landing";
+import { ContourPanel } from "@/components/act/ContourPanel";
 import { LEVEL_TONE, WeaknessRadar } from "@/components/act/WeaknessRadar";
 import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { EstimateTrend } from "@/components/act/EstimateTrend";
@@ -83,7 +83,7 @@ function Dashboard() {
 
   return (
     <div>
-      <PageTitle title={`${greeting}${firstName ? `, ${firstName}` : ""}`} icon={TrendingUp} subtitle={left <= 0 ? "Daily goal done. Anything more is a bonus." : `${left} question${left === 1 ? "" : "s"} to hit today's goal.`} />
+      <PageTitle title={`${greeting}${firstName ? `, ${firstName}` : ""}`} icon={TrendingUp} subtitle={!attemptsQ.isPending && !hasData ? "One short check, then your plan is ready." : left <= 0 ? "Daily goal done. Anything more is a bonus." : `${left} question${left === 1 ? "" : "s"} to hit today's goal.`} />
 
       {attemptsQ.isPending ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -99,23 +99,22 @@ function Dashboard() {
         </Panel>
       ) : (
         <div className="grid grid-cols-1 gap-4">
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <ScoreHero science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} target={target} days={daysUntil(profile.data?.test_date)} />
-            <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} hasData={hasData} />
-          </div>
-
           {hasData ? (
             <>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                <ScoreHero science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} target={target} days={daysUntil(profile.data?.test_date)} />
+                <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} />
+              </div>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
                 <WeekPanel learn={learn} week={m.week} goal={goal} />
-                <Panel aria-labelledby="radar-title">
+                <Panel aria-labelledby="radar-title" className="max-md:hidden">
                   <h2 id="radar-title" className="text-lg font-semibold">Topic mastery</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Recent answers count most and hard questions count more. The dashed ring marks the score mastery needs.</p>
                   <div className="mt-4"><WeaknessRadar mastery={m.mastery} initial={m.weak[0]?.subject ?? "english"} /></div>
                 </Panel>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              <div className="grid grid-cols-1 gap-4 max-md:hidden lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
                 <TopicsPanel weak={m.weak.slice(0, 4)} mastered={m.mastered} mastery={m.mastery} />
                 <Panel aria-labelledby="reviews-title">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -127,10 +126,10 @@ function Dashboard() {
                 </Panel>
               </div>
 
-              <ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} />
+              <div className="max-md:hidden"><ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} /></div>
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <Panel aria-labelledby="trend-title">
+                <Panel aria-labelledby="trend-title" className="max-md:hidden">
                   <h2 id="trend-title" className="text-lg font-semibold">Your estimate over time</h2>
                   <p className="mt-1 mb-4 text-sm text-muted-foreground">Where your practice estimate stood at the end of each of the last 8 weeks. The band is the likely range.</p>
                   <EstimateTrend history={m.history} goal={target} />
@@ -138,12 +137,13 @@ function Dashboard() {
                 <Suspense fallback={DailyFallback}><DailyQuestion userId={user.id} /></Suspense>
               </div>
 
-              <Badges list={badges(learn)} />
+              <MoreOnPhone due={m.due} />
+              <div className="max-md:hidden"><Badges list={badges(learn)} /></div>
             </>
           ) : (
             <>
-              {roadmap.data?.length ? <ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} /> : <GettingStarted />}
-              <Suspense fallback={DailyFallback}><DailyQuestion userId={user.id} /></Suspense>
+              <StartHere days={daysUntil(profile.data?.test_date)} planned={Boolean(roadmap.data?.length)} />
+              {roadmap.data?.length ? <ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} /> : null}
             </>
           )}
         </div>
@@ -274,7 +274,7 @@ const REASON = {
   stretch: { label: "Stretch", tone: "bg-lime text-accent-foreground" },
 } as const;
 
-function TodaySet({ plan, due, pace, tip, hasData }: { plan: SessionPlan; due: number; pace: number | null; tip: string | null; hasData: boolean }) {
+function TodaySet({ plan, due, pace, tip }: { plan: SessionPlan; due: number; pace: number | null; tip: string | null }) {
   const reviews = plan.reviews.length;
   const minutes = pace ? Math.max(1, Math.round((SET_SIZE * pace) / 60)) : null;
   return (
@@ -283,7 +283,7 @@ function TodaySet({ plan, due, pace, tip, hasData }: { plan: SessionPlan; due: n
         <h2 id="today-title" className="text-lg font-semibold">Today's set</h2>
         <span className="text-sm text-muted-foreground">{SET_SIZE} questions{minutes ? `, about ${minutes} min` : ""}</span>
       </div>
-      <p className="mt-1 text-sm text-muted-foreground">{hasData ? "Built from your answers: questions due for review first, then the topics that need you most." : "A first mix across the sections. It adapts as you answer."}</p>
+      <p className="mt-1 text-sm text-muted-foreground">Built from your answers: questions due for review first, then the topics that need you most.</p>
       <ul className="mt-4 grid flex-1 auto-rows-fr gap-2">
         {reviews > 0 && (
           <li className="flex items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">
@@ -414,28 +414,58 @@ function TopicsPanel({ weak, mastered, mastery }: { weak: TopicMastery[]; master
   );
 }
 
-const START_STEPS = [
-  { title: "Take the quick check", body: "A few questions from each section, untimed. It shows where to start.", to: "/practice/session" as const, search: { subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" } as const },
-  { title: "Build your roadmap", body: "A week-by-week plan from your test date, target score and results.", to: "/roadmap" as const },
-  { title: "Open the study tools", body: "Math formulas, grammar rules, flashcards and short lessons.", to: "/tools" as const },
+const CHECK_STEPS = [
+  { title: "Answer 5 questions per section", body: "No timer. About 20 minutes, and you can guess." },
+  { title: "See your first estimate", body: "A score for each section and the topics to start with." },
+  { title: "Get your plan", body: "Your week-by-week roadmap is built from the results." },
 ];
 
-function GettingStarted() {
+/** A new student's dashboard leads with one thing to do; everything else is a smaller way around it. */
+function StartHere({ days, planned }: { days: number | null; planned: boolean }) {
   return (
-    <Panel aria-labelledby="start">
-      <h2 id="start" className="display-wide text-2xl sm:text-3xl">Get started in three steps</h2>
-      <ol className="mt-6 grid gap-3 md:grid-cols-3">
-        {START_STEPS.map((st, i) => (
-          <li key={st.title}>
-            <Link to={st.to} {...("search" in st ? { search: st.search } : {})} className="group flex h-full flex-col rounded-2xl bg-secondary p-5 transition-colors hover:bg-lime hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring">
-              <span className={cn("flex h-9 w-9 items-center justify-center rounded-full font-display font-extrabold", i === 0 ? "bg-primary text-primary-foreground" : "bg-card")}>{i + 1}</span>
-              <span className="mt-4 font-semibold">{st.title}</span>
-              <span className="mt-1 text-sm text-muted-foreground group-hover:text-accent-foreground/75">{st.body}</span>
-            </Link>
+    <ContourPanel className="animate-rise rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:p-10">
+      <div className="flex justify-end"><TestDate days={days} /></div>
+      <h2 className="display-wide mt-2 text-4xl sm:text-5xl">Start with a quick check</h2>
+      <p className="mt-3 max-w-lg text-white/75">{planned ? "It shows where you stand, so today's set and your review can aim at what you miss." : "It shows where you stand and builds your study plan for you."}</p>
+      <ol className="mt-8 grid gap-5 md:grid-cols-3">
+        {CHECK_STEPS.slice(0, planned ? 2 : 3).map((st, i) => (
+          <li key={st.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 font-display text-sm font-extrabold">{i + 1}</span>
+            <span><span className="block font-semibold">{st.title}</span><span className="mt-0.5 block text-sm text-white/65">{st.body}</span></span>
           </li>
         ))}
       </ol>
-    </Panel>
+      <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Button asChild size="lg" className="h-14 rounded-full bg-lime px-8 text-base text-accent-foreground hover:bg-lime-strong max-sm:w-full">
+          <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" }}>Start the quick check</Link>
+        </Button>
+        <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: SET_SIZE, mode: "smart" }} className="inline-flex min-h-11 items-center text-sm font-medium text-white/80 underline-offset-4 hover:underline">Skip it and practice {SET_SIZE} questions</Link>
+      </div>
+    </ContourPanel>
+  );
+}
+
+/** Phones keep the score, today's set and the week; these lead to the pages that hold the rest. */
+function MoreOnPhone({ due }: { due: number }) {
+  const items = [
+    { to: "/analytics", title: "Topic mastery and score trend", body: "In Analytics" },
+    { to: "/review", title: due === 0 ? "Nothing due for review" : `${due} due for review`, body: "In Review" },
+    { to: "/roadmap", title: "This week's tasks", body: "In Roadmap" },
+    { to: "/profile", title: "Badges and personal bests", body: "In your profile" },
+  ] as const;
+  return (
+    <nav aria-label="More progress" className="rounded-3xl bg-card p-2 md:hidden">
+      <ul>
+        {items.map((x) => (
+          <li key={x.to}>
+            <Link to={x.to} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl px-4 py-2 transition-colors hover:bg-secondary">
+              <span className="min-w-0"><span className="block truncate font-medium">{x.title}</span><span className="block text-xs text-muted-foreground">{x.body}</span></span>
+              <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 

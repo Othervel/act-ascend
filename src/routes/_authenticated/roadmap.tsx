@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { PageTitle, Panel, PillTabs, SegmentedBar } from "@/components/act/ui";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
-import { PHASES, ROAD_W, buildRoadmap, currentWeek, formatMinutes, taskDate, startingEstimate, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
+import { PHASES, ROAD_W, currentWeek, formatMinutes, taskDate, startingEstimate, planWeeks, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
+import { buildPlan } from "@/lib/build-plan";
 import { takesScience } from "@/lib/sections";
 import { daysUntil } from "@/lib/stats";
 import { TEST_DAY } from "@/config/testday";
@@ -43,17 +44,8 @@ function Roadmap() {
   const tasks = useQuery(roadmapQuery(user.id));
 
   const build = useMutation({
-    mutationFn: async () => {
-      const topics = rankTopics((attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct })), profile.data?.weak_sections ?? []);
-      const plan = buildRoadmap(planWeeks(profile.data?.test_date), topics);
-      const del = await supabase.from("roadmap_tasks").delete().eq("user_id", user.id);
-      if (del.error) throw del.error;
-      // Stagger created_at by a millisecond so the plan keeps its order when read back (rows sort by week, then created_at).
-      const at = Date.now();
-      const { error } = await supabase.from("roadmap_tasks").insert(plan.map((t, k) => ({ ...t, user_id: user.id, created_at: new Date(at + k).toISOString() })));
-      if (error) throw error;
-    },
-    onSuccess: () => { play("chime"); void qc.invalidateQueries({ queryKey: key }); },
+    mutationFn: () => buildPlan(qc, user.id),
+    onSuccess: () => play("chime"),
     onError: () => toast.error("Couldn't build your plan. Please try again."),
   });
 

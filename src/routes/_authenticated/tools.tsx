@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/tools")({
   // Re-mount on a new link (e.g. from quick search) so the right sheet and topic open.
   component: function ToolsPage() {
     const search = Route.useSearch();
-    return <Tools key={`${search.tool}:${search.topic}`} initial={search.tool ?? null} topic={search.topic} />;
+    return <Tools key={`${search.tool}:${search.topic}`} initial={search.tool ?? "math"} topic={search.topic} />;
   },
 });
 

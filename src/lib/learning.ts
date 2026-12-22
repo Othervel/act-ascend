@@ -149,8 +149,8 @@ export function calibration(list: readonly LearnAttempt[]): Calibration {
 // ---------------------------------------------------------------- topic mastery
 
 export type Difficulty = "easy" | "medium" | "hard";
-export type MasteryLevel = "new" | "learning" | "proficient" | "mastered";
-export const MASTERY_LABEL: Record<MasteryLevel, string> = { new: "Not started", learning: "Learning", proficient: "Proficient", mastered: "Mastered" };
+export type MasteryLevel = "new" | "started" | "learning" | "proficient" | "mastered";
+export const MASTERY_LABEL: Record<MasteryLevel, string> = { new: "Not started", started: "Just started", learning: "Learning", proficient: "Proficient", mastered: "Mastered" };
 
 export type TopicMastery = {
   subject: Subject;
@@ -177,12 +177,24 @@ function masteryScore(items: readonly LearnAttempt[]) {
   return right / total;
 }
 
+/** Answers a topic needs before it's rated at all, and before it can count as mastered. */
+export const RATED_AT = 5;
+export const MASTERED_ANSWERS = 10;
+
 function levelFor(score: number, items: readonly LearnAttempt[]): MasteryLevel {
   if (items.length === 0) return "new";
+  if (items.length < RATED_AT) return "started";
   const recentRight = items.slice(0, 5).filter((a) => a.correct).length;
-  if (items.length >= 10 && score >= 0.8 && recentRight >= 4) return "mastered";
-  if (items.length >= 5 && score >= 0.6) return "proficient";
+  if (items.length >= MASTERED_ANSWERS && score >= 0.8 && recentRight >= 4) return "mastered";
+  if (score >= 0.6) return "proficient";
   return "learning";
+}
+
+/** What's holding a topic back when its score alone doesn't explain the level. */
+export function masteryNeeds(t: Pick<TopicMastery, "level" | "score" | "answered">): string | null {
+  if (t.level === "started") return `${RATED_AT - t.answered} more to rate it`;
+  if (t.level !== "proficient" || t.score < 80) return null;
+  return t.answered < MASTERED_ANSWERS ? `${MASTERED_ANSWERS - t.answered} more to master it` : "Needs 4 of your last 5 right";
 }
 
 const topicKey = (subject: string, topic: string) => `${subject}|${topic}`;

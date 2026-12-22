@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Logo } from "@/components/act/Logo";
-import { ContourPanel } from "@/components/act/Landing";
+import { ContourPanel } from "@/components/act/ContourPanel";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 import { friendlyAuthError } from "@/lib/auth-errors";
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addRange, parsePassage, pieces } from "@/lib/passage";
+import { PACKS } from "@/content/packs";
+import { addRange, parsePassage, pieces, sentenceAround } from "@/lib/passage";
 
 describe("passage", () => {
   it("parses paragraphs, underlined boxes and markers", () => {
@@ -10,6 +11,23 @@ describe("passage", () => {
     expect(addRange([[0, 3], [10, 12]], [2, 5])).toEqual([[0, 5], [10, 12]]);
     expect(addRange([[0, 3]], [5, 5])).toEqual([[0, 3]]);
     expect(addRange([[0, 3], [5, 8]], [2, 6])).toEqual([[0, 8]]);
+  });
+  it("finds the sentence around an underlined portion", () => {
+    const body = "First one. Then [[1|he go]] to the [[2|store, and]] left. Last.[[3]] After it. End.\n\nOther [[4|para.]] More.";
+    expect(sentenceAround(body, 1)).toEqual({ before: "Then ", text: "he go", after: " to the store, and left." });
+    expect(sentenceAround(body, 3)).toBeNull();
+    expect(sentenceAround(body, 4)).toEqual({ before: "Other ", text: "para.", after: "" });
+    expect(sentenceAround(body, 9)).toBeNull();
+  });
+  it("gives every boxed English question in the packs a readable sentence", () => {
+    for (const p of PACKS.flatMap((x) => (x.subject === "english" ? (x.passages ?? []) : []))) {
+      for (const m of p.body.matchAll(/\[\[(\d+)\|/g)) {
+        const s = sentenceAround(p.body, Number(m[1]));
+        const full = s ? s.before + s.text + s.after : "";
+        expect(full.trim().length, `${p.title} ${m[1]}`).toBeGreaterThan(15);
+        expect(full).not.toMatch(/\[\[|\]\]/);
+      }
+    }
   });
   it("cuts text at highlight edges", () => {
     expect(pieces("hello world", 4, [[0, 6], [9, 30]])).toEqual([{ text: "he", hl: 0 }, { text: "llo", hl: -1 }, { text: " world", hl: 1 }]);

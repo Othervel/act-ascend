@@ -16,6 +16,7 @@ import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { dueReviews, learnAttempts, reviewForecast, reviewSchedule, type ReviewItem } from "@/lib/learning";
 import { stillMissed } from "@/lib/stats";
 import { withLetters } from "@/lib/explain";
+import { sentenceAround } from "@/lib/passage";
 import { play } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
@@ -144,6 +145,9 @@ function ReviewRow({ q, item, userId, saved }: { q: Row; item: ReviewItem | unde
   const choices = Array.isArray(q.choices) ? (q.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(q.subject, 1, choices.length);
   const correct = sel === q.correct_index;
+  const box = q.subject === "english" ? Number(/^\[(\d+)\]/.exec(q.question_text)?.[1] ?? NaN) : NaN;
+  const around = q.passages && !Number.isNaN(box) ? sentenceAround(q.passages.body, box) : null;
+  const sentence = around?.text ? around : null; // Questions about a whole passage have nothing underlined.
   const next = item && item.due > Date.now() ? new Date(item.due).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null;
 
   async function check() {
@@ -173,7 +177,14 @@ function ReviewRow({ q, item, userId, saved }: { q: Row; item: ReviewItem | unde
               {item && item.lapses >= 2 && <span className="rounded-full bg-secondary px-2 py-0.5">Missed {item.lapses} times</span>}
               {next && <span className="rounded-full bg-secondary px-2 py-0.5">Back on {next}</span>}
             </span>
-            <MathText text={q.question_text} className={cn("font-medium", !open && "line-clamp-2")} />
+            {sentence ? (
+              <>
+                <span className={cn("font-medium", !open && "line-clamp-3")}>{sentence.before}<span className="underline decoration-lime-strong decoration-2 underline-offset-4">{sentence.text}</span>{sentence.after}</span>
+                <span className="text-sm text-muted-foreground">{q.question_text.replace(/^\[\d+\]\s*/, "")}</span>
+              </>
+            ) : (
+              <MathText text={q.question_text.replace(/^\[\d+\]\s*/, "")} className={cn("font-medium", !open && "line-clamp-2")} />
+            )}
           </button>
           <div className="flex items-center gap-1">
             {saved && <Button variant="ghost" size="icon" aria-label="Remove bookmark" className="rounded-full" onClick={() => void unsave()}><BookmarkX /></Button>}
@@ -187,7 +198,7 @@ function ReviewRow({ q, item, userId, saved }: { q: Row; item: ReviewItem | unde
             {q.passages && (
               <div>
                 <Button variant="secondary" size="sm" className="rounded-full" aria-expanded={showPassage} onClick={() => setShowPassage(!showPassage)}>{showPassage ? "Hide passage" : `Read the passage: ${q.passages.title}`}</Button>
-                {showPassage && <div className="mt-3"><PassageView title={q.passages.title} body={q.passages.body} figure={q.passages.figure_url} active={q.subject === "english" ? Number(/^\[(\d+)\]/.exec(q.question_text)?.[1] ?? NaN) : undefined} /></div>}
+                {showPassage && <div className="mt-3"><PassageView title={q.passages.title} body={q.passages.body} figure={q.passages.figure_url} active={Number.isNaN(box) ? undefined : box} /></div>}
               </div>
             )}
             {q.figure && <img src={q.figure} alt="Figure for this question" className="mx-auto max-h-72 w-full max-w-md object-contain dark:invert" />}

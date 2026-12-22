@@ -1,6 +1,20 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
+/** Supabase returns at most this many rows per request, whatever `.limit()` asks for. */
+const PAGE = 1000;
+
+/** Every row of a query, a page at a time. `page` must sort by something unique so no row is skipped or repeated. */
+export async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    const { data, error } = await page(out.length, out.length + PAGE - 1);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) return out;
+  }
+}
+
 export const profileQuery = (userId: string) =>
   queryOptions({
     queryKey: ["profile", userId],
@@ -46,9 +60,8 @@ export const bookmarkIdsQuery = (userId: string) =>
   queryOptions({
     queryKey: ["bookmark-ids", userId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("bookmarks").select("question_id").eq("user_id", userId);
-      if (error) throw error;
-      return new Set((data ?? []).map((b) => b.question_id));
+      const rows = await allRows((from, to) => supabase.from("bookmarks").select("question_id").eq("user_id", userId).order("question_id").range(from, to));
+      return new Set(rows.map((b) => b.question_id));
     },
   });
 
@@ -56,13 +69,11 @@ export const bookmarkIdsQuery = (userId: string) =>
 export const questionCountsQuery = (practice = false) =>
   queryOptions({
     queryKey: ["question-counts", practice],
-    queryFn: async () => {
-      let q = supabase.from("questions").select("subject, topic, difficulty");
-      if (practice) q = q.or("source_tag.is.null,source_tag.not.like.diag-*");
-      const { data, error } = await q.limit(2000);
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: () =>
+      allRows((from, to) => {
+        const q = supabase.from("questions").select("subject, topic, difficulty");
+        return (practice ? q.or("source_tag.is.null,source_tag.not.like.diag-*") : q).order("id").range(from, to);
+      }),
   });
 
 export const isAdminQuery = (userId: string) =>

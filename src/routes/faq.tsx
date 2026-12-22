@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ContourPanel } from "@/components/act/Landing";
+import { ContourPanel } from "@/components/act/ContourPanel";
 import { SiteFooter, SiteHeader } from "@/components/act/SiteChrome";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
 import { FAQ_GROUPS } from "@/content/faq";
