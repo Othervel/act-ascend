@@ -61,3 +61,9 @@ Authentication → URL Configuration → Redirect URLs.
 `bun run build` produces a Cloudflare Worker in `.output/`. Deploy it with
 `npx wrangler deploy --config .output/server/wrangler.json` (needs a Cloudflare
 account and `CLOUDFLARE_API_TOKEN`).
+
+## Email reminders
+
+Off until all three are in place: migration `0010`, a `RESEND_API_KEY` secret and a `SUPABASE_SERVICE_ROLE_KEY` secret on the
+Cloudflare Worker (never in the repo). `src/lib/reminders-task.ts` then runs once a day on the cron in `vite.config.ts` and sends
+from `reminders@myactascend.com`, so that domain must be verified in Resend.

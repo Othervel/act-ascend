@@ -14,5 +14,6 @@ Disallow: /talk
 Disallow: /admin
 Disallow: /onboarding
 Disallow: /reset-password
+Disallow: /stop-emails
 
 Sitemap: https://myactascend.com/sitemap.xml

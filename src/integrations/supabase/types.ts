@@ -97,6 +97,30 @@ export type Database = {
           },
         ]
       }
+      email_reminders: {
+        Row: {
+          created_at: string
+          last_sent_at: string | null
+          sent: number
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          last_sent_at?: string | null
+          sent?: number
+          token?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          last_sent_at?: string | null
+          sent?: number
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           created_at: string
@@ -506,6 +530,8 @@ export type Database = {
         Args: never
         Returns: { id: string; email: string; name: string | null; created_at: string; last_seen_at: string | null; answers: number }[]
       }
+      reminders_claim: { Args: { lim: number }; Returns: { email: string; first_name: string; token: string; days_left: number | null }[] }
+      reminders_stop: { Args: { t: string }; Returns: undefined }
       talk_delete: { Args: { post: string }; Returns: undefined }
       talk_feed: {
         Args: { sort?: string }

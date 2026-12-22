@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -19,7 +20,13 @@ export default defineConfig({
       server: { entry: "server" },
       importProtection: { behavior: "error", client: { files: ["**/server/**"], specifiers: ["server-only"] } },
     }),
-    nitro({ preset: "cloudflare-module", cloudflare: { nodeCompat: true, deployConfig: true } }),
+    nitro({
+      preset: "cloudflare-module",
+      cloudflare: { nodeCompat: true, deployConfig: true },
+      experimental: { tasks: true },
+      tasks: { reminders: { handler: fileURLToPath(new URL("./src/lib/reminders-task.ts", import.meta.url)) } },
+      scheduledTasks: { "0 22 * * *": "reminders" }, // UTC: late afternoon in the eastern US, early afternoon in the west
+    }),
     viteReact(),
   ],
 });
