@@ -1,16 +1,17 @@
 import { SUBJECTS } from "@/config/app";
 import { currentStreak } from "./stats";
+import { HELPER_AT } from "./talk";
 import { activeDays, reviewsDone, type LearnAttempt } from "./learning";
 
 /** Badges are worked out from a student's answers each time, so there's nothing extra to store or keep in sync. */
 export type BadgeId =
   | "first" | "fifty" | "hundred" | "five-hundred" | "streak-3" | "streak-7" | "steady" | "sharpshooter" | "heavy-lifter" | "comeback"
-  | "reviewer" | "calibrated" | "well-rounded" | "rising" | "diagnosed" | "test-runner" | "topic-master" | "daily";
+  | "reviewer" | "calibrated" | "well-rounded" | "rising" | "diagnosed" | "test-runner" | "topic-master" | "daily" | "helper";
 export type Badge = { id: BadgeId; title: string; body: string; earned: boolean; have: number; need: number };
 
 const pct = (list: readonly LearnAttempt[]) => (list.length ? (list.filter((a) => a.correct).length / list.length) * 100 : 0);
 
-export function badges(answers: readonly LearnAttempt[], now = new Date()): Badge[] {
+export function badges(answers: readonly LearnAttempt[], now = new Date(), helped: number | null = null): Badge[] {
   const total = answers.length;
   const streak = currentStreak(answers.map((a) => a.created_at), now);
   const chrono = [...answers].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -52,5 +53,6 @@ export function badges(answers: readonly LearnAttempt[], now = new Date()): Badg
     b("test-runner", "Test runner", "Take a full-length practice test", has("full_test") ? 1 : 0, 1),
     b("topic-master", "Topic master", "80%+ on 20 questions in one topic", mastered ? 1 : 0, 1),
     b("daily", "Daily habit", "Answer a question of the day", has("daily") ? 1 : 0, 1),
+    ...(helped === null ? [] : [b("helper", "Helper", `Have ${HELPER_AT} people say you helped them in ACT Talk`, helped, HELPER_AT)]),
   ];
 }

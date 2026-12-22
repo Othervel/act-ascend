@@ -43,7 +43,7 @@ questions: paste it into the SQL editor and run it once (running it again adds n
 generated from `supabase/seeds/math-set-1.mjs`, which checks every answer; edit that file and run
 `node supabase/seeds/math-set-1.mjs` to regenerate.
 
-`0009_server_grading_and_limits.sql` (run `0008_learning_signals.sql` first) moves grading into the database: students can't read
+`0010_server_grading_and_limits.sql` (run `0008_learning_signals.sql` and `0009_talk_it_out.sql` first) moves grading into the database: students can't read
 answer keys, answers are saved only through `submit_answers` (which grades them; test answers change through
 `change_test_answer`, mistake tags through `tag_mistake`), and profile
 fields, feedback and question reports have limits. Run it in the same release as the app code

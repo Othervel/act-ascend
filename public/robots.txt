@@ -10,6 +10,7 @@ Disallow: /bookmarks
 Disallow: /profile
 Disallow: /settings
 Disallow: /tools
+Disallow: /talk
 Disallow: /admin
 Disallow: /onboarding
 Disallow: /reset-password

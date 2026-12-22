@@ -1,6 +1,6 @@
 -- Security pass: the database grades answers, answer keys stay hidden until a student answers,
 -- profile fields have limits, feedback and reports are rate limited, and has_role only answers about yourself.
--- Needs 0008_learning_signals first (confidence and mistake columns). Apply together with the app release that
+-- Needs 0008_learning_signals (and 0009_talk_it_out) first (confidence and mistake columns). Apply together with the app release that
 -- calls submit_answers and question_keys: older app builds insert attempts directly and read correct_index, which this stops.
 
 -- One transaction: if any step fails nothing changes, so the old app keeps working and the file can be run again.

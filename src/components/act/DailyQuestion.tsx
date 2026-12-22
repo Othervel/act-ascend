@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TalkThread } from "@/components/practice/TalkThread";
 import { MathText } from "@/components/act/MathText";
 import { Explanation } from "@/components/act/Explanation";
 import { QUESTION_COLUMNS, attemptsQuery, submitAnswers, type AnswerKey } from "@/lib/queries";
@@ -102,6 +103,7 @@ export function DailyQuestion({ userId }: { userId: string }) {
         <div className="animate-rise mt-4 rounded-2xl bg-secondary p-3 text-sm">
           <p className="font-semibold">{sel === key?.correct_index ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
           {key?.explanation && <Explanation text={withLetters(key.explanation, letters)} className="mt-2" />}
+          {answered && <TalkThread questionId={d.id} />}
         </div>
       ) : (
         <Button className="mt-4 self-end rounded-full" disabled={sel === null || busy} onClick={submit}>{busy ? "Checking…" : "Check answer"}</Button>

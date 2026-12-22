@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDownRight, ArrowUpRight, BarChart3, PackageCheck, Radio, ChevronLeft, ChevronRight, FileUp, Inbox, ListChecks, Mail, MessageSquare, Pencil, Plus, Search, Shield, Star, Trash2, Users, X } from "lucide-react";
@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { KIND_LABEL } from "@/lib/talk";
 import { periodTrend } from "@/lib/trend";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: Admin,
 });
 
-type Tab = "stats" | "students" | "questions" | "import" | "packs" | "feedback";
+type Tab = "stats" | "students" | "questions" | "import" | "packs" | "talk" | "feedback";
 type Question = Tables<"questions">;
 const LETTERS = "ABCDE";
 
@@ -38,18 +39,20 @@ function Admin() {
   const { user } = Route.useRouteContext();
   const admin = useQuery(isAdminQuery(user.id));
   const [tab, setTab] = useState<Tab>("stats");
+  const waiting = useQuery({ ...talkQueueQuery, enabled: admin.data === true });
   if (admin.isPending) return <Skeleton className="h-40 rounded-3xl" />;
   if (!admin.data) return <div><PageTitle title="Admin" icon={Shield} /><EmptyState icon={Shield} title="Admins only" body="This page is for site admins." /></div>;
   return (
     <div>
       <PageTitle title="Admin" icon={Shield} />
-      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "students", label: "Students" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "packs", label: "Question packs" }, { value: "feedback", label: "Feedback" }]} />
+      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "students", label: "Students" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "packs", label: "Question packs" }, { value: "talk", label: waiting.data?.length ? `Talk ${waiting.data.length}` : "Talk" }, { value: "feedback", label: "Feedback" }]} />
       <div className="mt-4 grid grid-cols-1 gap-4">
         {tab === "stats" && <Stats />}
         {tab === "students" && <Students />}
         {tab === "questions" && <Questions />}
         {tab === "import" && <BulkImport onDone={() => setTab("questions")} />}
         {tab === "packs" && <Packs />}
+        {tab === "talk" && <TalkQueue />}
         {tab === "feedback" && <Feedback />}
       </div>
     </div>
@@ -587,6 +590,57 @@ function Feedback() {
           </div>
           <p className="mt-2 whitespace-pre-wrap break-words"><MessageSquare className="mr-2 inline h-4 w-4 text-muted-foreground" />{f.message}</p>
           {f.email && <a href={`mailto:${f.email}`} className="mt-2 inline-flex items-center gap-1 text-sm font-medium underline underline-offset-4"><Mail className="h-4 w-4" />{f.email}</a>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/* ---------- ACT Talk ---------- */
+
+const talkQueueQuery = queryOptions({
+  queryKey: ["talk", "queue"],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("talk_queue");
+    if (error) throw error;
+    return data ?? [];
+  },
+  retry: false,
+});
+
+/** First posts and reported posts, waiting for a yes or no. */
+function TalkQueue() {
+  const qc = useQueryClient();
+  const queue = useQuery(talkQueueQuery);
+  const decide = useMutation({
+    mutationFn: async (v: { post: string; action: "keep" | "remove" | "ban" }) => {
+      const { error } = await supabase.rpc("talk_moderate", v);
+      if (error) throw error;
+    },
+    onSuccess: (_, v) => { toast.success(v.action === "keep" ? "It's up." : v.action === "remove" ? "Taken down." : "Banned, and all their posts are down."); void qc.invalidateQueries({ queryKey: ["talk"] }); },
+    onError: () => toast.error("That didn't save. Try again."),
+  });
+  if (queue.isPending) return <Skeleton className="h-40 rounded-3xl" />;
+  if (queue.isError) return <Panel><p className="font-semibold">ACT Talk isn't set up yet</p><p className="mt-1 text-sm text-muted-foreground">Run <code>drizzle/migrations/0009_talk_it_out.sql</code> in the Supabase SQL editor, then refresh. Students don't see any of it until then.</p></Panel>;
+  if (queue.data.length === 0) return <EmptyState icon={Inbox} title="Nothing to check" body="Each student's first post and every reported post waits here for you." />;
+  return (
+    <ul className="grid grid-cols-1 gap-3">
+      {queue.data.map((p) => (
+        <li key={p.id} className="min-w-0 rounded-3xl bg-card p-5">
+          <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-semibold">{p.nickname}</span>
+            <span className="text-muted-foreground">{p.kind === "reply" ? "Reply" : KIND_LABEL[p.kind as keyof typeof KIND_LABEL]}</span>
+            {p.first_post && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold">New poster: check the nickname too</span>}
+            {p.reports > 0 && <span className="rounded-full tone-weak px-2.5 py-0.5 text-xs font-semibold">Reported {p.reports === 1 ? "once" : `${p.reports} times`}{p.status === "live" ? ", still up" : ", hidden"}</span>}
+            <time dateTime={p.created_at} className="ml-auto text-muted-foreground">{new Date(p.created_at).toLocaleString()}</time>
+          </p>
+          <p className="mt-3 whitespace-pre-wrap break-words text-lg">{p.body}</p>
+          <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">Question: {p.question_text}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button className="rounded-full" disabled={decide.isPending} onClick={() => decide.mutate({ post: p.id, action: "keep" })}>{p.status === "pending" ? "Approve" : "Keep it"}</Button>
+            <Button variant="secondary" className="rounded-full" disabled={decide.isPending} onClick={() => decide.mutate({ post: p.id, action: "remove" })}>Take it down</Button>
+            <Button variant="ghost" className="rounded-full text-destructive" disabled={decide.isPending} onClick={() => window.confirm(`Ban ${p.nickname}? All their posts come down and they can't post again.`) && decide.mutate({ post: p.id, action: "ban" })}>Ban {p.nickname}</Button>
+          </div>
         </li>
       ))}
     </ul>

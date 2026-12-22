@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Target, History, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, Sun, Moon, Monitor, Search, Timer, Volume2, VolumeX, Menu, UserRound } from "lucide-react";
+import { LayoutGrid, Target, History, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, MessagesSquare, Sun, Moon, Monitor, Search, Timer, Volume2, VolumeX, Menu, UserRound } from "lucide-react";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { preview, useMuted } from "@/lib/sfx";
 import { QuickSearch } from "./QuickSearch";
@@ -9,6 +9,7 @@ import { THEMES, useTheme } from "@/lib/theme";
 import { LogoMark } from "./Logo";
 import { APP_NAME } from "@/config/app";
 import { DonateDialog, FeedbackDialog } from "./SupportDialogs";
+import { useTalkMe } from "@/lib/talk";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ const NAV = [
   { to: "/roadmap", label: "Roadmap", icon: Map },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/tools", label: "Study tools", icon: BookOpen },
+  { to: "/talk", label: "ACT Talk", icon: MessagesSquare },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 /** The phone bar holds these four plus More; the rest of NAV lives in the More drawer. */
@@ -70,7 +72,8 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
   const [timer, setTimer] = useState(false);
   const [more, setMore] = useState(false);
   const active = (to: string) => path === to || path.startsWith(to + "/");
-  const nav = [...NAV, ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: Shield } as const] : [])];
+  const talk = useTalkMe();
+  const nav = [...NAV.filter((n) => n.to !== "/talk" || talk !== null), ...(isAdmin ? [{ to: "/admin", label: "Admin", icon: Shield } as const] : [])];
   const extra = [{ to: "/profile", label: "Your profile", icon: UserRound } as const, ...nav.filter((n) => !BAR.includes(n.to))];
   return (
     <div className="min-h-screen bg-background">

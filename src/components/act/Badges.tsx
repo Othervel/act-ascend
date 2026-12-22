@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, BookCheck, CalendarCheck, CalendarRange, Crosshair, Dumbbell, Flame, Footprints, Gauge, History, Medal, PieChart, Rocket, RotateCcw, Sparkles, Stethoscope, Timer, TrendingUp, type LucideIcon } from "lucide-react";
+import { Award, BookCheck, CalendarCheck, CalendarRange, Crosshair, Dumbbell, Flame, Footprints, Gauge, HandHeart, History, Medal, PieChart, Rocket, RotateCcw, Sparkles, Stethoscope, Timer, TrendingUp, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Panel } from "@/components/act/ui";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 const ICON: Record<BadgeId, LucideIcon> = {
   first: Footprints, fifty: Sparkles, hundred: Medal, "five-hundred": Rocket, "streak-3": Flame, "streak-7": CalendarCheck, steady: CalendarRange, sharpshooter: Crosshair,
-  "heavy-lifter": Dumbbell, comeback: RotateCcw, reviewer: History, calibrated: Gauge, "well-rounded": PieChart, rising: TrendingUp, diagnosed: Stethoscope, "test-runner": Timer, "topic-master": BookCheck, daily: Award,
+  "heavy-lifter": Dumbbell, comeback: RotateCcw, reviewer: History, calibrated: Gauge, "well-rounded": PieChart, rising: TrendingUp, diagnosed: Stethoscope, "test-runner": Timer, "topic-master": BookCheck, daily: Award, helper: HandHeart,
 };
 const SEEN_KEY = "act-ascend:badges-seen:v1";
 

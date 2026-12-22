@@ -25,7 +25,7 @@ function Page() {
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-6">
         <article className="mx-auto max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
           <h1 className="display-wide text-4xl text-foreground sm:text-5xl">Privacy Policy</h1>
-          <p className="pt-2 text-sm">Last updated December 21, 2026</p>
+          <p className="pt-2 text-sm">Last updated December 22, 2026</p>
           <p>{APP_NAME} is a free ACT study site. This page explains, in plain words, what we collect, who can see it and what you can do about it.</p>
 
           <h2>Who can use {APP_NAME}</h2>
@@ -38,6 +38,7 @@ function Page() {
             <li>What you enter in your profile: display name, test date, target score, daily goal and the sections you want to work on.</li>
             <li>Your practice: the answers you give, bookmarks, and any problems you report with a question.</li>
             <li>Which hours you had the site open, so we can count how many students are active.</li>
+            <li>If you use ACT Talk: your nickname, posts and replies, the posts you mark as helpful and the ones you report.</li>
             <li>Feedback you send us, and an email address if you choose to add one.</li>
           </ul>
           <p>Settings such as dark mode, text size and sound stay on your own device and are not sent to us.</p>
@@ -50,7 +51,7 @@ function Page() {
           </ul>
 
           <h2>Who can see your data</h2>
-          <p>You can see all of your own data. The site's admin can see each student's email, name, join date, last visit and number of answers, plus feedback and question reports, so we can run the site and answer you. We don't share your data with anyone else, unless the law requires it.</p>
+          <p>You can see all of your own data. The site's admin can see each student's email, name, join date, last visit and number of answers, plus feedback and question reports, so we can run the site and answer you. If you post in ACT Talk, other signed-in students see your nickname and what you wrote, never your name or email. Nobody is told who reported a post. We don't share your data with anyone else, unless the law requires it.</p>
 
           <h2>Services we use</h2>
           <ul>
@@ -62,7 +63,7 @@ function Page() {
           </ul>
 
           <h2>How long we keep it</h2>
-          <p>We keep your data while you have an account. When you delete your account, your profile, answers, bookmarks and visit history are deleted right away. Copies may stay in our database provider's backups for a short time before they are erased.</p>
+          <p>We keep your data while you have an account. When you delete your account, your profile, answers, bookmarks, visit history and ACT Talk posts are deleted right away, along with the replies under those posts. Copies may stay in our database provider's backups for a short time before they are erased.</p>
 
           <h2>Your choices</h2>
           <p>You can download your data or delete your account at any time from Settings. For any other privacy question or request, use the Feedback button on the site.</p>
