@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  activeDays, assembleSession, calibration, classifyMistake, compositeEstimate, dueReviews, followUpFor, insertFollowUp, interleave,
+  activeDays, assembleSession, calibration, classifyMistake, compositeEstimate, dueReviews, followUpFor, freshTries, insertFollowUp, interleave,
   learnAttempts, masteryNeeds, mistakeProfile, planSession, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, stepUp, studyMinutes,
   suggestMistake, topicMastery, type LearnAttempt, type PlanQuestion,
 } from "@/lib/learning";
@@ -21,6 +21,33 @@ describe("learnAttempts", () => {
       { question_id: null, correct: false, created_at: t(1) },
     ];
     expect(learnAttempts(rows)).toEqual([{ question_id: "x", correct: true, created_at: t(1), time: 30, selected: 2, mode: "untimed", confidence: undefined, mistake: undefined, subject: "math", topic: "Algebra", difficulty: "easy" }]);
+  });
+});
+
+it("counts at most ten minutes for one question", () => {
+  expect(learnAttempts([{ question_id: "x", correct: true, created_at: t(1), time_spent_sec: 3 * 3600 }])[0]?.time).toBe(600);
+});
+
+describe("freshTries", () => {
+  const tries = (...list: [day: number, correct: boolean, confidence?: number][]) =>
+    freshTries(list.map(([day, correct, confidence], k) => a({ correct, confidence, created_at: t(day, 9, k) }))).map((x) => new Date(x.created_at).getDate());
+  it("counts the first try, then a repeat only after its gap", () => {
+    expect(tries([1, false], [1, true], [1, true])).toEqual([1]);
+    expect(tries([1, false], [1, true], [2, true], [3, true], [5, true], [6, true])).toEqual([1, 2, 5]);
+    expect(tries([1, true], [2, true], [4, true])).toEqual([1, 4]);
+  });
+  it("starts over after a miss and doesn't stretch the gap for a guess", () => {
+    expect(tries([1, true], [4, true], [11, false], [12, true])).toEqual([1, 4, 11, 12]);
+    expect(tries([1, true, 1], [2, true, 1], [3, true, 1])).toEqual([1, 2, 3]);
+  });
+  it("keeps every score the same when a set is redone right away", () => {
+    const first = ["english", "math", "reading"].flatMap((subject, s) => Array.from({ length: 10 }, (_, k) => a({ question_id: `${subject}${k}`, subject, topic: "Algebra", correct: k < 3, created_at: t(10, 9 + s, k) })));
+    const redo = first.filter((x) => !x.correct).map((x) => ({ ...x, correct: true, created_at: new Date(Date.parse(x.created_at) + 4 * 3600_000).toISOString() }));
+    const score = (list: LearnAttempt[]) => compositeEstimate(sectionEstimates(list));
+    expect(score([...first, ...redo])).toEqual(score(first));
+    expect(topicMastery([...first, ...redo]).map((m) => m.score)).toEqual(topicMastery(first).map((m) => m.score));
+    const nextDay = redo.map((x) => ({ ...x, created_at: t(11) }));
+    expect(score([...first, ...nextDay])!.score).toBeGreaterThan(score(first)!.score);
   });
 });
 
@@ -78,6 +105,13 @@ describe("topicMastery", () => {
     expect(masteryNeeds(algebra(many(3, { correct: true })))).toBe("2 more to rate it");
     expect(masteryNeeds(algebra(many(9, { correct: true })))).toBe("1 more to master it");
     expect(masteryNeeds(algebra(many(12, { correct: true })))).toBeNull();
+  });
+  it("gives a topic the level its shown score says", () => {
+    // Every mix of right and wrong over 5 to 12 answers.
+    for (let n = 5; n <= 12; n++) for (let bits = 0; bits < 2 ** n; bits += 3) {
+      const m = algebra(Array.from({ length: n }, (_, k) => a({ question_id: `q${k}`, created_at: t(10, 9, k), correct: Boolean((bits >> k) & 1) })));
+      expect(m.level === "learning").toBe(m.score < 60);
+    }
   });
   it("weighs recent answers more than old ones", () => {
     const oldWrong = [...many(5, { correct: false, created_at: t(1) }), ...many(5, { correct: true, created_at: t(9) }, 10)];

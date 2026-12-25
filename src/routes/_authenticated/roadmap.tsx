@@ -14,6 +14,7 @@ import { PageTitle, Panel, PillTabs, SegmentedBar } from "@/components/act/ui";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
 import { PHASES, ROAD_W, currentWeek, formatMinutes, taskDate, startingEstimate, planWeeks, roadPath, roadStops, taskDetail, taskSearch, weekDetails, type TaskDetail, type WeekDetail } from "@/lib/roadmap";
 import { buildPlan } from "@/lib/build-plan";
+import { compositeEstimate, learnAttempts, sectionEstimates } from "@/lib/learning";
 import { takesScience } from "@/lib/sections";
 import { daysUntil } from "@/lib/stats";
 import { TEST_DAY } from "@/config/testday";
@@ -99,12 +100,14 @@ function Roadmap() {
   const thisWeek = currentWeek(list);
   const doneCount = list.filter((t) => t.completed).length;
   const daysLeft = daysUntil(profile.data?.test_date);
-  const flat = (attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct, created_at: a.created_at }));
-  const details = weekDetails(list, startingEstimate(flat, startedAt), profile.data?.target_score ?? null, science);
+  const learn = learnAttempts(attempts.data ?? []);
+  const goal = profile.data?.target_score ?? null;
+  const estimate = compositeEstimate(sectionEstimates(learn))?.score ?? null;
+  const details = weekDetails(list, startingEstimate(learn, startedAt), goal, science, estimate === null ? null : { week: thisWeek, score: estimate });
   const detailOf = (w: number) => details.find((d) => d.week === w);
   const start = new Date(startedAt);
   const dateOf = (t: Task) => taskDate(start, t.week, t.type, list.filter((x) => x.week === t.week && x.type !== "full_test").indexOf(t), profile.data?.test_date);
-  const taskInfo = new globalThis.Map(list.map((t) => [t.id, { ...taskDetail(t, flat, science), date: shortDate(dateOf(t)) }]));
+  const taskInfo = new globalThis.Map(list.map((t) => [t.id, { ...taskDetail(t, learn, science), date: shortDate(dateOf(t)) }]));
   const now = details.find((d) => d.week === thisWeek);
   const nowTasks = list.filter((t) => t.week === thisWeek);
   const minutesLeft = nowTasks.filter((t) => !t.completed).reduce((n, t) => n + (taskInfo.get(t.id)?.minutes ?? 0), 0);
@@ -127,7 +130,7 @@ function Roadmap() {
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
             <Fact icon={MapPin} label={`Week ${thisWeek} focus`} value={now?.theme ?? "—"} />
             <Fact icon={Clock} label="Left this week" value={minutesLeft ? formatMinutes(minutesLeft) : "All done"} />
-            <Fact icon={Target} label="Checkpoint" value={now?.checkpoint ? `Aim for ${now.checkpoint} by week's end` : profile.data?.target_score ? "Answer 10+ questions to unlock" : "Set a goal score in Settings"} />
+            <Fact icon={Target} label="Checkpoint" value={now?.checkpoint ? `Aim for ${now.checkpoint} by week's end` : goal === null ? "Set a goal score in Settings" : estimate === null ? "Take the quick check to unlock" : `You're at your goal of ${goal}`} />
           </div>
           <div className="mt-5">
             <div className="mb-2 flex items-center justify-between text-sm"><span className="font-medium">Overall progress</span><span className="tabular-nums text-muted-foreground">{Math.round((doneCount / list.length) * 100)}%</span></div>
