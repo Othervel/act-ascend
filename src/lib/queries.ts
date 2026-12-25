@@ -97,3 +97,39 @@ export const roadmapQuery = (userId: string) =>
       return data ?? [];
     },
   });
+
+/** Every question column a student may read. correct_index and explanation come from submitAnswers or answerKeys. */
+export const QUESTION_COLUMNS = "id, subject, topic, difficulty, passage_id, question_text, choices, source_tag, created_at, figure, skill, category, qtype, position";
+
+export type AnswerKey = { correct_index: number; explanation: string | null };
+
+export type Answer = { question_id: string; selected: number | null; seconds?: number; confidence?: number | null };
+
+/** Saves answers; the database grades them and returns each attempt with its key (tests get no key until answerKeys). `selected: null` is a skip. */
+export async function submitAnswers(answers: Answer[], opts: { mode: string; session?: string | null }) {
+  const { data, error } = await supabase.rpc("submit_answers", { answers, p_mode: opts.mode, ...(opts.session ? { p_session: opts.session } : {}) });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Changes a saved test answer; the database regrades it. Only test answers can change. */
+export async function changeTestAnswer(attemptId: string, selected: number, seconds: number) {
+  const { error } = await supabase.rpc("change_test_answer", { p_attempt: attemptId, p_selected: selected, p_seconds: seconds });
+  if (error) throw error;
+}
+
+/** The student's own tag for why an answer was wrong, or null to clear it. */
+export async function tagMistake(attemptId: string, mistake: string | null) {
+  const { error } = await supabase.rpc("tag_mistake", { p_attempt: attemptId, p_mistake: mistake });
+  if (error) throw error;
+}
+
+/** Keys for questions the student has answered (admins: any question). Unanswered questions are left out. */
+export async function answerKeys(ids: string[]) {
+  const keys = new Map<string, AnswerKey>();
+  if (ids.length === 0) return keys;
+  const { data, error } = await supabase.rpc("question_keys", { ids });
+  if (error) throw error;
+  for (const k of data ?? []) keys.set(k.id, { correct_index: k.correct_index, explanation: k.explanation });
+  return keys;
+}

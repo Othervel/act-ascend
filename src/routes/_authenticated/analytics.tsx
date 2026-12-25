@@ -17,6 +17,7 @@ import {
   type LearnAttempt, type MasteryLevel, type TopicMastery,
 } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
+import { sectionScores } from "@/lib/sections";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/analytics")({
@@ -33,7 +34,7 @@ function Analytics() {
   const tests = useQuery({
     queryKey: ["test-sessions", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("sessions").select("id, type, finished_at, score_json").eq("user_id", user.id).in("type", ["diagnostic", "full_test"]).not("finished_at", "is", null).order("finished_at", { ascending: false }).limit(10);
+      const { data, error } = await supabase.from("sessions").select("id, type, finished_at, attempts(correct, questions(subject))").eq("user_id", user.id).in("type", ["diagnostic", "full_test"]).not("finished_at", "is", null).order("finished_at", { ascending: false }).limit(10);
       if (error) throw error;
       return data ?? [];
     },
@@ -137,7 +138,8 @@ function Analytics() {
         ) : (
           <ul className="divide-y divide-border">
             {(tests.data ?? []).map((t) => {
-              const composite = (t.score_json as { composite?: number | null } | null)?.composite;
+              // Scored from the database-graded answers, never from a score the browser sent.
+              const composite = sectionScores(t.attempts.map((a) => ({ correct: a.correct, subject: a.questions?.subject ?? "" }))).composite;
               return (
                 <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
                   <span><span className="font-medium">{TEST_LABEL[t.type] ?? t.type}</span> <span className="text-sm text-muted-foreground">{new Date(t.finished_at ?? "").toLocaleDateString()}</span></span>

@@ -11,15 +11,9 @@ import { topicAccuracy } from "@/lib/stats";
 import { dueReviews, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
 import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds, takesScience } from "@/lib/sections";
-import { packQuestions, type Pack } from "@/content/packs/types";
-import { diagEnglish } from "@/content/packs/diag-english";
-import { diagMath } from "@/content/packs/diag-math";
-import { diagReading } from "@/content/packs/diag-reading";
+import { supabase } from "@/integrations/supabase/client";
 import { dropUnfinished, unfinishedSets, type Unfinished } from "@/lib/unfinished";
 import { cn } from "@/lib/utils";
-
-// Only the diagnostic packs are needed here; importing the full pack index would pull every practice pack into this route.
-const DIAG_PACKS: readonly Pack[] = [diagMath, diagEnglish, diagReading];
 
 export const Route = createFileRoute("/_authenticated/practice/")({
   head: () => ({ meta: [{ title: `Practice — ${APP_NAME}` }, { name: "description", content: "Build a focused ACT practice set." }, { property: "og:title", content: `Practice — ${APP_NAME}` }, { property: "og:description", content: "Build a focused ACT practice set." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -79,6 +73,17 @@ function Practice() {
   const { user } = Route.useRouteContext();
   const counts = useQuery(questionCountsQuery(true));
   const attempts = useQuery(attemptsQuery(user.id));
+  // Section diagnostics are whatever diag-<subject> questions are loaded; packs (with their answers) stay on the server.
+  const diag = useQuery({
+    queryKey: ["diagnostic-counts"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("questions").select("source_tag").like("source_tag", "diag-%");
+      if (error) throw error;
+      const n = new Map<string, number>();
+      for (const r of data ?? []) n.set(r.source_tag ?? "", (n.get(r.source_tag ?? "") ?? 0) + 1);
+      return n;
+    },
+  });
   const profile = useQuery(profileQuery(user.id));
   const science = takesScience(profile.data?.weak_sections);
   const mine = topicAccuracy((attempts.data ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct })));
@@ -141,9 +146,8 @@ function Practice() {
         <p className="mt-1 text-sm text-muted-foreground">A fixed, timed test for one section with a full score report: difficulty, problem types, ACT categories and every skill.</p>
         <ul className="mt-4 grid gap-2 sm:grid-cols-3">
           {SUBJECTS.map((sub) => {
-            const pack = DIAG_PACKS.find((p) => p.id === `diag-${sub.id}`);
-            if (!pack) return null;
-            const n = packQuestions(pack).length;
+            const n = diag.data?.get(`diag-${sub.id}`) ?? 0;
+            if (n === 0) return null;
             return (
               <li key={sub.id}>
                 <Link to="/practice/session" search={{ subject: sub.id, topic: "all", difficulty: "mixed", count: n, mode: "diagnostic" }} className="lift flex h-full flex-col rounded-2xl bg-secondary px-4 py-3 hover:bg-lime hover:text-accent-foreground">
@@ -190,6 +194,7 @@ function Practice() {
           </div>
           <div className="grid content-start gap-4">
             <Step n={3} title="Number of questions">
+              {subject !== "math" && <p className="mb-3 text-sm text-muted-foreground">{SUBJECTS.find((x) => x.id === subject)?.label} keeps each passage's questions together, so a set can run longer than the number you pick.</p>}
               <div className="flex flex-wrap gap-2">{COUNTS.map((c) => <button key={c} aria-pressed={count === c} onClick={() => setCount(c)} className={cn("relative isolate h-11 w-14 rounded-full text-sm font-semibold", count === c ? "text-primary-foreground" : "bg-secondary")}>{count === c && <SlideMark group="practice-count" className="bg-primary" />}{c}</button>)}</div>
             </Step>
             <Step n={4} title="Mode">
@@ -200,7 +205,7 @@ function Practice() {
             ) : (
               <Button asChild size="lg" className="h-14 rounded-full text-base">
                 <Link to="/practice/session" search={{ subject, topic, difficulty, count, mode }}>
-                  Start {mode === "missed" ? "review" : `${Math.min(count, available)} questions`}
+                  Start {mode === "missed" ? "review" : subject === "math" ? `${Math.min(count, available)} questions` : `${Math.min(count, available)}+ questions`}
                 </Link>
               </Button>
             )}

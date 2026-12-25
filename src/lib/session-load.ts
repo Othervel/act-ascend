@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { allRows, attemptsQuery, bookmarkIdsQuery, EVERYDAY, profileQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, allRows, attemptsQuery, bookmarkIdsQuery, EVERYDAY, profileQuery } from "@/lib/queries";
 import { assembleSession, dueReviews, groupByPassage, learnAttempts, quickCheckNeeds, planSession, reviewSchedule } from "@/lib/learning";
 import { COMPOSITE_SECTIONS, takesScience, wholePassages } from "@/lib/sections";
 import { stillMissed } from "@/lib/stats";
@@ -8,7 +8,7 @@ import { SUBJECTS, type Subject } from "@/config/app";
 import { dropUnfinished, findUnfinished, type Unfinished } from "@/lib/unfinished";
 import type { PracticeSearch } from "@/lib/practice-search";
 
-const SELECT = "*, passages(title, body, figure_url)";
+const SELECT = `${QUESTION_COLUMNS}, passages(title, body, figure_url)`;
 const PASSAGE_SUBJECTS = new Set(["english", "reading", "science"]);
 const RECENT_DAYS = 3;
 const shuffle = <T,>(list: readonly T[]) => [...list].sort(() => Math.random() - 0.5);

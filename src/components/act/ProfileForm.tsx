@@ -9,9 +9,11 @@ import { Label } from "@/components/ui/label";
 import { SUBJECTS } from "@/config/app";
 import { cn } from "@/lib/utils";
 
+const localToday = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 const schema = z.object({
   name: z.string().trim().min(1, "Enter your first name").max(60),
-  test_date: z.string().min(1, "Pick your test date"),
+  test_date: z.string().min(1, "Pick your test date").refine((d) => d >= localToday(), "Pick a test date that hasn't passed yet").refine((d) => d <= "2035-12-31", "Pick a test date before 2036"),
   target_score: z.coerce.number().int().min(1, "Target must be 1–36").max(36, "Target must be 1–36"),
   daily_goal: z.coerce.number().int().min(5, "At least 5 a day").max(200, "200 max"),
 });

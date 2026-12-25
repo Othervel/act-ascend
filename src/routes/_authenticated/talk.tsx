@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs, SegmentedBar } from "@/components/act/ui";
 import { QUESTION_SELECT, QuestionCard } from "@/components/practice/QuestionCard";
+import { answerKeys } from "@/lib/queries";
 import { APP_NAME, subjectLabel } from "@/config/app";
 import { HELPER_AT, KIND_LABEL, talkFeedQuery, talkMeQuery, type FeedSort } from "@/lib/talk";
 
@@ -105,7 +106,8 @@ function OneQuestion({ id }: { id: string }) {
       ]);
       if (q.error) throw q.error;
       if (tried.error) throw tried.error;
-      return { q: q.data, tried: (tried.count ?? 0) > 0 };
+      const key = q.data ? (await answerKeys([id])).get(id) ?? null : null;
+      return { q: q.data ? { ...q.data, key } : null, tried: (tried.count ?? 0) > 0 };
     },
     staleTime: Infinity, // Answering it here must not restart the card.
   });

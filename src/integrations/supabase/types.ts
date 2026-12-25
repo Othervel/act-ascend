@@ -552,6 +552,22 @@ export type Database = {
         Returns: { id: string; parent_id: string | null; kind: string; body: string; status: string; nickname: string; helper: boolean; mine: boolean; helped: number; i_helped: boolean; created_at: string }[]
       }
       touch_presence: { Args: never; Returns: undefined }
+      question_keys: {
+        Args: { ids: string[] }
+        Returns: { id: string; correct_index: number; explanation: string | null }[]
+      }
+      submit_answers: {
+        Args: { answers: Json; p_session?: string; p_mode?: string }
+        Returns: { attempt_id: string; question_id: string; correct: boolean | null; correct_index: number | null; explanation: string | null }[]
+      }
+      change_test_answer: {
+        Args: { p_attempt: string; p_selected: number; p_seconds?: number }
+        Returns: undefined
+      }
+      tag_mistake: {
+        Args: { p_attempt: string; p_mistake: string | null }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

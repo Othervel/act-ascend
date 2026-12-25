@@ -13,7 +13,7 @@ import { CountUp, SlideMark } from "@/components/act/ui";
 import { ICON as BADGE_ICON } from "@/components/act/Badges";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
 import { badges, closestBadge } from "@/lib/badges";
-import { allRows, attemptsQuery, profileQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, allRows, attemptsQuery, profileQuery, submitAnswers, type AnswerKey } from "@/lib/queries";
 import { dailyProgress, localDay, pickDaily } from "@/lib/daily";
 import { learnAttempts, type LearnAttempt } from "@/lib/learning";
 import { parsePassage, sentenceAround } from "@/lib/passage";
@@ -117,8 +117,10 @@ export function DailyQuestion({ userId }: { userId: string }) {
 function Today({ userId, subject, today, learn, done, left, onPick }: { userId: string; subject: Subject; today: string; learn: LearnAttempt[]; done: LearnAttempt | undefined; left: Subject[]; onPick: (s: Subject) => void }) {
   const qc = useQueryClient();
   const [sel, setSel] = useState<number | null>(null);
-  const [answered, setAnswered] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [key, setKey] = useState<AnswerKey | null>(null);
+  const [correct, setCorrect] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const answered = key !== null;
   const [showPassage, setShowPassage] = useState(false);
   const q = useQuery({
     queryKey: ["daily-question", userId, subject, today],
@@ -129,7 +131,7 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       const rows = await allRows((from, to) => supabase.from("questions").select("id, source_tag, position").eq("subject", subject).or("source_tag.is.null,source_tag.not.like.diag-*").order("id").range(from, to));
       const row = pickDaily(rows, new Set(learn.map((a) => a.question_id)), today);
       if (!row) return null;
-      const { data, error } = await supabase.from("questions").select("*, passages(title, body, figure_url)").eq("id", row.id).single();
+      const { data, error } = await supabase.from("questions").select(`${QUESTION_COLUMNS}, passages(title, body, figure_url)`).eq("id", row.id).single();
       if (error) throw error;
       return data;
     },
@@ -143,7 +145,7 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
   const d = q.data;
   const choices = Array.isArray(d.choices) ? (d.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(d.subject, 1, choices.length);
-  const right = sel === d.correct_index;
+  const right = correct;
   const passage = d.passages;
   const short = passage !== null && passage.body.length <= SHORT_PASSAGE && !passage.figure_url;
   const box = Number(/^\[(\d+)\]/.exec(d.question_text)?.[1] ?? NaN);
@@ -151,12 +153,21 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
   const underline = "font-semibold underline decoration-lime-strong decoration-[3px] underline-offset-4";
 
   async function submit() {
-    if (sel === null) return;
-    setAnswered(true);
-    if (right) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
-    const { error } = await supabase.from("attempts").insert({ user_id: userId, question_id: d.id, selected_index: sel, correct: right, time_spent_sec: 0, mode: "daily" });
-    if (error) toast.error("Couldn't save your answer.");
-    else { setSaved(true); void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey }); }
+    if (sel === null || busy) return;
+    setBusy(true);
+    try {
+      // The database grades the answer and only then reveals the key.
+      const [row] = await submitAnswers([{ question_id: d.id, selected: sel }], { mode: "daily" });
+      if (!row || row.correct_index === null) throw new Error("No result");
+      setCorrect(!!row.correct);
+      setKey({ correct_index: row.correct_index, explanation: row.explanation });
+      if (row.correct) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
+      void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey });
+    } catch {
+      toast.error("Couldn't save your answer.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -180,11 +191,11 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       {d.figure && <img src={d.figure} alt="Figure for this question" className="mx-auto mt-4 max-h-64 w-full max-w-sm object-contain dark:invert" />}
       <ul className="mt-4 grid gap-2">
         {choices.map((c, k) => {
-          const isRight = answered && k === d.correct_index;
+          const isRight = answered && k === key?.correct_index;
           const isWrong = answered && k === sel && !isRight;
           return (
             <li key={k}>
-              <button type="button" disabled={answered} aria-pressed={sel === k} onClick={() => { play("tick"); setSel(k); }} className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-[background-color,transform] active:scale-[.99]", isRight ? "animate-pop bg-lime text-accent-foreground" : isWrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
+              <button type="button" disabled={answered || busy} aria-pressed={sel === k} onClick={() => { play("tick"); setSel(k); }} className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-[background-color,transform] active:scale-[.99]", isRight ? "animate-pop bg-lime text-accent-foreground" : isWrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
                 <span className="font-bold">{letters[k]}</span><MathText text={c} />
                 {isRight && <Check aria-label="Correct answer" className="ml-auto h-4 w-4 shrink-0" />}
               </button>
@@ -196,13 +207,13 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
         <div className="animate-rise mt-4 grid gap-4">
           <div className="rounded-2xl bg-secondary p-4 text-sm">
             <p className="text-base font-semibold">{right ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
-            {d.explanation && <Explanation text={withLetters(d.explanation, letters)} className="mt-2" />}
-            {saved && <TalkThread questionId={d.id} />}
+            {key?.explanation && <Explanation text={withLetters(key.explanation, letters)} className="mt-2" />}
+            {answered && <TalkThread questionId={d.id} />}
           </div>
           <More left={left} onPick={onPick} />
         </div>
       ) : (
-        <div className="mt-auto pt-4"><Button size="lg" className="w-full rounded-full sm:w-auto sm:px-10" disabled={sel === null} onClick={() => void submit()}>Check answer</Button></div>
+        <div className="mt-auto pt-4"><Button size="lg" className="w-full rounded-full sm:w-auto sm:px-10" disabled={sel === null || busy} onClick={() => void submit()}>{busy ? "Checking…" : "Check answer"}</Button></div>
       )}
     </div>
   );

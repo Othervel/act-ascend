@@ -4,7 +4,6 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Eye, EyeOff, Flag, Flame, Keyboard, ListChecks, Map as MapIcon, Maximize2, MessageSquareWarning, Minimize2, PartyPopper, Timer, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { TablesInsert } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, Panel, PillTabs } from "@/components/act/ui";
@@ -23,7 +22,8 @@ import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search"
 import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
 import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/session-load";
 import { CONFIDENCE_LEVELS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
-import { bookmarkIdsQuery, roadmapQuery } from "@/lib/queries";
+import { answerKeys, bookmarkIdsQuery, changeTestAnswer, submitAnswers, tagMistake, type Answer, type AnswerKey } from "@/lib/queries";
+import { roadmapQuery } from "@/lib/queries";
 import { dropUnfinished, saveUnfinished } from "@/lib/unfinished";
 import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
@@ -106,9 +106,10 @@ type Entry = {
   /** Practice: answered and revealed. Test: its section is finished. */
   done: boolean;
   note: "follow-up" | "harder" | null;
+  /** The answer key, from the database once it has graded this answer (tests: at the end). */
+  key: AnswerKey | null;
 };
-const blank = (): Entry => ({ selected: null, crossed: [], flagged: false, confidence: null, mistake: null, attemptId: null, saved: undefined, seconds: 0, done: false, note: null });
-type AttemptRow = Pick<TablesInsert<"attempts">, "question_id" | "selected_index" | "correct" | "time_spent_sec" | "confidence">;
+const blank = (): Entry => ({ selected: null, crossed: [], flagged: false, confidence: null, mistake: null, attemptId: null, saved: undefined, seconds: 0, done: false, note: null, key: null });
 
 function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: string; initial: LoadedSession; onRestart: () => void }) {
   const qc = useQueryClient();
@@ -128,6 +129,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const [hideTimer, setHideTimer] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [deadline, setDeadline] = useState<number | null>(null);
+  const [grading, setGrading] = useState(false);
+  const [scored, setScored] = useState<"pending" | "ok" | "error">("pending");
   const [now, setNow] = useState(() => Date.now());
   // Entries live in a ref so async saves always read the latest answer; `render` repaints after each change.
   const store = useRef((back?.entries ?? {}) as Record<string, Entry>);
@@ -159,10 +162,11 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const sectionStart = (k: number) => { let a = k; while (a > 0 && list[a - 1]?.subject === list[k]?.subject) a--; return a; };
   const sectionEnd = (k: number) => { let b = k; while (b < list.length && list[b]?.subject === list[k]?.subject) b++; return b; };
   const remaining = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
-  const results: Result[] = list.flatMap((x) => {
+  const collect = (): Result[] => list.flatMap((x) => {
     const en = store.current[x.id];
-    return en?.done ? [{ id: x.id, selected: en.selected, subject: x.subject, topic: x.topic, difficulty: x.difficulty, correct: en.selected === x.correct_index, seconds: en.seconds, confidence: en.confidence, mistake: en.mistake }] : [];
+    return en?.done ? [{ id: x.id, selected: en.selected, subject: x.subject, topic: x.topic, difficulty: x.difficulty, correct: en.key !== null && en.selected === en.key.correct_index, seconds: en.seconds, confidence: en.confidence, mistake: en.mistake }] : [];
   });
+  const results = collect();
 
   // Keeps the student's place on this device. Read through a ref so late answer saves and the unmount see the latest state.
   const save = useRef(() => {});
@@ -229,24 +233,34 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once when the clock reaches zero
   }, [remaining]);
 
-  useEffect(() => {
-    if (!over) return;
+  // At the end, wait for every save, then (tests) fetch the keys the database kept back, and score from them.
+  async function scoreSet() {
+    setScored("pending");
     closed.current = true;
     dropUnfinished(userId, s);
-    const score = sectionScores(results);
     if (quickCheck) setPlan("building");
-    void Promise.allSettled(inflight.current).then(async () => {
-      await qc.invalidateQueries({ queryKey: ["attempts", userId] });
-      if (quickCheck) {
-        try {
-          // A first check builds the first plan. An existing plan is left alone: rebuilding clears ticked-off tasks.
-          if ((await qc.fetchQuery({ ...roadmapQuery(userId), staleTime: 0 })).length === 0) await buildPlan(qc, userId);
-          setPlan("ready");
-        } catch { setPlan("none"); }
-      }
-      const id = await sessionId.current;
-      if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString(), score_json: score }).eq("id", id);
-    });
+    await Promise.allSettled(inflight.current);
+    try {
+      if (test) for (const [id, key] of await answerKeys(list.map((x) => x.id))) patch(id, { key });
+    } catch {
+      setScored("error");
+      if (quickCheck) setPlan("none");
+      return;
+    }
+    setScored("ok");
+    await qc.invalidateQueries({ queryKey: ["attempts", userId] });
+    if (quickCheck) {
+      try {
+        // A first check builds the first plan. An existing plan is left alone: rebuilding clears ticked-off tasks.
+        if ((await qc.fetchQuery({ ...roadmapQuery(userId), staleTime: 0 })).length === 0) await buildPlan(qc, userId);
+        setPlan("ready");
+      } catch { setPlan("none"); }
+    }
+    const id = await sessionId.current;
+    if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString(), score_json: sectionScores(collect()) }).eq("id", id);
+  }
+  useEffect(() => {
+    if (over) void scoreSet();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the set ends
   }, [over]);
 
@@ -295,25 +309,29 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     return p;
   }
 
-  async function insertAttempts(rows: AttemptRow[]): Promise<string[]> {
-    const session_id = await getSessionId();
-    const full = rows.map((r) => ({ ...r, user_id: userId, mode: s.mode, session_id }));
-    let res = await supabase.from("attempts").insert(full).select("id");
-    // Until migration 0008 is applied there's no confidence column: keep the answer, drop the rating.
-    if (res.error && full.some((r) => r.confidence != null) && /confidence|column/i.test(res.error.message)) {
-      res = await supabase.from("attempts").insert(full.map(({ confidence: _drop, ...r }) => r)).select("id");
+  /** Saves answers; the database grades them. Resolves to the graded rows, or null if saving failed. */
+  async function send(rows: Answer[]) {
+    try {
+      const session = await getSessionId();
+      return await submitAnswers(rows, { mode: s.mode, session });
+    } catch (err) {
+      toast.error(err instanceof Error && err.message.startsWith("Too many") ? err.message : "Couldn't save your answer.");
+      return null;
     }
-    if (res.error) { toast.error("Couldn't save your answer."); return []; }
-    return (res.data ?? []).map((r) => r.id);
   }
 
   // ---- practice
 
   async function submit(selected: number | null, confidence: Confidence | null) {
-    if (!cur || e.done) return;
+    if (!cur || e.done || grading) return;
     const item = cur;
-    const correct = selected === item.correct_index;
     const seconds = e.seconds + Math.round((Date.now() - start.current) / 1000);
+    // The database grades the answer and only then sends back the key.
+    setGrading(true);
+    const row = (await track(send([{ question_id: item.id, selected, seconds, confidence }])))?.[0];
+    setGrading(false);
+    if (!row || row.correct_index === null) return;
+    const correct = row.correct === true;
     let note: Entry["note"] = null;
     let nextList = list;
     const used = new Set(list.map((x) => x.id));
@@ -339,23 +357,17 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
       }
     }
     if (nextList !== list) setList(nextList);
-    patch(item.id, { selected, confidence, done: true, seconds, note });
+    patch(item.id, { selected, confidence, done: true, seconds, note, attemptId: row.attempt_id, key: { correct_index: row.correct_index, explanation: row.explanation } });
     if (!correct) { play("wrong"); setCombo(0); }
     else { const n = combo + 1; setCombo(n); play(n >= 3 && (n === 3 || n % 5 === 0) ? "combo" : "correct"); }
-    const [id] = await track(insertAttempts([{ question_id: item.id, selected_index: selected, correct, time_spent_sec: seconds, confidence }]));
-    if (!id) return;
-    patch(item.id, { attemptId: id });
-    const tagged = get(item.id).mistake;
-    if (tagged) void track(Promise.resolve(supabase.from("attempts").update({ mistake: tagged }).eq("id", id)));
   }
 
   async function tag(kind: MistakeType) {
     if (!cur) return;
     const next = e.mistake === kind ? null : kind;
     patch(cur.id, { mistake: next });
-    if (!e.attemptId) return; // Saved once the answer's own save finishes.
-    const { error } = await supabase.from("attempts").update({ mistake: next }).eq("id", e.attemptId);
-    if (error) toast.error("Couldn't save that tag.");
+    if (!e.attemptId) return;
+    try { await tagMistake(e.attemptId, next); } catch { toast.error("Couldn't save that tag."); }
   }
 
   function next() {
@@ -370,14 +382,12 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     const run = async () => {
       const en = get(item.id);
       if (en.selected === null || en.selected === en.saved) return;
-      const correct = en.selected === item.correct_index;
       patch(item.id, { saved: en.selected });
       if (en.attemptId) {
-        const { error } = await supabase.from("attempts").update({ selected_index: en.selected, correct, time_spent_sec: en.seconds }).eq("id", en.attemptId);
-        if (error) toast.error("Couldn't save your answer.");
+        try { await changeTestAnswer(en.attemptId, en.selected, en.seconds); } catch { toast.error("Couldn't save your answer."); }
       } else {
-        const [id] = await insertAttempts([{ question_id: item.id, selected_index: en.selected, correct, time_spent_sec: en.seconds, confidence: null }]);
-        if (id) patch(item.id, { attemptId: id });
+        const row = (await send([{ question_id: item.id, selected: en.selected, seconds: en.seconds }]))?.[0];
+        if (row) patch(item.id, { attemptId: row.attempt_id });
       }
     };
     const p = (saves.current.get(item.id) ?? Promise.resolve()).then(run);
@@ -416,7 +426,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     setShowNav(false);
     if (b >= list.length) setOver(true);
     else { setFloor(b); setI(b); }
-    if (unanswered.length) void track(insertAttempts(unanswered.map((x) => ({ question_id: x.id, selected_index: null, correct: false, time_spent_sec: get(x.id).seconds, confidence: null }))));
+    if (unanswered.length) void track(send(unanswered.map((x) => ({ question_id: x.id, selected: null, seconds: get(x.id).seconds }))));
   }
 
   // ---- shared
@@ -445,10 +455,18 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   }
 
   if (over || !cur) {
+    if (scored === "error")
+      return (
+        <Panel className="grid justify-items-start gap-3">
+          <p className="text-destructive">Couldn't load your results.</p>
+          <Button className="rounded-full" onClick={() => void scoreSet()}>Try again</Button>
+        </Panel>
+      );
+    if (scored === "pending") return <Panel aria-busy="true"><p className="font-medium">Scoring your answers…</p><Skeleton className="mt-4 h-40 rounded-3xl" /></Panel>;
     if (sectionDiag)
       return (
         <div className="grid gap-4">
-          <DiagnosticReport subject={s.subject as Subject} questions={list} answers={results} />
+          <DiagnosticReport subject={s.subject as Subject} questions={list.map((x) => ({ ...x, correct_index: get(x.id).key?.correct_index ?? -1, explanation: get(x.id).key?.explanation ?? null }))} answers={results} />
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>
             <Button asChild variant="outline" className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
@@ -465,7 +483,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const letters = choiceLetters(cur.subject, number, choices.length);
   const lesson = lessonFor(cur.subject, cur.topic, cur.skill);
   const covered = !test && predict && !e.done && !revealed;
-  const correct = e.selected === cur.correct_index;
+  const correct = e.key !== null && e.selected === e.key.correct_index;
   const bookmarked = bookmarks.data?.has(cur.id) ?? false;
   const suggestion = e.done && !correct ? suggestMistake({ selected: e.selected, time: e.seconds, subject: cur.subject, confidence: e.confidence }) : null;
   const section = list.slice(secStart, secEnd);
@@ -599,7 +617,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
             <ul className="mt-5 grid gap-2">
               {choices.map((c, k) => {
                 const isX = e.crossed.includes(k);
-                const right = !test && e.done && k === cur.correct_index;
+                const right = !test && e.done && k === e.key?.correct_index;
                 const wrong = !test && e.done && k === e.selected && !right;
                 const state = !test && e.done
                   ? right ? "bg-lime text-accent-foreground" : wrong ? "bg-destructive/15" : "bg-secondary"
@@ -625,7 +643,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               {!correct && e.confidence === 3 && <p className="text-sm">You were sure, so this is worth a close look. It goes to the front of your review queue.</p>}
               {e.note === "follow-up" && <p className="text-sm">Another {cur.topic} question is coming up in this set.</p>}
               {e.note === "harder" && <p className="text-sm">Three in a row on {cur.topic}. The next one is a step harder.</p>}
-              {cur.explanation && <Explanation text={withLetters(cur.explanation, letters)} />}
+              {e.key?.explanation && <Explanation text={withLetters(e.key.explanation, letters)} />}
             </div>
           )}
 
@@ -659,12 +677,12 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
               <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0">
                 {CONFIDENCE_LEVELS.map((l) => (
-                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
+                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null || grading} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="mt-5 flex justify-end"><Button className="rounded-full" disabled={e.selected === null} onClick={() => void submit(e.selected, null)}>Submit</Button></div>
+            <div className="mt-5 flex justify-end"><Button className="rounded-full" disabled={e.selected === null || grading} onClick={() => void submit(e.selected, null)}>{grading ? "Checking…" : "Submit"}</Button></div>
           )}
         </Panel>
         {cur.subject === "math" && calc.panel}

@@ -10,16 +10,17 @@ import { Explanation } from "@/components/act/Explanation";
 import { PassageView } from "@/components/act/PassageView";
 import { TalkThread } from "@/components/practice/TalkThread";
 import { choiceLetters, subjectLabel } from "@/config/app";
-import { bookmarkIdsQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, bookmarkIdsQuery, submitAnswers, type AnswerKey } from "@/lib/queries";
 import type { ReviewItem } from "@/lib/learning";
 import { withLetters } from "@/lib/explain";
 import { sentenceAround } from "@/lib/passage";
 import { play } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
-export const QUESTION_SELECT = "id, subject, topic, difficulty, question_text, choices, correct_index, explanation, figure, passage_id, passages(title, body, figure_url)";
+/** Students can't read answer keys from questions: callers add `key` from answerKeys (questions already answered). */
+export const QUESTION_SELECT = `${QUESTION_COLUMNS}, passages(title, body, figure_url)`;
 
-export type QuestionRow = { id: string; subject: string; topic: string; difficulty: string; question_text: string; choices: unknown; correct_index: number; explanation: string | null; figure: string | null; passage_id: string | null; passages: { title: string; body: string; figure_url: string | null } | null };
+export type QuestionRow = { id: string; subject: string; topic: string; difficulty: string; question_text: string; choices: unknown; key: AnswerKey | null; figure: string | null; passage_id: string | null; passages: { title: string; body: string; figure_url: string | null } | null };
 
 /** One question to try again, with its answer, explanation and talk. `revealed` starts it open and answered. */
 export function QuestionCard({ q, item, userId, saved = false, revealed = false, startOpen = revealed, mode = "review" }: { q: QuestionRow; item?: ReviewItem | undefined; userId: string; saved?: boolean; revealed?: boolean; startOpen?: boolean; mode?: "review" | "untimed" }) {
@@ -30,21 +31,33 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
   // The talk opens once an answer is on record, so it never spoils a question.
   const [talk, setTalk] = useState(revealed);
   const [showPassage, setShowPassage] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [key, setKey] = useState<AnswerKey | null>(q.key);
   const choices = Array.isArray(q.choices) ? (q.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(q.subject, 1, choices.length);
-  const correct = sel === q.correct_index;
+  const correct = key !== null && sel === key.correct_index;
   const box = q.subject === "english" ? Number(/^\[(\d+)\]/.exec(q.question_text)?.[1] ?? NaN) : NaN;
   const around = q.passages && !Number.isNaN(box) ? sentenceAround(q.passages.body, box) : null;
   const sentence = around?.text ? around : null; // Questions about a whole passage have nothing underlined.
   const next = item && item.due > Date.now() ? new Date(item.due).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null;
 
   async function check() {
-    if (sel === null) return;
-    setChecked(true);
-    play(correct ? "correct" : "wrong");
-    const { error } = await supabase.from("attempts").insert({ user_id: userId, question_id: q.id, selected_index: sel, correct, time_spent_sec: 0, mode });
-    if (error) toast.error("Couldn't save your answer.");
-    else { setTalk(true); void qc.invalidateQueries({ queryKey: ["attempts", userId] }); }
+    if (sel === null || busy) return;
+    setBusy(true);
+    try {
+      // The database grades the answer and sends back the key.
+      const [row] = await submitAnswers([{ question_id: q.id, selected: sel }], { mode });
+      if (!row || row.correct_index === null) throw new Error("No result");
+      setKey({ correct_index: row.correct_index, explanation: row.explanation });
+      setChecked(true);
+      setTalk(true);
+      play(row.correct ? "correct" : "wrong");
+      void qc.invalidateQueries({ queryKey: ["attempts", userId] });
+    } catch {
+      toast.error("Couldn't save your answer.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function unsave() {
@@ -92,7 +105,7 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
             {q.figure && <img src={q.figure} alt="Figure for this question" className="mx-auto max-h-72 w-full max-w-md object-contain dark:invert" />}
             <ul className="grid gap-2">
               {choices.map((c, k) => {
-                const right = checked && k === q.correct_index;
+                const right = checked && k === key?.correct_index;
                 const wrong = checked && k === sel && !right;
                 return (
                   <li key={k}>
@@ -106,12 +119,12 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
             {checked ? (
               <div className="animate-rise grid gap-2 rounded-2xl bg-secondary p-4">
                 <p className="font-semibold">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" ? "Correct. It will come back after a longer gap." : "Correct.") : "Not yet. It comes back tomorrow."}</p>
-                {q.explanation && <Explanation text={withLetters(q.explanation, letters)} />}
+                {key?.explanation && <Explanation text={withLetters(key.explanation, letters)} />}
               </div>
             ) : (
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="ghost" className="rounded-full" onClick={() => { setChecked(true); setTalk(mode === "review"); }} disabled={sel !== null}>Show the answer</Button>
-                <Button className="rounded-full" disabled={sel === null} onClick={() => void check()}>Check</Button>
+                {key && <Button variant="ghost" className="rounded-full" onClick={() => { setChecked(true); setTalk(mode === "review"); }} disabled={sel !== null}>Show the answer</Button>}
+                <Button className="rounded-full" disabled={sel === null || busy} onClick={() => void check()}>{busy ? "Checking…" : "Check"}</Button>
               </div>
             )}
             {checked && talk && <TalkThread questionId={q.id} startOpen={revealed || mode === "untimed"} />}
