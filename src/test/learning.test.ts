@@ -106,8 +106,8 @@ describe("score estimate", () => {
     expect(rawToScale(2)).toBe(36);
   });
   it("needs ten answers in a section", () => {
-    expect(sectionEstimates(many(9, { correct: true }))).toEqual([]);
-    expect(sectionEstimates(many(10, { correct: true }))).toHaveLength(1);
+    expect(sectionEstimates(many(4, { correct: true }))).toEqual([]);
+    expect(sectionEstimates(many(5, { correct: true }))).toHaveLength(1);
   });
   it("rises with accuracy and difficulty, and narrows with more answers", () => {
     const score = (list: LearnAttempt[]) => sectionEstimates(list)[0]!;

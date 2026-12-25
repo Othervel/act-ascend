@@ -473,7 +473,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           </div>
         </div>
       );
-    return <SessionResults search={s} results={results} plan={plan} onRestart={onRestart} />;
+    return <SessionResults userId={userId} search={s} results={results} plan={plan} onRestart={onRestart} />;
   }
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];

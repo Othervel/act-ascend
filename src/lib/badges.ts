@@ -1,19 +1,28 @@
 import { SUBJECTS } from "@/config/app";
-import { currentStreak } from "./stats";
+import { dailyTotals } from "./daily";
+import { personalBests } from "./stats";
 import { HELPER_AT } from "./talk";
 import { activeDays, reviewsDone, type LearnAttempt } from "./learning";
 
 /** Badges are worked out from a student's answers each time, so there's nothing extra to store or keep in sync. */
 export type BadgeId =
   | "first" | "fifty" | "hundred" | "five-hundred" | "streak-3" | "streak-7" | "steady" | "sharpshooter" | "heavy-lifter" | "comeback"
-  | "reviewer" | "calibrated" | "well-rounded" | "rising" | "diagnosed" | "test-runner" | "topic-master" | "daily" | "helper";
-export type Badge = { id: BadgeId; title: string; body: string; earned: boolean; have: number; need: number };
+  | "reviewer" | "calibrated" | "well-rounded" | "rising" | "diagnosed" | "test-runner" | "topic-master" | "helper"
+  | "thousand" | "streak-30" | DailyBadge;
+type DailyBadge = "daily" | "daily-3" | "daily-7" | "daily-30" | "daily-four" | "daily-right" | "daily-english" | "daily-math" | "daily-reading" | "daily-science";
+export type Badge = { id: BadgeId; title: string; body: string; earned: boolean; have: number; need: number; daily?: boolean };
+
+/** The unearned badge a student is furthest along on. */
+export const closestBadge = (list: readonly Badge[]) => list.filter((b) => !b.earned).sort((a, b) => b.have / b.need - a.have / a.need)[0];
 
 const pct = (list: readonly LearnAttempt[]) => (list.length ? (list.filter((a) => a.correct).length / list.length) * 100 : 0);
 
 export function badges(answers: readonly LearnAttempt[], now = new Date(), helped: number | null = null): Badge[] {
   const total = answers.length;
-  const streak = currentStreak(answers.map((a) => a.created_at), now);
+  // The longest run, not the current one, so a badge stays earned after a day off.
+  const streak = personalBests(answers).streak;
+  const d = dailyTotals(answers);
+  const dailyStreak = personalBests(answers.filter((a) => a.mode === "daily")).streak;
   const chrono = [...answers].sort((a, b) => a.created_at.localeCompare(b.created_at));
   let run = 0, bestRun = 0;
   for (const a of chrono) { run = a.correct ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
@@ -39,8 +48,10 @@ export function badges(answers: readonly LearnAttempt[], now = new Date(), helpe
     b("fifty", "Warmed up", "Answer 50 questions", total, 50),
     b("hundred", "Century", "Answer 100 questions", total, 100),
     b("five-hundred", "Question machine", "Answer 500 questions", total, 500),
+    b("thousand", "Four digits", "Answer 1,000 questions", total, 1000),
     b("streak-3", "On fire", "Practice 3 days in a row", streak, 3),
     b("streak-7", "Week warrior", "Practice 7 days in a row", streak, 7),
+    b("streak-30", "Iron habit", "Practice 30 days in a row", streak, 30),
     b("steady", "Steady", "Practice on 5 of the last 7 days", activeDays(answers, 7, now.getTime()), 5),
     b("sharpshooter", "Sharpshooter", "Get 10 right in a row", bestRun, 10),
     b("heavy-lifter", "Heavy lifter", "Get 10 hard questions right", answers.filter((a) => a.correct && a.difficulty === "hard").length, 10),
@@ -52,7 +63,18 @@ export function badges(answers: readonly LearnAttempt[], now = new Date(), helpe
     b("diagnosed", "Know your score", "Finish a diagnostic", has("diagnostic") ? 1 : 0, 1),
     b("test-runner", "Test runner", "Take a full-length practice test", has("full_test") ? 1 : 0, 1),
     b("topic-master", "Topic master", "80%+ on 20 questions in one topic", mastered ? 1 : 0, 1),
-    b("daily", "Daily habit", "Answer a question of the day", has("daily") ? 1 : 0, 1),
     ...(helped === null ? [] : [b("helper", "Helper", `Have ${HELPER_AT} people say you helped them in ACT Talk`, helped, HELPER_AT)]),
+    ...[
+      b("daily", "First daily", "Answer a daily question", d.count, 1),
+      b("daily-3", "Three-peat", "Answer a daily question 3 days in a row", dailyStreak, 3),
+      b("daily-7", "Full week", "Answer a daily question 7 days in a row", dailyStreak, 7),
+      b("daily-30", "Every day counts", "Answer a daily question 30 days in a row", dailyStreak, 30),
+      b("daily-four", "Grand slam", "Do all four sections' dailies in one day", d.sectionsInADay, 4),
+      b("daily-right", "Bright start", "Get 25 daily questions right", d.right, 25),
+      b("daily-english", "Wordsmith", "Answer 10 English dailies", d.bySubject.english, 10),
+      b("daily-math", "Number cruncher", "Answer 10 Math dailies", d.bySubject.math, 10),
+      b("daily-reading", "Bookworm", "Answer 10 Reading dailies", d.bySubject.reading, 10),
+      b("daily-science", "Lab regular", "Answer 10 Science dailies", d.bySubject.science, 10),
+    ].map((x) => ({ ...x, daily: true })),
   ];
 }

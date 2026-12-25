@@ -1,16 +1,14 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { QUESTION_COLUMNS, allRows, attemptsQuery, bookmarkIdsQuery, profileQuery } from "@/lib/queries";
-import { assembleSession, dueReviews, groupByPassage, learnAttempts, planSession, reviewSchedule } from "@/lib/learning";
-import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, takesScience, wholePassages } from "@/lib/sections";
+import { QUESTION_COLUMNS, allRows, attemptsQuery, bookmarkIdsQuery, EVERYDAY, profileQuery } from "@/lib/queries";
+import { assembleSession, dueReviews, groupByPassage, learnAttempts, quickCheckNeeds, planSession, reviewSchedule } from "@/lib/learning";
+import { COMPOSITE_SECTIONS, takesScience, wholePassages } from "@/lib/sections";
 import { stillMissed } from "@/lib/stats";
 import { SUBJECTS, type Subject } from "@/config/app";
 import { dropUnfinished, findUnfinished, type Unfinished } from "@/lib/unfinished";
 import type { PracticeSearch } from "@/lib/practice-search";
 
 const SELECT = `${QUESTION_COLUMNS}, passages(title, body, figure_url)`;
-// Diagnostic questions stay out of everyday practice so the diagnostic is still fresh when a student takes it.
-const NOT_DIAGNOSTIC = "source_tag.is.null,source_tag.not.like.diag-*";
 const PASSAGE_SUBJECTS = new Set(["english", "reading", "science"]);
 const RECENT_DAYS = 3;
 const shuffle = <T,>(list: readonly T[]) => [...list].sort(() => Math.random() - 0.5);
@@ -58,7 +56,7 @@ export async function loadSession(s: PracticeSearch, userId: string, qc: QueryCl
     const [reviews, candidates] = await Promise.all([
       byIds(plan.reviews.map((r) => r.question_id)),
       topics.length
-        ? allRows((from, to) => questionRows().in("topic", topics).or(NOT_DIAGNOSTIC).order("id").range(from, to))
+        ? allRows((from, to) => questionRows().in("topic", topics).or(EVERYDAY).order("id").range(from, to))
         : Promise.resolve([]),
     ]);
     return assembleSession(plan, reviews, candidates, s.count, recent);
@@ -69,13 +67,17 @@ export async function loadSession(s: PracticeSearch, userId: string, qc: QueryCl
     return { questions: data ?? [], pool: [] };
   }
   if (s.mode === "diagnostic" || s.mode === "full_test") {
-    const science = s.mode !== "full_test" || takesScience((await qc.fetchQuery(profileQuery(userId)))?.weak_sections);
+    const [rows, profile] = await Promise.all([s.mode === "full_test" ? [] : qc.fetchQuery(attemptsQuery(userId)), qc.fetchQuery(profileQuery(userId))]);
+    const science = takesScience(profile?.weak_sections);
+    const learn = learnAttempts(rows);
+    const needs = quickCheckNeeds(learn, science);
+    const seen = new Set(learn.map((a) => a.question_id));
     const sets = await Promise.all(
-      SUBJECTS.filter((sub) => science || COMPOSITE_SECTIONS.includes(sub.id)).map(async (sub) => {
-        const data = await allRows((from, to) => questionRows().eq("subject", sub.id).or(NOT_DIAGNOSTIC).order("id").range(from, to));
+      SUBJECTS.filter((sub) => (s.mode === "full_test" ? science || COMPOSITE_SECTIONS.includes(sub.id) : needs[sub.id] > 0)).map(async (sub) => {
+        const data = await allRows((from, to) => questionRows().eq("subject", sub.id).or(EVERYDAY).order("id").range(from, to));
         if (s.mode === "full_test") return wholePassages(data, sub.questions);
         // The quick all-section check takes a few loose questions per section; whole passages would make it long.
-        return shuffle(data).slice(0, DIAGNOSTIC_PER_SECTION).sort((a, b) => (a.passage_id ?? "").localeCompare(b.passage_id ?? "") || (a.position ?? 0) - (b.position ?? 0));
+        return shuffle(data).sort((a, b) => Number(seen.has(a.id)) - Number(seen.has(b.id))).slice(0, needs[sub.id]).sort((a, b) => (a.passage_id ?? "").localeCompare(b.passage_id ?? "") || (a.position ?? 0) - (b.position ?? 0));
       }),
     );
     return { questions: sets.flat(), pool: [] };
@@ -96,7 +98,7 @@ export async function loadSession(s: PracticeSearch, userId: string, qc: QueryCl
     const rows = (await byIds(ids)).filter((q) => (s.subject === "all" || q.subject === s.subject) && (s.topic === "all" || q.topic === s.topic) && (s.difficulty === "mixed" || q.difficulty === s.difficulty)).slice(0, 300);
     return { questions: groupByPassage(rows), pool: [] };
   }
-  const all = await allRows((from, to) => filtered().or(NOT_DIAGNOSTIC).order("id").range(from, to));
+  const all = await allRows((from, to) => filtered().or(EVERYDAY).order("id").range(from, to));
   const questions = PASSAGE_SUBJECTS.has(s.subject) ? wholePassages(all, s.count) : shuffle(all).slice(0, s.count);
   const used = new Set(questions.map((q) => q.id));
   return { questions, pool: all.filter((q) => !used.has(q.id)) };

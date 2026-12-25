@@ -1,5 +1,5 @@
 import { SUBJECTS, TOPICS, type Subject } from "@/config/app";
-import { COMPOSITE_SECTIONS, perQuestionSeconds, rawToScale } from "@/lib/sections";
+import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, perQuestionSeconds, rawToScale } from "@/lib/sections";
 
 /**
  * The learning model behind practice, review and the dashboard. Everything here is
@@ -265,7 +265,7 @@ export function ability(items: readonly { correct: boolean; difficulty: string |
 
 const abilityToScale = (theta: number) => rawToScale(FORM_MIX.reduce((sum, [b, share]) => sum + share * sigmoid(theta - b), 0));
 
-export const MIN_FOR_ESTIMATE = 10;
+export const MIN_FOR_ESTIMATE = DIAGNOSTIC_PER_SECTION;
 const ESTIMATE_WINDOW = 80;
 
 export type SectionEstimate = { subject: Subject; label: string; score: number; low: number; high: number; answered: number };
@@ -289,6 +289,16 @@ export function compositeEstimate(sections: readonly SectionEstimate[]) {
   if (core.some((s) => !s)) return null;
   const avg = (pick: (s: SectionEstimate) => number) => Math.round(core.reduce((n, s) => n + pick(s!), 0) / core.length);
   return { score: avg((s) => s.score), low: avg((s) => s.low), high: avg((s) => s.high) };
+}
+
+/**
+ * How many questions the quick check asks per section. A student who has started but has no composite yet
+ * gets only what's missing for one; everyone else gets the full check.
+ */
+export function quickCheckNeeds(list: readonly LearnAttempt[], science: boolean): Record<Subject, number> {
+  const missing = (id: string) => Math.max(0, MIN_FOR_ESTIMATE - list.filter((a) => a.subject === id).length);
+  const topUp = list.length > 0 && COMPOSITE_SECTIONS.some((id) => missing(id) > 0);
+  return Object.fromEntries(SUBJECTS.map((s) => [s.id, !topUp ? MIN_FOR_ESTIMATE : COMPOSITE_SECTIONS.includes(s.id) || science ? missing(s.id) : 0])) as Record<Subject, number>;
 }
 
 /** Estimates as they stood at the end of each of the last `weeks` weeks, oldest first. */

@@ -11,18 +11,19 @@ import { LEVEL_TONE, WeaknessRadar } from "@/components/act/WeaknessRadar";
 import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { EstimateTrend } from "@/components/act/EstimateTrend";
 import { Badges } from "@/components/act/Badges";
+import { SUBJECT_ICON } from "@/components/act/subject-icons";
 import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
 import { useTalkMe } from "@/lib/talk";
 import { badges } from "@/lib/badges";
 import { accuracy, currentStreak, daysUntil, lastSevenDays } from "@/lib/stats";
 import {
   activeDays, calibration, compositeEstimate, dueReviews, estimateHistory, learnAttempts, MASTERY_LABEL, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile,
-  planSession, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, studyMinutes, targetDifficulty, topicMastery,
+  planSession, quickCheckNeeds, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, studyMinutes, targetDifficulty, topicMastery,
   type LearnAttempt, type SectionEstimate, type SessionPlan, type TopicMastery,
 } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
-import { takesScience } from "@/lib/sections";
+import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds, takesScience } from "@/lib/sections";
 import { currentWeek, startingEstimate, taskDetail, taskSearch, weekDetails } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -33,11 +34,15 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 // Lazy so KaTeX (via MathText) stays out of the dashboard's first load.
 const DailyQuestion = lazy(() => import("@/components/act/DailyQuestion").then((m) => ({ default: m.DailyQuestion })));
 const DailyFallback = (
-  <section className="flex flex-col rounded-3xl bg-card p-5 sm:p-6">
-    <p className="mb-3 text-sm font-semibold">Question of the day</p>
-    <Skeleton className="h-40 rounded-2xl" />
+  <section className="rounded-3xl bg-card p-5 sm:p-7">
+    <h2 className="display-wide mb-5 text-2xl sm:text-3xl">Daily question</h2>
+    <Skeleton className="h-80 rounded-2xl" />
   </section>
 );
+
+/** Below this many answers the mastery, review and trend panels have nothing to say yet, so they wait. */
+const ENOUGH_FOR_DETAIL = 20;
+const QUICK_CHECK = { subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" } as const;
 
 /** Questions in today's set; the session loader plans with the same count, so the preview matches. */
 const SET_SIZE = 10;
@@ -78,6 +83,8 @@ function Dashboard() {
   const target = profile.data?.target_score ?? null;
   const todayCount = m.week[6]?.count ?? 0;
   const hasData = learn.length > 0;
+  const detailed = learn.length >= ENOUGH_FOR_DETAIL;
+  const daily = <Suspense fallback={DailyFallback}><DailyQuestion userId={user.id} /></Suspense>;
   const firstName = profile.data?.name?.split(" ")[0];
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -104,10 +111,20 @@ function Dashboard() {
           {hasData ? (
             <>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <ScoreHero science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} target={target} days={daysUntil(profile.data?.test_date)} />
-                <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} />
+                <ScoreHero science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} needs={quickCheckNeeds(learn, takesScience(profile.data?.weak_sections))} target={target} days={daysUntil(profile.data?.test_date)} />
+                <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} lead={m.composite !== null} />
               </div>
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+              {daily}
+              {!detailed && (
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+                  <WeekPanel learn={learn} week={m.week} goal={goal} />
+                  <div className="grid content-start gap-4">
+                    <ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} />
+                    <p className="px-2 text-sm text-muted-foreground">Topic mastery, reviews and your score trend show up here after {ENOUGH_FOR_DETAIL} answers. You have {learn.length}.</p>
+                  </div>
+                </div>
+              )}
+              {detailed && <><div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
                 <WeekPanel learn={learn} week={m.week} goal={goal} />
                 <Panel aria-labelledby="radar-title" className="max-md:hidden">
                   <h2 id="radar-title" className="text-lg font-semibold">Topic mastery</h2>
@@ -130,14 +147,11 @@ function Dashboard() {
 
               <div className="max-md:hidden"><ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} /></div>
 
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <Panel aria-labelledby="trend-title" className="max-md:hidden">
+              <Panel aria-labelledby="trend-title" className="max-md:hidden">
                   <h2 id="trend-title" className="text-lg font-semibold">Your estimate over time</h2>
                   <p className="mt-1 mb-4 text-sm text-muted-foreground">Where your practice estimate stood at the end of each of the last 8 weeks. The band is the likely range.</p>
                   <EstimateTrend history={m.history} goal={target} />
-                </Panel>
-                <Suspense fallback={DailyFallback}><DailyQuestion userId={user.id} /></Suspense>
-              </div>
+              </Panel></>}
 
               <MoreOnPhone due={m.due} />
               <div className="max-md:hidden"><Badges list={badges(learn, new Date(), talk?.helped ?? null)} /></div>
@@ -145,6 +159,7 @@ function Dashboard() {
           ) : (
             <>
               <StartHere days={daysUntil(profile.data?.test_date)} planned={Boolean(roadmap.data?.length)} />
+              {daily}
               {roadmap.data?.length ? <ThisWeek science={takesScience(profile.data?.weak_sections)} tasks={roadmap.data} attempts={learn} goal={target} /> : null}
             </>
           )}
@@ -179,8 +194,11 @@ function TestDate({ days }: { days: number | null }) {
 }
 
 /** The practice estimate on the 1–36 trail: the dot is the estimate, the band its likely range, the flag the goal. */
-function ScoreHero({ sections, composite, counts, target, days, science }: { sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null; science: boolean }) {
+function ScoreHero({ sections, composite, counts, needs, target, days, science }: { needs: Record<string, number>; sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null; science: boolean }) {
   const gap = composite && target !== null ? target - composite.score : null;
+  const missing = SUBJECTS.filter((s) => (needs[s.id] ?? 0) > 0);
+  const questions = missing.reduce((n, s) => n + (needs[s.id] ?? 0), 0);
+  const minutes = Math.max(1, Math.round(missing.reduce((n, s) => n + (needs[s.id] ?? 0) * perQuestionSeconds(s.id), 0) / 60));
   // Science is optional, so its tile appears only for students who take it or have practiced it.
   const shown = SUBJECTS.filter((s) => s.id !== "science" || science || (counts[s.id] ?? 0) > 0);
   return (
@@ -196,14 +214,19 @@ function ScoreHero({ sections, composite, counts, target, days, science }: { sec
             <p className="text-lg text-white/75">likely {composite.low}–{composite.high}</p>
           </>
         ) : (
-          <p className="display-wide text-3xl sm:text-4xl">No estimate yet</p>
+          <p className="display-wide text-3xl sm:text-5xl">{questions === 1 ? "1 question" : `${questions} questions`} from your score</p>
         )}
       </div>
       <p className="mt-4 max-w-lg text-sm text-white/60">
         {composite
           ? "Worked out from your latest practice answers and how hard they were. It's a practice estimate, not an official ACT score."
-          : `Answer ${MIN_FOR_ESTIMATE} questions each in English, Math and Reading and your estimate shows up here. It's a practice estimate, not an official ACT score.`}
+          : `One short, untimed check: ${missing.map((s) => `${needs[s.id]} ${s.label}`).join(", ")}. You get a practice estimate with a likely range, not an official ACT score.`}
       </p>
+      {!composite && (
+        <Button asChild size="lg" className="mt-6 h-14 rounded-full bg-lime px-8 text-base text-accent-foreground hover:bg-lime-strong max-sm:w-full">
+          <Link to="/practice/session" search={QUICK_CHECK}>Get my composite, about {minutes} min</Link>
+        </Button>
+      )}
       <ScoreTrail estimate={composite} goal={target} />
       <p className="text-sm text-white/85">
         {target === null ? (
@@ -219,9 +242,11 @@ function ScoreHero({ sections, composite, counts, target, days, science }: { sec
       <ul className={cn("mt-6 grid gap-2", shown.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4")}>
         {shown.map((s) => {
           const e = sections.find((x) => x.subject === s.id);
+          const Icon = SUBJECT_ICON[s.id];
           return (
-            <li key={s.id} className="rounded-2xl bg-white/[0.07] px-3 py-3 sm:px-4">
-              <p className="text-sm text-white/65">{s.label}</p>
+            <li key={s.id}>
+              <Link to="/practice/session" search={{ subject: s.id, topic: "all", difficulty: "mixed", count: 10, mode: "untimed" }} aria-label={`${s.label}: ${e ? `estimate ${e.score}, likely ${e.low} to ${e.high}` : `${Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE)} of ${MIN_FOR_ESTIMATE} answered`}. Practice 10 questions`} className="group block h-full rounded-2xl bg-white/[0.07] px-3 py-3 outline-lime transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-white/15 focus-visible:outline-2 motion-reduce:hover:translate-y-0 sm:px-4">
+              <p className="flex items-center justify-between gap-1 text-sm text-white/65">{s.label}<Icon aria-hidden="true" className="h-4 w-4 transition-colors group-hover:text-lime" /></p>
               {e ? (
                 <>
                   <p className="display-wide mt-1 text-3xl tabular-nums">{e.score}</p>
@@ -230,10 +255,11 @@ function ScoreHero({ sections, composite, counts, target, days, science }: { sec
               ) : (
                 <>
                   <span className="mt-3 mb-2 block h-1.5 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-lime" style={{ width: `${(Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE) / MIN_FOR_ESTIMATE) * 100}%` }} /></span>
-                  <p className="text-xs text-white/55">{Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE)} of {MIN_FOR_ESTIMATE}<span className="sr-only"> answered</span></p>
+                  <p className="text-xs text-white/55">{Math.min(counts[s.id] ?? 0, MIN_FOR_ESTIMATE)} of {MIN_FOR_ESTIMATE} answered</p>
                 </>
               )}
               {s.id === "science" && <p className="text-xs text-white/60">Scored separately</p>}
+              </Link>
             </li>
           );
         })}
@@ -276,7 +302,7 @@ const REASON = {
   stretch: { label: "Stretch", tone: "bg-lime text-accent-foreground" },
 } as const;
 
-function TodaySet({ plan, due, pace, tip }: { plan: SessionPlan; due: number; pace: number | null; tip: string | null }) {
+function TodaySet({ plan, due, pace, tip, lead }: { lead: boolean; plan: SessionPlan; due: number; pace: number | null; tip: string | null }) {
   const reviews = plan.reviews.length;
   const minutes = pace ? Math.max(1, Math.round((SET_SIZE * pace) / 60)) : null;
   return (
@@ -308,7 +334,7 @@ function TodaySet({ plan, due, pace, tip }: { plan: SessionPlan; due: number; pa
       </ul>
       {tip && <p className="mt-4 rounded-2xl bg-lime/20 px-4 py-3 text-sm">{tip}</p>}
       <div className="pt-5">
-        <Button asChild size="lg" className="h-14 w-full rounded-full bg-lime text-base text-accent-foreground hover:bg-lime-strong">
+        <Button asChild size="lg" className={cn("h-14 w-full rounded-full text-base", lead && "bg-lime text-accent-foreground hover:bg-lime-strong")}>
           <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: SET_SIZE, mode: "smart" }}>Start today's set</Link>
         </Button>
       </div>
@@ -417,8 +443,8 @@ function TopicsPanel({ weak, mastered, mastery }: { weak: TopicMastery[]; master
 }
 
 const CHECK_STEPS = [
-  { title: "Answer 5 questions per section", body: "No timer. About 20 minutes, and you can guess." },
-  { title: "See your first estimate", body: "A score for each section and the topics to start with." },
+  { title: `Answer ${DIAGNOSTIC_PER_SECTION} questions per section`, body: "No timer. About 20 minutes, and you can guess." },
+  { title: "See your composite", body: "An estimated score out of 36, one for each section, and the topics to start with." },
   { title: "Get your plan", body: "Your week-by-week roadmap is built from the results." },
 ];
 
@@ -427,8 +453,8 @@ function StartHere({ days, planned }: { days: number | null; planned: boolean })
   return (
     <ContourPanel className="animate-rise rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:p-10">
       <div className="flex justify-end"><TestDate days={days} /></div>
-      <h2 className="display-wide mt-2 text-4xl sm:text-5xl">Start with a quick check</h2>
-      <p className="mt-3 max-w-lg text-white/75">{planned ? "It shows where you stand, so today's set and your review can aim at what you miss." : "It shows where you stand and builds your study plan for you."}</p>
+      <h2 className="display-wide mt-2 text-4xl sm:text-5xl">What would you score today?</h2>
+      <p className="mt-3 max-w-lg text-white/75">{planned ? "One quick check gives you an estimated composite, so today's set and your review can aim at what you miss." : "One quick check gives you an estimated composite and builds your study plan."}</p>
       <ol className="mt-8 grid gap-5 md:grid-cols-3">
         {CHECK_STEPS.slice(0, planned ? 2 : 3).map((st, i) => (
           <li key={st.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
@@ -439,7 +465,7 @@ function StartHere({ days, planned }: { days: number | null; planned: boolean })
       </ol>
       <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button asChild size="lg" className="h-14 rounded-full bg-lime px-8 text-base text-accent-foreground hover:bg-lime-strong max-sm:w-full">
-          <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: "diagnostic" }}>Start the quick check</Link>
+          <Link to="/practice/session" search={QUICK_CHECK}>Get my composite</Link>
         </Button>
         <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: SET_SIZE, mode: "smart" }} className="inline-flex min-h-11 items-center text-sm font-medium text-white/80 underline-offset-4 hover:underline">Skip it and practice {SET_SIZE} questions</Link>
       </div>
