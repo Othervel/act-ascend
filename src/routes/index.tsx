@@ -63,7 +63,7 @@ function Landing() {
         <div>
           {/* The headline and intro paint with the HTML: they are the largest paint, so no entrance on them. */}
           <h1 className="display-wide text-[2.6rem] sm:text-6xl lg:text-[4.4rem]">Climb your ACT score.</h1>
-          <p className="mt-6 max-w-md text-lg text-muted-foreground">One diagnostic finds your weak spots. A plan built for your test date tells you what to do each week. Every question explains itself. All of it is free.</p>
+          <p className="mt-6 max-w-md text-lg text-muted-foreground">One diagnostic estimates your score and finds your weak spots. A plan built for your test date tells you what to do each week. Every question explains itself. All of it is free.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             {signup("Start the free diagnostic")}
             <Button asChild size="lg" variant="ghost" className="h-12 rounded-full px-6 text-base"><a href="#try">Try a question first</a></Button>
@@ -92,6 +92,7 @@ function Landing() {
         <div>
           <h2 className="display-wide text-4xl sm:text-5xl">Try one.</h2>
           <p className="mt-4 max-w-sm text-muted-foreground">This is what practice feels like: pick an answer and see the explanation straight away. Every question on {APP_NAME} is original and written in the style of the real test.</p>
+          <p className="mt-4 max-w-sm text-muted-foreground">With a free account there is a new one every day, in the section you choose, with a streak to keep and badges to earn.</p>
         </div>
         <TryQuestion cta={signup("Get your full diagnostic")} />
       </section>

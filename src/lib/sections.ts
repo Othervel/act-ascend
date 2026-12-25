@@ -1,5 +1,6 @@
 import { SUBJECTS } from "@/config/app";
 
+/** Questions per section in the quick check, and the fewest answers a section estimate needs, so finishing the check always gives a composite. */
 export const DIAGNOSTIC_PER_SECTION = 5;
 
 const section = (subject: string) => SUBJECTS.find((s) => s.id === subject);

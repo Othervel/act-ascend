@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "motion/react";
 import { ChevronRight, Clock, History, Map as MapIcon, RotateCcw, Target, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountUp, Panel, ProgressRing } from "@/components/act/ui";
+import { Skeleton } from "@/components/ui/skeleton";
 import { COMPOSITE_SECTIONS, sectionScores } from "@/lib/sections";
-import { CONFIDENCE_LEVELS, MISTAKE_TYPES, type Confidence, type MistakeType } from "@/lib/learning";
+import { attemptsQuery } from "@/lib/queries";
+import { CONFIDENCE_LEVELS, MISTAKE_TYPES, compositeEstimate, learnAttempts, sectionEstimates, type Confidence, type MistakeType } from "@/lib/learning";
 import type { PracticeSearch } from "@/lib/practice-search";
 import { subjectLabel } from "@/config/app";
 import { play } from "@/lib/sfx";
@@ -20,14 +23,20 @@ export type PlanState = "none" | "building" | "ready";
 const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
 const TITLE: Record<string, string> = { diagnostic: "Quick check complete", full_test: "Practice test complete", missed: "Mistakes reviewed", review: "Review complete", smart: "Today's set complete" };
 
-export function SessionResults({ search, results, plan, onRestart }: { search: PracticeSearch; results: Result[]; plan: PlanState; onRestart: () => void }) {
+export function SessionResults({ userId, search, results, plan, onRestart }: { userId: string; search: PracticeSearch; results: Result[]; plan: PlanState; onRestart: () => void }) {
   const { mode } = search;
   const right = results.filter((r) => r.correct).length;
   const pct = results.length ? Math.round((right / results.length) * 100) : 0;
   const timed = results.filter((r) => r.seconds > 0);
   const avg = timed.length ? Math.round(timed.reduce((n, r) => n + r.seconds, 0) / timed.length) : null;
   const missedTopics = [...new Set(results.filter((r) => !r.correct).map((r) => r.topic))];
-  const { sections, composite } = sectionScores(results);
+  const taken = sectionScores(results);
+  // The quick check shows the same estimate as the dashboard, from every answer so far. `plan` leaves "building" once those are saved and reloaded.
+  const attempts = useQuery({ ...attemptsQuery(userId), enabled: mode === "diagnostic" });
+  const estimates = mode === "diagnostic" ? sectionEstimates(learnAttempts(attempts.data ?? [])) : null;
+  const estimate = estimates && compositeEstimate(estimates);
+  const composite = estimates ? (estimate?.score ?? null) : taken.composite;
+  const sections = taken.sections.map((x) => ({ ...x, score: estimates ? estimates.find((y) => y.subject === x.subject)?.score : x.score }));
   const sectioned = mode === "diagnostic" || mode === "full_test";
   const comingBack = results.filter((r) => !r.correct || r.confidence === 1).length;
   const rated = CONFIDENCE_LEVELS.map((l) => {
@@ -67,20 +76,21 @@ export function SessionResults({ search, results, plan, onRestart }: { search: P
           <Stat icon={Clock} label="Avg per question" value={avg === null ? "None" : `${avg}s`} />
           <Stat icon={Trophy} label="Best" value={best === "new" ? `${pct}%` : typeof best === "number" ? `${best}%` : `${pct}%`} />
         </div>
-        {sectioned && composite !== null && (
+        {mode === "diagnostic" && plan === "building" ? <Skeleton className="mx-auto mt-6 h-40 max-w-md rounded-2xl" /> : sectioned && composite !== null && (
           <>
             <p className="mt-6 text-sm font-medium text-muted-foreground">Estimated composite</p>
             <p className="display-wide text-6xl tabular-nums"><CountUp value={reduced ? String(composite) : composite} /></p>
+            {estimate && <p className="mt-1 text-muted-foreground">likely {estimate.low} to {estimate.high}</p>}
             <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left">
               {sections.map((x) => (
                 <li key={x.subject} className="animate-rise grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-2xl bg-secondary px-4 py-3">
                   <span className="font-medium">{x.label}{!COMPOSITE_SECTIONS.includes(x.subject) && <span className="block text-xs font-normal text-muted-foreground">Scored separately</span>}</span>
                   <span className="text-sm text-muted-foreground">{x.correct}/{x.total}</span>
-                  <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{x.score}</span>
+                  {x.score !== undefined && <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{x.score}</span>}
                 </li>
               ))}
             </ul>
-            <p className="mx-auto mt-3 max-w-md text-xs text-muted-foreground">An estimate from this set, not an official ACT score. The composite averages English, Math and Reading, like the real ACT.</p>
+            <p className="mx-auto mt-3 max-w-md text-xs text-muted-foreground">{estimates ? "An estimate from your answers so far. It gets sharper as you practice, and it isn't an official ACT score." : "An estimate from this set, not an official ACT score."} The composite averages English, Math and Reading, like the real ACT.</p>
           </>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">

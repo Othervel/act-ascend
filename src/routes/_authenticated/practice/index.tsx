@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ClipboardCheck, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,6 +25,8 @@ export const Route = createFileRoute("/_authenticated/practice/")({
   head: () => ({ meta: [{ title: `Practice — ${APP_NAME}` }, { name: "description", content: "Build a focused ACT practice set." }, { property: "og:title", content: `Practice — ${APP_NAME}` }, { property: "og:description", content: "Build a focused ACT practice set." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Practice,
 });
+
+const DailyQuestion = lazy(() => import("@/components/act/DailyQuestion").then((m) => ({ default: m.DailyQuestion })));
 
 const DIFFS = ["easy", "medium", "hard", "mixed"] as const;
 const COUNTS = [5, 10, 20, 30];
@@ -102,7 +104,7 @@ function Practice() {
 
   return (
     <div>
-      <PageTitle title="Practice Center" icon={Target} subtitle="Start today's set, or build your own below." />
+      <PageTitle title="Practice Center" icon={Target} subtitle="Do your daily, start today's set, or build your own below." />
       <Unfinished userId={user.id} />
       <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section aria-labelledby="today-set" className="animate-rise flex flex-col gap-5 rounded-3xl bg-[#141414] p-6 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:flex-row sm:items-center sm:justify-between">
@@ -122,9 +124,10 @@ function Practice() {
           <Button asChild variant="secondary" className="self-start rounded-full"><Link to="/review">{today.due ? "Open Review" : "See what's coming"}</Link></Button>
         </section>
       </div>
+      <div className="mb-4"><Suspense fallback={<Skeleton className="h-96 rounded-3xl" />}><DailyQuestion userId={user.id} /></Suspense></div>
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         {[
-          { mode: "diagnostic", icon: ClipboardCheck, title: "Quick check", body: `${DIAGNOSTIC_PER_SECTION} questions from each section, untimed. A fast first look.` },
+          { mode: "diagnostic", icon: ClipboardCheck, title: "Quick check", body: `Get your estimated composite. Up to ${DIAGNOSTIC_PER_SECTION} questions a section, untimed.` },
           { mode: "full_test", icon: Timer, title: "Full-length test", body: `${science ? "All four sections" : "English, Math and Reading"}, timed like the real ACT (${formatMinutes(taskMinutes("full_test", science))}).${science ? "" : " Taking Science? Pick it in Settings."}` },
         ].map((t) => (
           <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">

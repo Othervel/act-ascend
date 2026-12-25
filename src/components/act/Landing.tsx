@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import { Check, X as XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Tilt } from "@/components/act/ui";
+import { SlideMark, Tilt } from "@/components/act/ui";
+import { SUBJECT_ICON } from "@/components/act/subject-icons";
+import { SUBJECTS, type Subject } from "@/config/app";
 
 /* Elevation profile: the ACT's 1–36 scale as a mountain the score climbs over the weeks to test day. */
 const W = 640, H = 440, PAD_L = 44, PAD_B = 40, TOP = 24;
@@ -79,26 +81,66 @@ export function ScoreRidge() {
   );
 }
 
-/* A real, original practice question visitors can answer right on the page. */
-const SAMPLE = {
-  label: "Math, Linear equations",
-  question: "A phone plan costs $20 per month plus $0.10 for each text message. Maya's bill this month was $34.50. How many text messages did she send?",
-  choices: ["125", "145", "165", "345"],
-  answer: 1,
-  why: "Subtract the monthly fee first: $34.50 − $20 = $14.50 was spent on texts. At $0.10 each, that's 14.50 ÷ 0.10 = 145 messages.",
+/* Real, original practice questions visitors can answer right on the page, one per section. */
+const SAMPLES: Record<Subject, { topic: string; context?: [before: string, underlined: string, after: string]; question: string; choices: string[]; answer: number; why: string }> = {
+  english: {
+    topic: "Commas",
+    context: ["My aunt, who has flown planes for thirty ", "years still", " prints her boarding pass."],
+    question: "Which choice is best for the underlined portion?",
+    choices: ["NO CHANGE", "years, still", "years; still", "years. Still"],
+    answer: 1,
+    why: "\"Who has flown planes for thirty years\" is extra information in the middle of the sentence. It opens with a comma, so it has to close with one.",
+  },
+  math: {
+    topic: "Linear equations",
+    question: "A phone plan costs $20 per month plus $0.10 for each text message. Maya's bill this month was $34.50. How many text messages did she send?",
+    choices: ["125", "145", "165", "345"],
+    answer: 1,
+    why: "Subtract the monthly fee first: $34.50 − $20 = $14.50 was spent on texts. At $0.10 each, that's 14.50 ÷ 0.10 = 145 messages.",
+  },
+  reading: {
+    topic: "Inferences",
+    context: ["Every morning the baker set one roll on the back step. She said it was for the birds. But she always wrapped it in paper, and by six o'clock the paper was folded neatly on the rail.", "", ""],
+    question: "It can reasonably be inferred that the roll was:",
+    choices: ["eaten by birds.", "stolen by a rival.", "too stale to sell.", "left for a person."],
+    answer: 3,
+    why: "Birds don't fold paper. The wrapping and the neatly folded paper point to a person, whatever the baker says.",
+  },
+  science: {
+    topic: "Reading data",
+    context: ["A ball was dropped onto a tile floor. From 50 cm it bounced to 30 cm. From 100 cm it bounced to 60 cm. From 150 cm it bounced to 90 cm.", "", ""],
+    question: "From 200 cm, the ball would most likely bounce to about:",
+    choices: ["100 cm", "110 cm", "120 cm", "150 cm"],
+    answer: 2,
+    why: "Each extra 50 cm of drop adds 30 cm of bounce. One more step takes 90 cm to 120 cm.",
+  },
 };
 
 export function TryQuestion({ cta }: { cta: React.ReactNode }) {
+  const [subject, setSubject] = useState<Subject>("math");
   const [pick, setPick] = useState<number | null>(null);
+  const sample = SAMPLES[subject];
   const done = pick !== null;
-  const right = pick === SAMPLE.answer;
+  const right = pick === sample.answer;
   return (
     <div className="rounded-[2rem] bg-card p-6 sm:p-8">
-      <p className="text-sm font-medium text-muted-foreground">{SAMPLE.label}</p>
-      <p className="mt-3 text-lg font-medium leading-relaxed sm:text-xl">{SAMPLE.question}</p>
+      <div role="group" aria-label="Pick a section" className="mb-6 grid grid-cols-4 gap-1 rounded-2xl bg-secondary p-1">
+        {SUBJECTS.map((s) => {
+          const Icon = SUBJECT_ICON[s.id];
+          return (
+            <button key={s.id} type="button" aria-pressed={s.id === subject} onClick={() => { setSubject(s.id); setPick(null); }} className={cn("relative isolate flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold outline-ring transition-colors focus-visible:outline-2 sm:min-h-12 sm:flex-row sm:gap-2 sm:text-sm", s.id === subject ? "text-primary-foreground" : "hover:bg-card")}>
+              {s.id === subject && <SlideMark group="try-subject" className="bg-primary" />}
+              <Icon aria-hidden="true" className="h-4 w-4" />{s.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-sm font-medium text-muted-foreground">{sample.topic}</p>
+      {sample.context && <p className="mt-3 rounded-2xl border border-border p-4 leading-relaxed">{sample.context[0]}<span className="font-semibold underline decoration-lime-strong decoration-[3px] underline-offset-4">{sample.context[1]}</span>{sample.context[2]}</p>}
+      <p className="mt-3 text-lg font-medium leading-relaxed sm:text-xl">{sample.question}</p>
       <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-        {SAMPLE.choices.map((c, k) => {
-          const isAnswer = k === SAMPLE.answer, isPick = k === pick;
+        {sample.choices.map((c, k) => {
+          const isAnswer = k === sample.answer, isPick = k === pick;
           return (
             <li key={c}>
               <button
@@ -125,8 +167,8 @@ export function TryQuestion({ cta }: { cta: React.ReactNode }) {
       <div aria-live="polite">
         {done && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden">
-            <p className="mt-5 font-semibold">{right ? "Correct." : `Not quite. The answer is ${SAMPLE.choices[SAMPLE.answer]}.`}</p>
-            <p className="mt-1 text-muted-foreground">{SAMPLE.why}</p>
+            <p className="mt-5 font-semibold">{right ? "Correct." : `Not quite. The answer is ${sample.choices[sample.answer]}.`}</p>
+            <p className="mt-1 text-muted-foreground">{sample.why}</p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {cta}
               <button type="button" onClick={() => setPick(null)} className="min-h-11 cursor-pointer rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Try again</button>

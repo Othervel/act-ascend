@@ -65,14 +65,17 @@ export const bookmarkIdsQuery = (userId: string) =>
     },
   });
 
-/** Question counts by subject, topic and difficulty. `practice` leaves out diagnostic questions, which practice sets skip. */
+/** Diagnostic and daily questions stay out of everyday practice, so they are still fresh when a student gets to them. */
+export const EVERYDAY = "source_tag.is.null,and(source_tag.not.like.diag-*,source_tag.not.like.daily-*)";
+
+/** Question counts by subject, topic and difficulty. `practice` leaves out the questions practice sets skip. */
 export const questionCountsQuery = (practice = false) =>
   queryOptions({
     queryKey: ["question-counts", practice],
     queryFn: () =>
       allRows((from, to) => {
         const q = supabase.from("questions").select("subject, topic, difficulty");
-        return (practice ? q.or("source_tag.is.null,source_tag.not.like.diag-*") : q).order("id").range(from, to);
+        return (practice ? q.or(EVERYDAY) : q).order("id").range(from, to);
       }),
   });
 

@@ -71,3 +71,15 @@ describe("question of the day", () => {
     expect(dayIndex("2026-01-01", 0)).toBe(0);
   });
 });
+
+describe("daily badges", () => {
+  const daily = (day: number, subject: string) => ans({ correct: true, created_at: at(day), mode: "daily", subject });
+  it("counts days in a row, sections in a day and dailies per section", () => {
+    const list = badges([1, 2, 3].map((d) => daily(d, "math")).concat(["english", "reading", "science"].map((s) => daily(3, s))), now);
+    expect(earned(list.filter((b) => b.daily))).toEqual(["daily", "daily-3", "daily-four"]);
+    expect(list.find((b) => b.id === "daily-math")).toMatchObject({ have: 3, need: 10 });
+  });
+  it("keeps a streak badge after the streak ends", () => {
+    expect(earned(badges([1, 2, 3].map((d) => daily(d, "math")), new Date("2026-04-20T12:00:00")))).toContain("streak-3");
+  });
+});
