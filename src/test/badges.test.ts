@@ -83,3 +83,15 @@ describe("daily badges", () => {
     expect(earned(badges([1, 2, 3].map((d) => daily(d, "math")), new Date("2026-04-20T12:00:00")))).toContain("streak-3");
   });
 });
+
+it("never takes back a badge", () => {
+  const good = [
+    ...Array.from({ length: 50 }, (_, k) => ans({ correct: k % 2 === 0, created_at: at(1, k) })),
+    ...Array.from({ length: 50 }, (_, k) => ans({ question_id: `x${k % 25}`, correct: k >= 5, created_at: at(2 + Math.floor(k / 10), k), topic: "Algebra", confidence: 3 })),
+  ];
+  const before = earned(badges(good, now));
+  expect(before).toEqual(expect.arrayContaining(["steady", "calibrated", "rising", "topic-master"]));
+  // Months later: a long run of misses, on the same questions too.
+  const bad = Array.from({ length: 60 }, (_, k) => ans({ question_id: `x${k % 25}`, correct: false, created_at: new Date(2026, 7, 1, 9, k).toISOString(), topic: "Algebra", confidence: 3 }));
+  expect(earned(badges([...good, ...bad], new Date(2026, 8, 1)))).toEqual(expect.arrayContaining(before));
+});
