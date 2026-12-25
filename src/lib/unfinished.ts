@@ -18,26 +18,43 @@ export type Unfinished<E = unknown> = {
   at: number;
 };
 
+/** Drills to remember. Full tests don't count toward it and are never dropped for being old. */
 const KEEP = 3;
 const MAX_AGE = 14 * 86_400_000;
 const key = (userId: string) => `act-ascend:unfinished:v1:${userId}`;
+const DROPPED = 20;
+const droppedKey = (userId: string) => `act-ascend:dropped:v1:${userId}`;
+const isTest = (u: Unfinished) => u.s.mode === "full_test";
+/** Today's set and the reviews due are only good for the day they were picked. */
+const DAY_SETS = new Set(["smart", "review"]);
+const current = (u: Unfinished, now: number) => isTest(u) || (now - u.at < MAX_AGE && (!DAY_SETS.has(u.s.mode) || new Date(u.at).toDateString() === new Date(now).toDateString()));
 const same = (a: PracticeSearch, b: PracticeSearch) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Newest first. */
-export function unfinishedSets(userId: string, now = Date.now()): Unfinished[] {
+function readList<T>(k: string): T[] {
   try {
-    const list: unknown = JSON.parse(readWelcomePreference(key(userId)) ?? "[]");
-    return Array.isArray(list) ? (list as Unfinished[]).filter((u) => now - u.at < MAX_AGE) : [];
+    const list: unknown = JSON.parse(readWelcomePreference(k) ?? "[]");
+    return Array.isArray(list) ? (list as T[]) : [];
   } catch {
     return [];
   }
 }
+
+/** Newest first. */
+export function unfinishedSets(userId: string, now = Date.now()): Unfinished[] {
+  return readList<Unfinished>(key(userId)).filter((u) => current(u, now));
+}
 export const findUnfinished = (userId: string, s: PracticeSearch) => unfinishedSets(userId).find((u) => same(u.s, s));
 
+/** Forgets a finished or removed set for good: another tab that still has it open can't put it back. */
 export function dropUnfinished(userId: string, s: PracticeSearch) {
+  const id = findUnfinished(userId, s)?.sessionId;
+  if (id) writeWelcomePreference(droppedKey(userId), JSON.stringify([id, ...readList<string>(droppedKey(userId))].slice(0, DROPPED)));
   writeWelcomePreference(key(userId), JSON.stringify(unfinishedSets(userId).filter((u) => !same(u.s, s))));
 }
-/** Starting something else keeps the others, so a quick drill never wipes a half-done full test. */
+/** Starting something else keeps the others, so a few quick drills never wipe a half-done full test. */
 export function saveUnfinished(userId: string, set: Unfinished) {
-  writeWelcomePreference(key(userId), JSON.stringify([set, ...unfinishedSets(userId).filter((u) => !same(u.s, set.s))].slice(0, KEEP)));
+  if (set.sessionId && readList<string>(droppedKey(userId)).includes(set.sessionId)) return;
+  let drills = 0;
+  const list = [set, ...unfinishedSets(userId).filter((u) => !same(u.s, set.s))].filter((u) => isTest(u) || drills++ < KEEP);
+  writeWelcomePreference(key(userId), JSON.stringify(list));
 }
