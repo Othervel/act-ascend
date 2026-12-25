@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { allRows, attemptsQuery, bookmarkIdsQuery, EVERYDAY, profileQuery } from "@/lib/queries";
 import { assembleSession, dueReviews, groupByPassage, learnAttempts, quickCheckNeeds, planSession, reviewSchedule } from "@/lib/learning";
-import { COMPOSITE_SECTIONS, takesScience, wholePassages } from "@/lib/sections";
+import { COMPOSITE_SECTIONS, practicePassages, takesScience, wholePassages } from "@/lib/sections";
 import { stillMissed } from "@/lib/stats";
 import { SUBJECTS, type Subject } from "@/config/app";
 import { dropUnfinished, findUnfinished, type Unfinished } from "@/lib/unfinished";
@@ -95,11 +95,14 @@ export async function loadSession(s: PracticeSearch, userId: string, qc: QueryCl
       s.mode === "missed"
         ? stillMissed(await allRows((from, to) => supabase.from("attempts").select("question_id, correct, created_at").eq("user_id", userId).order("created_at", { ascending: false }).order("id").range(from, to)))
         : [...(await qc.fetchQuery(bookmarkIdsQuery(userId)))];
-    const rows = (await byIds(ids)).filter((q) => (s.subject === "all" || q.subject === s.subject) && (s.topic === "all" || q.topic === s.topic) && (s.difficulty === "mixed" || q.difficulty === s.difficulty)).slice(0, 300);
+    const order = new Map(ids.map((id, k) => [id, k]));
+    // A review of mistakes takes as many as the student picked, newest first. Bookmarks never leave the list, so they all come.
+    const max = s.mode === "missed" ? s.count : 300;
+    const rows = (await byIds(ids)).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)).filter((q) => (s.subject === "all" || q.subject === s.subject) && (s.topic === "all" || q.topic === s.topic) && (s.difficulty === "mixed" || q.difficulty === s.difficulty)).slice(0, max);
     return { questions: groupByPassage(rows), pool: [] };
   }
   const all = await allRows((from, to) => filtered().or(EVERYDAY).order("id").range(from, to));
-  const questions = PASSAGE_SUBJECTS.has(s.subject) ? wholePassages(all, s.count) : shuffle(all).slice(0, s.count);
+  const questions = PASSAGE_SUBJECTS.has(s.subject) ? practicePassages(all, s.count) : shuffle(all).slice(0, s.count);
   const used = new Set(questions.map((q) => q.id));
   return { questions, pool: all.filter((q) => !used.has(q.id)) };
 }
