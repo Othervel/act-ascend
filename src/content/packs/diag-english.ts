@@ -226,7 +226,7 @@ Every town already shares roads, parks and books. [[28|Adding tools to that list
             "Opening in 2019, more than four thousand tools have been borrowed by neighbors.",
           ],
           answer: "B",
-          explanation: "1. Identify the opening modifier: \"Opened in 2019.\" It describes whatever opened.\n2. The thing that opened is the library, so \"library\" must come right after the comma.\n3. Check each choice for what follows the comma. Only {B} puts the library there.\nAnswer: {B}, \"Opened in 2019, our town's tool library has lent neighbors more than four thousand tools.\"\nWhy the others are wrong:\n{A}: It says the neighbors opened in 2019.\n{C}: The modifier now describes \"neighbors in my town.\"\n{D}: It says the tools opened in 2019.\nTip: For a sentence that starts with a descriptive phrase and a comma, ask \"who or what did this?\" The answer must be the first noun after the comma.",
+          explanation: "1. Identify the opening modifier: \"Opened in 2019.\" It describes whatever opened.\n2. The thing that opened is the library, so \"library\" must come right after the comma.\n3. Check each choice for what follows the comma. Only {B} puts the library there.\nAnswer: {B}, \"Opened in 2019, our town's tool library has lent neighbors more than four thousand tools.\"\nWhy the others are wrong:\n{A}: It says the neighbors opened in 2019.\n{C}: The modifier now describes \"neighbors in my town.\"\n{D}: It says the tools opened in 2019.\nTip: For a sentence that starts with a descriptive phrase and a comma, ask \"who or what did this?\" The subject right after the comma must be the answer.",
         },
         {
           key: "e24", topic: "Organization", skill: "Sentence Order", category: POW, difficulty: "hard",

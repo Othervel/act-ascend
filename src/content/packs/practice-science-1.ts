@@ -23,7 +23,9 @@ export const practiceScience1: Pack = {
 
 A class grew bean seedlings under four colors of light. Each group had 10 seedlings planted in the same type of soil, in identical pots, and watered with 20 mL of water each day. The lamps in every group gave the same light intensity for 12 hours a day, and all groups were kept at 24°C. Only the color of the light differed.
 
-After 14 days, the students measured the height of every seedling and calculated the average height for each group (Figure 1). They also recorded the average number of days it took each group to grow its first true leaf (Table 1).`,
+After 14 days, the students measured the height of every seedling and calculated the average height for each group (Figure 1). They also recorded the average number of days it took each group to grow its first true leaf (Table 1).
+
+All data are illustrative.`,
       questions: withType("Data Representation", [
         {
           key: "s1-01", topic: "Data Interpretation", skill: "Reading Graphs", category: IOD, difficulty: "easy",
@@ -221,7 +223,9 @@ Experiment 2
 The trials were run at 30°C, and the H₂O₂ solution was adjusted to different pH values (Figure 2).
 
 Experiment 3
-The potato extract was boiled for 5 minutes and cooled to 30°C, then added to H₂O₂ at pH 7. No O₂ was collected.`,
+The potato extract was boiled for 5 minutes and cooled to 30°C, then added to H₂O₂ at pH 7. No O₂ was collected.
+
+All data are illustrative.`,
       questions: withType("Research Summaries", [
         {
           key: "s4-22", topic: "Data Interpretation", skill: "Reading Graphs", category: IOD, difficulty: "easy",
@@ -242,10 +246,10 @@ The potato extract was boiled for 5 minutes and cooled to 30°C, then added to H
             "find the best temperature for catalase.",
             "measure how quickly water boils.",
             "test whether pH affects H₂O₂.",
-            "show that O₂ production depends on active, unheated catalase.",
+            "show that O₂ production depends on catalase that has not been boiled.",
           ],
           answer: "D",
-          explanation: "1. Experiment 3 used the same conditions that normally give 24 mL (30°C, pH 7), except the extract was boiled.\n2. Boiling destroys enzymes, and no O₂ was produced.\n3. So the gas depends on the enzyme being active.\nAnswer: {D}, to show that O₂ production depends on active, unheated catalase.\nWhy the others are wrong:\n{A}: The best temperature was found in Experiment 1.\n{B}: The boiling time of water is not measured.\n{C}: pH was the variable in Experiment 2.\nTip: A trial where one thing is removed or destroyed tests whether that thing is necessary.",
+          explanation: "1. Experiment 3 used the same conditions that normally give 24 mL (30°C, pH 7), except the extract was boiled.\n2. Boiling destroys enzymes, and no O₂ was produced.\n3. So the gas depends on the enzyme being active.\nAnswer: {D}, to show that O₂ production depends on catalase that has not been boiled.\nWhy the others are wrong:\n{A}: The best temperature was found in Experiment 1.\n{B}: The boiling time of water is not measured.\n{C}: pH was the variable in Experiment 2.\nTip: A trial where one thing is removed or destroyed tests whether that thing is necessary.",
         },
         {
           key: "s4-25", topic: "Research Summaries", skill: "Comparing Experiments", category: SIN, difficulty: "medium",
@@ -269,7 +273,7 @@ The potato extract was boiled for 5 minutes and cooled to 30°C, then added to H
             "No, because O₂ production fell above 40°C.",
           ],
           answer: "D",
-          explanation: "1. The claim says \"always increases,\" so a single drop disproves it.\n2. Figure 1 rises to 30 mL at 40°C, then falls to 18 mL at 50°C and 4 mL at 60°C.\nAnswer: {D}, no, because O₂ production fell above 40°C.\nWhy the others are wrong:\n{A}: The rise to 40°C is true, but it doesn't continue, so \"always\" fails.\n{B}: 60°C had one of the lowest values, about 4 mL.\n{C}: Production changed a lot between temperatures.\nTip: Claims with \"always\" or \"never\" are disproved by a single counterexample.",
+          explanation: "1. The claim says \"always increases,\" so a single drop disproves it.\n2. Figure 1 rises to 30 mL at 40°C, then falls to 18 mL at 50°C and 4 mL at 60°C.\nAnswer: {D}, no, because O₂ production fell above 40°C.\nWhy the others are wrong:\n{A}: The rise to 40°C is true, but it doesn't continue, so \"always\" fails.\n{B}: 60°C had the lowest value, about 4 mL.\n{C}: Production changed a lot between temperatures.\nTip: Claims with \"always\" or \"never\" are disproved by a single counterexample.",
         },
         {
           key: "s4-28", topic: "Research Summaries", skill: "Independent Variable", category: SIN, difficulty: "easy",
@@ -314,13 +318,13 @@ Earth and the Moon formed side by side, at the same time, from the same disk of 
           key: "s5-31", topic: "Conflicting Viewpoints", skill: "Comparing Viewpoints", category: EMI, difficulty: "medium",
           question: "Scientists 1 and 3 would most likely agree that:",
           choices: [
-            "the Moon is made of material that came from the same region as Earth.",
+            "the material that formed the Moon came together near Earth.",
             "the Moon was captured by Earth's gravity.",
             "a large body struck Earth.",
             "the Moon formed at the same time as Earth, from a separate disk.",
           ],
           answer: "A",
-          explanation: "1. Scientist 1: the Moon formed from debris of Earth's and the impactor's outer layers, near Earth.\n2. Scientist 3: the Moon formed from the same disk of material as Earth.\n3. Both say the Moon's material came from the same region as Earth.\nAnswer: {A}, the Moon is made of material from the same region as Earth.\nWhy the others are wrong:\n{B}: Capture is only Scientist 2's idea.\n{C}: Only Scientist 1 describes an impact.\n{D}: Scientist 3 says the same disk, not a separate one, and Scientist 1 says the Moon formed later.\nTip: For \"would agree\" questions, rule out any choice that only one scientist states.",
+          explanation: "1. Scientist 1: the Moon formed from debris of Earth's and the impactor's outer layers, near Earth.\n2. Scientist 3: the Moon formed from the same disk of material as Earth.\n3. Both say the Moon came together near Earth.\nAnswer: {A}, the material that formed the Moon came together near Earth.\nWhy the others are wrong:\n{B}: Capture is only Scientist 2's idea.\n{C}: Only Scientist 1 describes an impact.\n{D}: Scientist 3 says the same disk, not a separate one, and Scientist 1 says the Moon formed later.\nTip: For \"would agree\" questions, rule out any choice that only one scientist states.",
         },
         {
           key: "s5-32", topic: "Conflicting Viewpoints", skill: "Weaknesses of Viewpoints", category: EMI, difficulty: "hard",
@@ -445,7 +449,9 @@ Study 2
 Tablets were dropped into 200 mL of water at 20°C. Each tablet was either left whole, broken into 4 pieces or crushed into a powder (Table 1).
 
 Study 3
-Whole tablets were dropped into different volumes of water at 20°C (Table 2).`,
+Whole tablets were dropped into different volumes of water at 20°C (Table 2).
+
+All data are illustrative.`,
       questions: withType("Research Summaries", [
         {
           key: "s7-44", topic: "Data Interpretation", skill: "Trends", category: IOD, difficulty: "easy",

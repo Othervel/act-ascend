@@ -209,7 +209,7 @@ Not everyone is comfortable with these techniques. Critics point out that many o
             "people mind waiting less when they are busy than when they are standing idle.",
           ],
           answer: "D",
-          explanation: "1. Reread the story: more handlers cut the wait, but complaints continued. Then passengers walked longer, and complaints nearly stopped, with the same total time.\n2. The change was walking instead of standing idle.\n3. That illustrates Maister's point: idle time feels longer.\nAnswer: {D}, people mind waiting less when they are busy than when they are standing idle.\nWhy the others are wrong:\n{A}: Hiring more handlers didn't stop the complaints.\n{B}: Passengers don't prefer walking. Walking just keeps them busy.\n{C}: The total time stayed about the same.\nTip: In a story, compare what changed and what didn't. The lesson is in the difference.",
+          explanation: "1. Reread the story: more handlers cut the wait, but complaints continued. Then passengers walked longer, and complaints nearly stopped, with the same total time.\n2. The change was walking instead of standing idle.\n3. That illustrates Maister's point: idle time feels longer.\nAnswer: {D}, people mind waiting less when they are busy than when they are standing idle.\nWhy the others are wrong:\n{A}: Hiring more handlers didn't stop the complaints.\n{B}: Passengers don't prefer walking. Walking just keeps them busy.\n{C}: Hiring workers cut the wait, but the passage never says to almost nothing, and the complaints continued.\nTip: In a story, compare what changed and what didn't. The lesson is in the difference.",
         },
         {
           key: "r2-15", topic: "Author's Purpose", skill: "Author's Tone", category: CS, difficulty: "hard",

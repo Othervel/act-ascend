@@ -286,7 +286,7 @@ A liquid boils when its vapor pressure equals the pressure of the gas around it.
       key: "s4d",
       title: "Passage IV: Mussels That Clean Water",
       figure: "science/s4d-mussels.svg",
-      body: `Mussels are animals with two shells that live on the bottoms of lakes and rivers. They feed by pumping water through their bodies and trapping algae, which are tiny organisms that float in the water. Researchers studied how quickly one kind of mussel removes algae.
+      body: `Mussels are animals with a shell made of two hinged halves. They live on the bottoms of lakes and rivers. They feed by pumping water through their bodies and trapping algae, which are tiny organisms that float in the water. Researchers studied how quickly one kind of mussel removes algae.
 
 In each trial, a tank was filled with 20 liters of lake water that contained 80 thousand algae cells per milliliter (mL). An air pump kept the water moving so that the algae did not settle. The tanks were kept in the dark so that the algae would not multiply.
 
@@ -336,7 +336,7 @@ All data are illustrative.`,
         },
         {
           key: "s4-23", topic: "Data Interpretation", skill: "Trends", category: "Interpretation of Data", qtype: "Research Summaries", difficulty: "medium",
-          question: "According to Table 2, as the temperature increased from 5°C to 25°C, the amount of algae REMOVED by the mussels:",
+          question: "According to Table 2, as the temperature increased from 5°C to 25°C, the amount of algae REMOVED from the water:",
           choices: [
             "increased at every step.",
             "decreased at every step.",
@@ -353,10 +353,10 @@ All data are illustrative.`,
             "A tank with 40 live mussels at 15°C",
             "A tank with 10 live mussels and no air pump",
             "A tank with 10 live mussels in bright light",
-            "A tank with 10 empty mussel shells at 15°C",
+            "A tank with the empty shells of 10 mussels at 15°C",
           ],
           answer: "D",
-          explanation: "1. The critic's idea is that the shells, not the feeding, lowered the algae.\n2. To test it, keep the shells and take away the feeding.\n3. Empty shells do that, and keeping 10 of them at 15°C allows a fair comparison with the tank of 10 live mussels.\nAnswer: {D}, A tank with 10 empty mussel shells at 15°C.\nWhy the others are wrong:\n{A}: Live mussels both feed and have shells, so the two effects would still be mixed together.\n{B}: This changes the movement of the water. It says nothing about the shells.\n{C}: Light would let the algae multiply, which adds a new problem.\nTip: To test another explanation, keep the thing it blames and remove everything else.",
+          explanation: "1. The critic's idea is that the shells, not the feeding, lowered the algae.\n2. To test it, keep the shells and take away the feeding.\n3. Empty shells do that, and using the shells of 10 mussels at 15°C allows a fair comparison with the tank of 10 live mussels.\nAnswer: {D}, A tank with the empty shells of 10 mussels at 15°C.\nWhy the others are wrong:\n{A}: Live mussels both feed and have shells, so the two effects would still be mixed together.\n{B}: This changes the movement of the water. It says nothing about the shells.\n{C}: Light would let the algae multiply, which adds a new problem.\nTip: To test another explanation, keep the thing it blames and remove everything else.",
         },
         {
           key: "s4-25", topic: "Scientific Reasoning", skill: "Applying Data", category: "Evaluation of Models, Inferences and Experimental Results", qtype: "Research Summaries", difficulty: "hard",
