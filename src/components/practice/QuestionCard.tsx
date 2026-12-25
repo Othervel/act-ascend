@@ -21,17 +21,17 @@ export const QUESTION_SELECT = "id, subject, topic, difficulty, question_text, c
 
 export type QuestionRow = { id: string; subject: string; topic: string; difficulty: string; question_text: string; choices: unknown; correct_index: number; explanation: string | null; figure: string | null; passage_id: string | null; passages: { title: string; body: string; figure_url: string | null } | null };
 
-/** One question to try again, with its answer, explanation and talk. `revealed` starts it open and answered. */
-export function QuestionCard({ q, item, userId, saved = false, revealed = false, startOpen = revealed, mode = "review" }: { q: QuestionRow; item?: ReviewItem | undefined; userId: string; saved?: boolean; revealed?: boolean; startOpen?: boolean; mode?: "review" | "untimed" }) {
+/** One question to try again, with its answer, explanation and talk. `revealed` starts it open and answered. `taken` shows how it was answered in a test, closed until the student opens it. */
+export function QuestionCard({ q, item, userId, saved = false, taken, revealed = false, startOpen = revealed, mode = "review" }: { q: QuestionRow; item?: ReviewItem | undefined; userId: string; saved?: boolean; taken?: { number: number; selected: number | null } | undefined; revealed?: boolean; startOpen?: boolean; mode?: "review" | "untimed" }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(startOpen);
-  const [sel, setSel] = useState<number | null>(null);
-  const [checked, setChecked] = useState(revealed);
+  const [sel, setSel] = useState<number | null>(taken?.selected ?? null);
+  const [checked, setChecked] = useState(revealed || !!taken);
   // The talk opens once an answer is on record, so it never spoils a question.
-  const [talk, setTalk] = useState(revealed);
+  const [talk, setTalk] = useState(revealed || !!taken);
   const [showPassage, setShowPassage] = useState(false);
   const choices = Array.isArray(q.choices) ? (q.choices as unknown[]).map(String) : [];
-  const letters = choiceLetters(q.subject, 1, choices.length);
+  const letters = choiceLetters(q.subject, taken?.number ?? 1, choices.length);
   const correct = sel === q.correct_index;
   const box = q.subject === "english" ? Number(/^\[(\d+)\]/.exec(q.question_text)?.[1] ?? NaN) : NaN;
   const around = q.passages && !Number.isNaN(box) ? sentenceAround(q.passages.body, box) : null;
@@ -60,7 +60,13 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 p-5 sm:p-6">
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="grid min-w-0 gap-1 text-left">
             <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
-              <span>{subjectLabel(q.subject)}, {q.topic}</span>
+              {taken && <span className="text-sm font-semibold text-foreground">Question {taken.number}</span>}
+              <span>{taken ? q.topic : `${subjectLabel(q.subject)}, ${q.topic}`}</span>
+              {taken && (
+                <span className={cn("rounded-full px-2 py-0.5", correct ? "bg-lime text-accent-foreground" : sel === null ? "bg-secondary" : "bg-destructive/15 text-destructive")}>
+                  {correct ? `Right: ${letters[q.correct_index]}` : `${sel === null ? "Left blank" : `You picked ${letters[sel]}`}, answer ${letters[q.correct_index]}`}
+                </span>
+              )}
               {item?.misconception && <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-destructive">Missed while sure</span>}
               {item && item.lapses >= 2 && <span className="rounded-full bg-secondary px-2 py-0.5">Missed {item.lapses} times</span>}
               {next && <span className="rounded-full bg-secondary px-2 py-0.5">Back on {next}</span>}
@@ -76,7 +82,7 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
           </button>
           <div className="flex items-center gap-1">
             {saved && <Button variant="ghost" size="icon" aria-label="Remove bookmark" className="rounded-full" onClick={() => void unsave()}><BookmarkX /></Button>}
-            <Button variant="ghost" size="icon" aria-label={open ? "Hide question" : "Try this question"} aria-expanded={open} className="rounded-full" onClick={() => setOpen(!open)}>
+            <Button variant="ghost" size="icon" aria-label={open ? "Hide question" : taken ? "See the answer" : "Try this question"} aria-expanded={open} className="rounded-full" onClick={() => setOpen(!open)}>
               <ChevronDown className={cn("transition-transform duration-200", open && "rotate-180")} />
             </Button>
           </div>
@@ -105,7 +111,7 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
             </ul>
             {checked ? (
               <div className="animate-rise grid gap-2 rounded-2xl bg-secondary p-4">
-                <p className="font-semibold">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" ? "Correct. It will come back after a longer gap." : "Correct.") : "Not yet. It comes back tomorrow."}</p>
+                <p className="font-semibold">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" && !taken ? "Correct. It will come back after a longer gap." : "Correct.") : taken ? "Not quite." : "Not yet. It comes back tomorrow."}</p>
                 {q.explanation && <Explanation text={withLetters(q.explanation, letters)} />}
               </div>
             ) : (

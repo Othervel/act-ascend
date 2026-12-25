@@ -50,7 +50,8 @@ function Session() {
   const { user } = Route.useRouteContext();
   const qc = useQueryClient();
   // gcTime 0: smart and review sets depend on history, so a new visit builds a fresh set unless one was left unfinished.
-  const q = useQuery({ queryKey: ["practice-set", s], queryFn: () => loadSession(s, user.id, qc), staleTime: Infinity, gcTime: 0 });
+  // retry off: each request already retries for about 7 seconds, and Query's own retries on top made the error take 36.
+  const q = useQuery({ queryKey: ["practice-set", s], queryFn: () => loadSession(s, user.id, qc), staleTime: Infinity, gcTime: 0, retry: false });
 
   if (q.isPending) return <SessionSkeleton />;
   if (q.isError)
@@ -268,8 +269,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     const k = /^[1-9]$/.test(key) ? Number(key) - 1 : letters.indexOf(key);
     if (!e.done && !covered && k >= 0 && k < choices.length) { ev.preventDefault(); patch(cur.id, { selected: k }); return; }
     if (key === "X" && !e.done && e.selected !== null) { cross(e.selected); return; }
-    // Enter on a focused button already clicks it.
-    if (ev.key === "Enter" && !t?.closest("button, a")) {
+    // Enter on a focused button already clicks it, but on the choice just picked it submits.
+    if (ev.key === "Enter" && (!t?.closest("button, a") || t.closest("[data-choice][aria-pressed=true]"))) {
       ev.preventDefault();
       if (test) forward();
       else if (e.done) next();
@@ -455,7 +456,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           </div>
         </div>
       );
-    return <SessionResults userId={userId} search={s} results={results} plan={plan} onRestart={onRestart} />;
+    return <SessionResults userId={userId} search={s} results={results} questions={list} plan={plan} onRestart={onRestart} />;
   }
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
@@ -606,7 +607,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
                   : e.selected === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border";
                 return (
                   <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                    <button type="button" disabled={e.done} aria-pressed={e.selected === k} onClick={() => patch(cur.id, { selected: k })} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
+                    <button type="button" data-choice disabled={e.done} aria-pressed={e.selected === k} onClick={() => patch(cur.id, { selected: k })} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
                       <span className="font-bold">{letters[k]}</span><MathText text={c} />
                       {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
                       {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
