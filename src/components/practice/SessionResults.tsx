@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "motion/react";
 import { ChevronRight, Clock, History, Map as MapIcon, RotateCcw, Target, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CountUp, Panel, ProgressRing } from "@/components/act/ui";
+import { CountUp, Panel, PillTabs, ProgressRing } from "@/components/act/ui";
 import { Skeleton } from "@/components/ui/skeleton";
+import { QuestionCard, type QuestionRow } from "@/components/practice/QuestionCard";
 import { COMPOSITE_SECTIONS, sectionScores } from "@/lib/sections";
 import { attemptsQuery } from "@/lib/queries";
 import { CONFIDENCE_LEVELS, MISTAKE_TYPES, compositeEstimate, learnAttempts, sectionEstimates, type Confidence, type MistakeType } from "@/lib/learning";
@@ -23,7 +24,7 @@ export type PlanState = "none" | "building" | "ready";
 const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
 const TITLE: Record<string, string> = { diagnostic: "Quick check complete", full_test: "Practice test complete", missed: "Mistakes reviewed", review: "Review complete", smart: "Today's set complete" };
 
-export function SessionResults({ userId, search, results, plan, onRestart }: { userId: string; search: PracticeSearch; results: Result[]; plan: PlanState; onRestart: () => void }) {
+export function SessionResults({ userId, search, results, questions, plan, onRestart }: { userId: string; search: PracticeSearch; results: Result[]; questions: QuestionRow[]; plan: PlanState; onRestart: () => void }) {
   const { mode } = search;
   const right = results.filter((r) => r.correct).length;
   const pct = results.length ? Math.round((right / results.length) * 100) : 0;
@@ -101,6 +102,9 @@ export function SessionResults({ userId, search, results, plan, onRestart }: { u
         </div>
       </Panel>
 
+      {/* Other sets show each answer as the student goes. */}
+      {(sectioned || mode === "timed") && <AnswerList userId={userId} questions={questions} results={results} />}
+
       {(comingBack > 0 || rated.length > 0 || tags.length > 0) && !sectioned && (
         <div className="grid gap-4 md:grid-cols-2">
           {comingBack > 0 && (
@@ -154,6 +158,31 @@ export function SessionResults({ userId, search, results, plan, onRestart }: { u
         </Panel>
       )}
     </div>
+  );
+}
+
+/** Every test question with the student's pick, the right answer and the explanation. One section at a time, and each question's details only once opened, so a full test stays light. */
+function AnswerList({ userId, questions, results }: { userId: string; questions: QuestionRow[]; results: Result[] }) {
+  const picked = new Map(results.map((r) => [r.id, r.selected]));
+  let number = 0;
+  // Numbered like the test itself, where each section starts again at 1.
+  const rows = questions.map((q, k) => {
+    number = questions[k - 1]?.subject === q.subject ? number + 1 : 1;
+    return { q, taken: { number, selected: picked.get(q.id) ?? null } };
+  });
+  const subjects = [...new Set(questions.map((q) => q.subject))];
+  const [subject, setSubject] = useState(subjects[0] ?? "");
+  return (
+    <section aria-labelledby="answers-title" className="grid gap-3">
+      <div className="px-2">
+        <h2 id="answers-title" className="text-lg font-semibold">Your answers</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Open a question to see the right answer and why.</p>
+      </div>
+      {subjects.length > 1 && <PillTabs value={subject} onChange={setSubject} label="Section" options={subjects.map((s) => ({ value: s, label: subjectLabel(s) }))} />}
+      <ol className="grid gap-3">
+        {rows.filter((r) => r.q.subject === subject).map((r) => <QuestionCard key={r.q.id} q={r.q} taken={r.taken} userId={userId} />)}
+      </ol>
+    </section>
   );
 }
 

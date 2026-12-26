@@ -8,11 +8,12 @@ import { CountUp, EmptyState, Panel } from "@/components/act/ui";
 import { ContourPanel } from "@/components/act/ContourPanel";
 import { LEVEL_TONE } from "@/components/act/WeaknessRadar";
 import { Badges } from "@/components/act/Badges";
-import { answerCountQuery, attemptsQuery, profileQuery } from "@/lib/queries";
+import { attemptsQuery, finishedTestsQuery, profileQuery } from "@/lib/queries";
 import { badges } from "@/lib/badges";
 import { currentStreak, daysUntil, personalBests } from "@/lib/stats";
 import { compositeEstimate, learnAttempts, MASTERY_LABEL, sectionEstimates, topicMastery } from "@/lib/learning";
 import { formatMinutes } from "@/lib/roadmap";
+import { useTalkMe } from "@/lib/talk";
 import { APP_NAME, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +28,8 @@ function ProfilePage() {
   const { user } = Route.useRouteContext();
   const profile = useQuery(profileQuery(user.id));
   const attempts = useQuery(attemptsQuery(user.id));
-  const count = useQuery(answerCountQuery(user.id));
+  const helped = useTalkMe()?.helped ?? null;
+  const finished = useQuery(finishedTestsQuery(user.id));
   const learn = useMemo(() => learnAttempts(attempts.data ?? []), [attempts.data]);
   const m = useMemo(() => ({
     composite: compositeEstimate(sectionEstimates(learn)),
@@ -35,8 +37,8 @@ function ProfilePage() {
     bests: personalBests(learn),
     minutes: Math.round(learn.reduce((n, a) => n + a.time, 0) / 60),
     mastery: topicMastery(learn),
-    badges: badges(learn),
-  }), [learn]);
+    badges: badges(learn, new Date(), helped, finished.data),
+  }), [learn, helped, finished.data]);
 
   if (profile.isPending || attempts.isPending) return <div className="grid gap-4"><Skeleton className="h-56 rounded-3xl" /><Skeleton className="h-40 rounded-3xl" /><Skeleton className="h-64 rounded-3xl" /></div>;
   if (profile.isError || attempts.isError)
@@ -50,8 +52,6 @@ function ProfilePage() {
   const p = profile.data;
   const name = p?.name?.trim() || "Your profile";
   const days = daysUntil(p?.test_date);
-  // The answers query stops at the latest 1,000, so the total comes from its own count.
-  const total = Math.max(count.data ?? 0, learn.length);
   const best = m.mastery.filter((t) => t.answered >= 5).sort((a, b) => b.score - a.score).slice(0, 5);
   const mastered = m.mastery.filter((t) => t.level === "mastered").length;
 
@@ -90,15 +90,14 @@ function ProfilePage() {
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Questions answered" value={total} />
-            <Stat label="Time on questions" value={formatMinutes(m.minutes)} note={total > learn.length ? "Last 1,000 answers" : undefined} />
+            <Stat label="Questions answered" value={learn.length} />
+            <Stat label="Time on questions" value={formatMinutes(m.minutes)} />
             <Stat label="Current streak" value={`${m.streak} ${m.streak === 1 ? "day" : "days"}`} />
             <Stat label="Topics mastered" value={`${mastered} of ${m.mastery.length}`} />
           </dl>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Panel aria-labelledby="bests-title">
               <h2 id="bests-title" className="text-lg font-semibold">Personal bests</h2>
-              {total > learn.length && <p className="mt-1 text-sm text-muted-foreground">From your last 1,000 answers.</p>}
               <ul className="mt-4 grid gap-2">
                 <Best icon={Flame} label="Longest streak" value={`${m.bests.streak} ${m.bests.streak === 1 ? "day" : "days"}`} />
                 <Best icon={Target} label="Most right in a row" value={m.bests.run} />
@@ -132,11 +131,11 @@ function ProfilePage() {
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: ReactNode; note?: string | undefined }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="animate-rise rounded-3xl bg-card p-5">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-2xl font-bold tabular-nums sm:text-3xl lg:text-2xl xl:text-3xl"><CountUp value={value} />{note && <span className="mt-1 block text-xs font-normal text-muted-foreground">{note}</span>}</dd>
+      <dd className="mt-1 text-2xl font-bold tabular-nums sm:text-3xl lg:text-2xl xl:text-3xl"><CountUp value={value} /></dd>
     </div>
   );
 }

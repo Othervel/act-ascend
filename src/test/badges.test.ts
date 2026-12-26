@@ -20,9 +20,15 @@ describe("badges", () => {
       ans({ correct: true, created_at: at(8), mode: "daily", topic: "Geometry" }),
     ];
     const list = badges(answers, now);
-    expect(earned(list)).toEqual(["first", "streak-3", "sharpshooter", "diagnosed", "daily"]);
+    expect(earned(list)).toEqual(["first", "streak-3", "sharpshooter", "daily"]);
     expect(list.find((b) => b.id === "fifty")).toMatchObject({ have: 14, need: 50, earned: false });
     expect(list.find((b) => b.id === "streak-7")?.have).toBe(3);
+  });
+
+  it("gives the test badges for a finished test, not for answers alone", () => {
+    const some = [ans({ correct: false, created_at: at(9), mode: "diagnostic" }), ans({ correct: false, created_at: at(9), mode: "full_test" })];
+    expect(earned(badges(some, now))).toEqual(["first"]);
+    expect(earned(badges(some, now, null, new Set(["diagnostic", "full_test"])))).toEqual(["first", "diagnosed", "test-runner"]);
   });
 
   it("needs 20 answers at 80% for topic master", () => {
