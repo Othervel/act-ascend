@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { Logo } from "@/components/act/Logo";
+import { useSessionWatch } from "@/hooks/use-session-watch";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { COMFORT_SCRIPT } from "@/lib/comfort";
 
@@ -138,6 +139,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useSessionWatch(queryClient);
 
   return (
     <QueryClientProvider client={queryClient}>
