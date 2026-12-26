@@ -1,14 +1,12 @@
 import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Forgets everything loaded for one student as soon as someone else, or nobody, is signed in. Supabase reports every way that
- * happens here: the Sign out button, a session that ran out, a deleted account and another tab.
+ * Starts every student from an empty cache, so nothing loaded for the last one (or for nobody) shows up. Supabase reports every
+ * change of student here, also from another tab. Signing out is handled by the signed-in layout, which clears when it closes.
  */
 export function useSessionWatch(queryClient: QueryClient) {
-  const router = useRouter();
   useEffect(() => {
     // Email links can land on the home page. The pages that handle them live elsewhere.
     const { pathname, hash } = window.location;
@@ -19,12 +17,10 @@ export function useSessionWatch(queryClient: QueryClient) {
     let last: string | null | undefined;
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const id = session?.user.id ?? null;
-      if (last !== undefined && id !== last) {
-        queryClient.clear();
-        if (last && id) void router.invalidate(); // Swapped in another tab: this one reloads its page for the new student.
-      }
+      if (last && id && id !== last) window.location.reload(); // Swapped in another tab while this page was open.
+      else if (last !== undefined && id && id !== last) queryClient.clear();
       last = id;
     });
     return () => data.subscription.unsubscribe();
-  }, [queryClient, router]);
+  }, [queryClient]);
 }

@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -27,6 +27,7 @@ export const Route = createFileRoute("/reset-password")({
 
 function Reset() {
   const navigate = useNavigate();
+  const hydrated = useHydrated(); // On a slow phone, a tap before the page is ready would only reload it.
   const [pw, setPw] = useState("");
   const [email, setEmail] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -78,9 +79,9 @@ function Reset() {
           <form key="new" onSubmit={submit} className="grid gap-4 rounded-[2rem] bg-card p-8" noValidate>
             <h1 className="text-2xl font-bold">Set a new password</h1>
             <Label htmlFor="pw">New password</Label>
-            <Input id="pw" type="password" autoComplete="new-password" className="h-12 rounded-2xl" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <Input id="pw" type="password" disabled={!hydrated} autoComplete="new-password" className="h-12 rounded-2xl" value={pw} onChange={(e) => setPw(e.target.value)} />
             {problem}
-            <Button type="submit" disabled={busy} className="h-12 rounded-full">{busy ? "Please wait…" : "Update password"}</Button>
+            <Button type="submit" disabled={busy || !hydrated} className="h-12 rounded-full">{busy ? "Please wait…" : "Update password"}</Button>
           </form>
         ) : (
           <form key="expired" onSubmit={sendLink} className="grid gap-4 rounded-[2rem] bg-card p-8" noValidate>

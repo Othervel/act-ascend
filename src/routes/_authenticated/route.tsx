@@ -28,18 +28,25 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function Layout() {
-  const { user } = Route.useRouteContext();
+  const { user, queryClient } = Route.useRouteContext();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const profile = useQuery(profileQuery(user.id));
   const admin = useQuery(isAdminQuery(user.id));
 
   useEffect(() => {
+    let signedOut = false;
     const { data } = supabase.auth.onAuthStateChange((e) => {
-      if (e === "SIGNED_OUT") navigate({ to: "/auth" });
+      if (e !== "SIGNED_OUT") return;
+      signedOut = true;
+      navigate({ to: "/auth" });
     });
-    return () => data.subscription.unsubscribe();
-  }, [navigate]);
+    return () => {
+      data.subscription.unsubscribe();
+      // Not sooner: the open page would load everything again with nobody signed in.
+      if (signedOut) queryClient.clear();
+    };
+  }, [navigate, queryClient]);
 
   const needsOnboarding = profile.isSuccess && !profile.data?.onboarded;
   useEffect(() => {

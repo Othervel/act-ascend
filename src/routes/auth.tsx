@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -54,6 +54,7 @@ const EXPIRED = "That link has expired or was already used. If you've confirmed 
 function AuthPage() {
   const search = Route.useSearch();
   const { history } = useRouter();
+  const hydrated = useHydrated(); // On a slow phone, a tap before the page is ready would only reload it.
   const [mode, setMode] = useState<Mode>(search.mode === "signup" ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -217,7 +218,7 @@ function AuthPage() {
                   </div>
                 )}
                 {problem}
-                <Button type="submit" disabled={busy} className="h-12 rounded-full text-base">
+                <Button type="submit" disabled={busy || !hydrated} className="h-12 rounded-full text-base">
                   {busy ? "Please wait…" : mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset link" : mode === "resend" ? "Send a new link" : "Sign in"}
                 </Button>
               </form>
