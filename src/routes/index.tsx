@@ -44,7 +44,7 @@ const STEPS = [
 
 function Landing() {
   const [introOpen, setIntroOpen] = useState(false);
-  const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-12 rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
+  const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-auto min-h-12 whitespace-normal rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
   return (
     <main id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
       <WelcomeIntro open={introOpen} onOpenChange={setIntroOpen} />
@@ -59,7 +59,7 @@ function Landing() {
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
+      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 pb-16 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
         <div>
           {/* The headline and intro paint with the HTML: they are the largest paint, so no entrance on them. */}
           <h1 className="display-wide text-[2.6rem] sm:text-6xl lg:text-[4.4rem]">Climb your ACT score.</h1>

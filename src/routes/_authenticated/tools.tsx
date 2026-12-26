@@ -158,7 +158,7 @@ function Flashcards() {
           </button>
           {/* The side facing up, read out on every flip and every new card. */}
           <div className="sr-only" aria-live="polite">{flipped ? <><MathText text={card.back} /> <MathText text={card.note} /></> : `${card.topic}: ${card.front}`}</div>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="secondary" className="rounded-full" onClick={() => go(k - 1)} aria-label="Previous card"><ChevronLeft /></Button>
             <span className="text-sm font-medium tabular-nums">{k + 1} / {cards.length}</span>
             <div className="flex gap-2">

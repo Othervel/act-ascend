@@ -75,14 +75,14 @@ function Schools() {
       <div className="print:hidden">
         <SiteHeader />
 
-        <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:pt-14">
+        <section className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-5 pb-16 pt-8 lg:grid-cols-[1.15fr_0.85fr] lg:items-end lg:pt-14">
           <div>
             <p className="font-semibold text-muted-foreground">For schools and counselors</p>
             <h1 className="display-wide mt-4 text-[2.5rem] leading-[1.02] sm:text-6xl lg:text-[4.2rem]">Free ACT prep you can hand to every student.</h1>
             <p className="mt-6 max-w-xl text-lg text-muted-foreground">{APP_NAME} gives each student a diagnostic, a plan built for their test date and practice that explains every answer. It costs nothing, shows no ads and doesn't track students.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" className="h-12 rounded-full px-6 text-base" onClick={() => window.print()}><Printer />Print the flyer</Button>
-              <Button size="lg" variant="outline" className="h-12 rounded-full px-6 text-base" onClick={copy}>{copied ? <Check /> : <Copy />}Copy the announcement</Button>
+              <Button size="lg" className="h-auto min-h-12 whitespace-normal rounded-full px-6 text-base" onClick={() => window.print()}><Printer />Print the flyer</Button>
+              <Button size="lg" variant="outline" className="h-auto min-h-12 whitespace-normal rounded-full px-6 text-base" onClick={copy}>{copied ? <Check /> : <Copy />}Copy the announcement</Button>
             </div>
           </div>
           <div className="mx-auto w-full max-w-sm rotate-[1.5deg] rounded-[1.75rem] bg-card p-3 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)] ring-1 ring-border transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:rotate-0 motion-reduce:rotate-0 motion-reduce:transition-none">
@@ -124,7 +124,7 @@ function Schools() {
 
         <section aria-labelledby="kit" className="mx-auto max-w-6xl px-5 pb-20">
           <h2 id="kit" className="display-wide text-3xl sm:text-4xl">Share it</h2>
-          <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="rounded-3xl bg-card p-6 sm:p-8">
               <h3 className="text-lg font-semibold">Announcement</h3>
               <p className="mt-1 text-sm text-muted-foreground">For email, Google Classroom, a newsletter or morning announcements.</p>

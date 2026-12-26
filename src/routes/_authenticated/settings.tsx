@@ -61,7 +61,7 @@ function SettingsPage() {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <PageTitle title="Settings" icon={Settings} />
       <Panel>
         <h2 className="mb-5 text-lg font-semibold">Your goals</h2>
@@ -131,7 +131,7 @@ function ComfortPanel() {
   const size = useTextSize();
   const focus = useFocusPractice();
   return (
-    <Panel className="grid gap-5">
+    <Panel className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Text size</p><p className="text-sm text-muted-foreground">Bigger text everywhere, on this device.</p></div>
         <PillTabs label="Text size" value={size} onChange={setTextSize} options={TEXT_SIZES} />
@@ -143,7 +143,7 @@ function ComfortPanel() {
 
 function PracticePanel() {
   return (
-    <Panel className="grid gap-5" aria-labelledby="practice-prefs">
+    <Panel className="grid grid-cols-1 gap-5" aria-labelledby="practice-prefs">
       <div><h2 id="practice-prefs" className="font-semibold">While you practice</h2><p className="text-sm text-muted-foreground">Saved on this device.</p></div>
       <SwitchRow id="ask-confidence" title="Ask how sure I am" body="Answer with Sure, Think so or Guessing. Lucky guesses come back for review, and Analytics shows how well your confidence matches your results." checked={useAskConfidence()} onChange={setAskConfidence} />
       <SwitchRow id="predict-first" title="Predict first" body="Cover the answer choices until you've thought of an answer." checked={usePredictFirst()} onChange={setPredictFirst} />
@@ -155,7 +155,7 @@ function SoundPanel() {
   const [muted, setMuted] = useMuted();
   const prefs = useSoundPrefs();
   return (
-    <Panel className="grid gap-5" aria-labelledby="sound-prefs">
+    <Panel className="grid grid-cols-1 gap-5" aria-labelledby="sound-prefs">
       <div><h2 id="sound-prefs" className="font-semibold">Sound and vibration</h2><p className="text-sm text-muted-foreground">Both start off. Saved on this device.</p></div>
       <SwitchRow id="sounds" title="Sounds" body="Short tones made in your browser." checked={!muted} onChange={(on) => { setMuted(!on); if (on) preview("chime"); }} />
       <SwitchRow id="vibration" title="Vibration" body="On phones that support it." checked={prefs.vibration} onChange={(on) => { setSoundPref("vibration", on); if (on) navigator.vibrate?.(20); }} />
