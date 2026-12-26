@@ -4,15 +4,19 @@ import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/act/AppShell";
 import { attemptsQuery, isAdminQuery, profileQuery } from "@/lib/queries";
+import { rememberPage } from "@/lib/next-page";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async ({ context: { queryClient } }) => {
+  beforeLoad: async ({ context: { queryClient }, location }) => {
     // The saved session, not a server round trip: every read and write is still checked by the database's own rules.
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
-    if (!user) throw redirect({ to: "/auth" });
+    if (!user) {
+      rememberPage(location.href);
+      throw redirect({ to: "/auth" });
+    }
     // Nearly every page needs these, so they load alongside the page's code instead of after it.
     void queryClient.prefetchQuery(profileQuery(user.id));
     void queryClient.prefetchQuery(attemptsQuery(user.id));
