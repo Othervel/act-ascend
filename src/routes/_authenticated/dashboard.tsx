@@ -97,7 +97,7 @@ function Dashboard() {
       <PageTitle title={`${greeting}${firstName ? `, ${firstName}` : ""}`} icon={TrendingUp} subtitle={!attemptsQ.isPending && !hasData ? "One short check, then your plan is ready." : left <= 0 ? "Daily goal done. Anything more is a bonus." : `${left} question${left === 1 ? "" : "s"} to hit today's goal.`} />
 
       {attemptsQ.isPending ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Skeleton className="h-96 rounded-3xl" />
           <Skeleton className="h-96 rounded-3xl" />
           <Skeleton className="h-80 rounded-3xl" />
@@ -422,7 +422,7 @@ function TopicsPanel({ weak, mastered, mastery }: { weak: TopicMastery[]; master
   const closest = mastery.filter((t) => t.level === "proficient").sort((a, b) => b.score - a.score)[0];
   return (
     <Panel className="@container">
-      <div className="grid gap-6 @lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @lg:grid-cols-2">
         <section aria-labelledby="weak-title">
           <h2 id="weak-title" className="text-lg font-semibold">Needs work</h2>
           {weak.length === 0 ? (

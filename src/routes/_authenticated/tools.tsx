@@ -142,20 +142,23 @@ function Flashcards() {
         <EmptyState icon={Layers} title="No cards yet" body="This deck fills in as study notes are added." />
       ) : (
         <>
-          <button type="button" aria-pressed={flipped} aria-label={flipped ? "Show the name" : "Show the answer"} onClick={() => setFlipped(!flipped)} className="flip-card block h-64 w-full text-left [perspective:1200px]">
-            <span className={cn("flip-card-inner relative block h-full w-full", flipped && "is-flipped")}>
-              <span aria-hidden={flipped} className="flip-face absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-3xl bg-card p-6 text-center">
+          {/* The key gives each card a fresh, unturned element, so the next answer never shows while the old card turns back. */}
+          <button type="button" aria-pressed={flipped} aria-label="Flip the card" onClick={() => setFlipped(!flipped)} className="flip-card block w-full rounded-3xl text-left outline-ring [perspective:1200px] focus-visible:outline-2 focus-visible:outline-offset-2">
+            <span key={`${card.topic}:${card.front}`} className={cn("flip-card-inner grid min-h-64 grid-cols-1", flipped && "is-flipped")}>
+              <span className="flip-face [grid-area:1/1] flex min-w-0 flex-col items-center justify-center gap-2 rounded-3xl bg-card p-6 text-center">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.topic}</span>
                 <span className="text-2xl font-bold">{card.front}</span>
                 <span className="text-sm text-muted-foreground">Tap to flip</span>
               </span>
-              <span aria-hidden={!flipped} className="flip-face flip-back absolute inset-0 flex flex-col items-center justify-center gap-3 overflow-auto rounded-3xl bg-lime p-6 text-center text-accent-foreground">
-                <span className="text-lg"><MathText text={card.back} /></span>
+              <span className="flip-face flip-back [grid-area:1/1] flex min-w-0 flex-col items-center justify-center gap-3 rounded-3xl bg-lime p-6 text-center text-accent-foreground">
+                <span className="w-full overflow-x-auto text-lg"><MathText text={card.back} /></span>
                 <span className="text-sm opacity-80"><MathText text={card.note} /></span>
               </span>
             </span>
           </button>
-          <div className="flex items-center justify-between gap-2">
+          {/* The side facing up, read out on every flip and every new card. */}
+          <div className="sr-only" aria-live="polite">{flipped ? <><MathText text={card.back} /> <MathText text={card.note} /></> : `${card.topic}: ${card.front}`}</div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="secondary" className="rounded-full" onClick={() => go(k - 1)} aria-label="Previous card"><ChevronLeft /></Button>
             <span className="text-sm font-medium tabular-nums">{k + 1} / {cards.length}</span>
             <div className="flex gap-2">

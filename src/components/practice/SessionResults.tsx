@@ -12,6 +12,7 @@ import { attemptsQuery } from "@/lib/queries";
 import { CONFIDENCE_LEVELS, MISTAKE_TYPES, compositeEstimate, learnAttempts, sectionEstimates, type Confidence, type MistakeType } from "@/lib/learning";
 import type { PracticeSearch } from "@/lib/practice-search";
 import { subjectLabel } from "@/config/app";
+import { focusOnMount } from "@/hooks/focus";
 import { play } from "@/lib/sfx";
 import { confetti } from "@/lib/confetti";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
@@ -68,7 +69,7 @@ export function SessionResults({ userId, search, results, questions, plan, onRes
     <div className="grid gap-4">
       <Panel className="text-center">
         {best === "new" && <p className="animate-pop-in mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-lime px-4 py-1.5 text-sm font-bold text-accent-foreground"><Trophy className="h-4 w-4" />New personal best</p>}
-        <h1 className="display-wide text-3xl sm:text-4xl">{TITLE[mode] ?? "Set complete"}</h1>
+        <h1 ref={focusOnMount} tabIndex={-1} className="display-wide text-3xl outline-none sm:text-4xl">{TITLE[mode] ?? "Set complete"}</h1>
         <div className="mt-6 flex justify-center"><ProgressRing value={pct} size={160} label="Accuracy" /></div>
         <p className="mt-2 text-muted-foreground">{right} of {results.length} correct</p>
         <p className="mx-auto mt-1 max-w-sm font-medium">{pct >= 85 ? "Excellent. Try a harder set next." : pct >= 65 ? "Solid work. Review the misses to lock it in." : pct >= 40 ? "Good practice. The misses show what to study next." : "Tough set. Read the explanations, then try again."}</p>

@@ -160,8 +160,8 @@ function Practice() {
       {counts.isPending ? (
         <Skeleton className="h-96 rounded-3xl" />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-          <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <div className="grid grid-cols-1 gap-4">
             <Step n={1} title="Topic">
               <ul className="grid gap-2 sm:grid-cols-2">
                 {["all", ...TOPICS[subject]].map((t) => {

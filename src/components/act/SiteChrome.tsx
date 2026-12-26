@@ -9,7 +9,7 @@ const FOOT_LINK = "inline-flex min-h-8 items-center rounded-full hover:text-fore
 /** Header for the public pages other than the landing page, on the landing page's container. */
 export function SiteHeader({ cta = "Start free" }: { cta?: string }) {
   return (
-    <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-5 print:hidden">
+    <header className="site-header mx-auto max-w-6xl py-5 print:hidden">
       <Link to="/" aria-label={`${APP_NAME} home`} className={LOGO_LINK}><Logo className="whitespace-nowrap text-lg" /></Link>
       <div className="flex items-center gap-1 sm:gap-2">
         <Button asChild variant="ghost" className="hidden rounded-full sm:inline-flex"><Link to="/schools">For schools</Link></Button>

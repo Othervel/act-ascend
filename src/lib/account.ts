@@ -3,16 +3,20 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabase } from "@/integrations/supabase/client";
 import { allRows } from "@/lib/queries";
 
-// These tables have no foreign key to auth.users, so deleting the user doesn't cascade to them.
-const USER_TABLES = ["attempts", "sessions", "bookmarks", "roadmap_tasks", "question_reports", "visit_hours"] as const;
+const USER_TABLES = ["attempts", "sessions", "bookmarks", "roadmap_tasks", "question_reports", "visit_hours", "feedback"] as const;
 /** What each table is read in order by, so a long history comes back complete, page by page. */
-const ORDER = { attempts: "id", sessions: "id", bookmarks: "question_id", roadmap_tasks: "id", question_reports: "id", visit_hours: "hour" } as const;
+const ORDER = { attempts: "id", sessions: "id", bookmarks: "question_id", roadmap_tasks: "id", question_reports: "id", visit_hours: "hour", feedback: "id" } as const;
 
 /** Deletes the signed-in user's rows and auth account. Needs SUPABASE_SERVICE_ROLE_KEY on the server. */
 export const deleteAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // One database step, so a failure partway leaves the whole account in place.
+    const all = await supabaseAdmin.rpc("delete_account", { uid: context.userId });
+    if (!all.error) return { ok: true };
+    if (all.error.code !== "PGRST202") throw new Error("Couldn't delete the account");
+    // Migration 0012 isn't applied yet, so nothing links these tables to the account. Trying again picks up where this stopped.
     for (const table of USER_TABLES) {
       const { error } = await supabaseAdmin.from(table).delete().eq("user_id", context.userId);
       if (error) throw new Error(`Couldn't delete ${table}`);

@@ -119,6 +119,7 @@ const SAMPLES: Record<Subject, { topic: string; context?: [before: string, under
 export function TryQuestion({ cta }: { cta: React.ReactNode }) {
   const [subject, setSubject] = useState<Subject>("math");
   const [pick, setPick] = useState<number | null>(null);
+  const first = useRef<HTMLButtonElement>(null);
   const sample = SAMPLES[subject];
   const done = pick !== null;
   const right = pick === sample.answer;
@@ -144,11 +145,12 @@ export function TryQuestion({ cta }: { cta: React.ReactNode }) {
           return (
             <li key={c}>
               <button
+                ref={k === 0 ? first : undefined}
                 type="button"
-                disabled={done}
-                onClick={() => setPick(k)}
+                aria-disabled={done} // Not `disabled`: that would drop keyboard focus from the choice just made.
+                onClick={() => { if (!done) setPick(k); }}
                 className={cn(
-                  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left font-medium transition-[background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-default",
+                  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left font-medium transition-[background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default",
                   !done && "bg-secondary hover:bg-lime hover:text-accent-foreground active:scale-[.98]",
                   done && isAnswer && "animate-pop bg-lime text-accent-foreground",
                   done && isPick && !isAnswer && "animate-shake bg-destructive/15",
@@ -167,11 +169,11 @@ export function TryQuestion({ cta }: { cta: React.ReactNode }) {
       <div aria-live="polite">
         {done && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="overflow-hidden">
-            <p className="mt-5 font-semibold">{right ? "Correct." : `Not quite. The answer is ${sample.choices[sample.answer]}.`}</p>
+            <p className="mt-5 font-semibold">{right ? "Correct." : `Not quite. The answer is ${sample.choices[sample.answer]?.replace(/\.$/, "")}.`}</p>
             <p className="mt-1 text-muted-foreground">{sample.why}</p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               {cta}
-              <button type="button" onClick={() => setPick(null)} className="min-h-11 cursor-pointer rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Try again</button>
+              <button type="button" onClick={() => { setPick(null); first.current?.focus(); }} className="min-h-11 cursor-pointer rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground">Try again</button>
             </div>
           </motion.div>
         )}

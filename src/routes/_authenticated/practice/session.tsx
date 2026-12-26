@@ -17,8 +17,10 @@ import { ReportDialog } from "@/components/practice/ReportDialog";
 import { TalkThread } from "@/components/practice/TalkThread";
 import { UnsavedNotice } from "@/components/practice/UnsavedNotice";
 import { SessionResults, type PlanState, type Result } from "@/components/practice/SessionResults";
+import { focusOnMount } from "@/hooks/focus";
 import { lessonFor } from "@/config/lessons";
 import { APP_NAME, choiceLetters, subjectLabel, type Subject } from "@/config/app";
+import { figureSize } from "@/config/figure-sizes";
 import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
 import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
 import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/session-load";
@@ -551,7 +553,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
             <Button variant="secondary" className="mt-3 w-full rounded-full lg:hidden" onClick={() => setPane("question")}>Go to question {number}</Button>
           </div>
         )}
-        <Panel key={cur.id} className={cn("min-w-0", cur.passages && pane !== "question" && "max-lg:hidden")}>
+        <Panel key={cur.id} ref={focusOnMount} tabIndex={-1} aria-label={`Question ${number}`} className={cn("min-w-0 outline-none", cur.passages && pane !== "question" && "max-lg:hidden")}>
           <div className="mb-4 flex items-center justify-end gap-1">
             {test && (
               <Button variant="ghost" size="sm" aria-pressed={e.flagged} onClick={() => patch(cur.id, { flagged: !e.flagged })} className={cn("rounded-full", e.flagged && "bg-secondary")}>
@@ -563,7 +565,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
             </Button>
             <Button variant="ghost" size="icon" aria-label="Report a problem with this question" onClick={() => setReportOpen(true)} className="rounded-full"><MessageSquareWarning /></Button>
           </div>
-          {cur.figure && <img src={cur.figure} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
+          {cur.figure && <img src={cur.figure} {...figureSize(cur.figure)} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
           <MathText text={cur.question_text} className="text-lg font-medium" />
 
           {covered ? (
@@ -596,7 +598,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
 
           {!test && e.done && (
             <div className="animate-rise mt-5 grid gap-2 rounded-2xl bg-secondary p-4">
-              <p className="font-semibold">{e.selected === null ? "Time's up." : correct ? "Correct." : "Not quite."} <span className="font-normal text-muted-foreground">{cur.topic}</span></p>
+              <p ref={focusOnMount} tabIndex={-1} className="font-semibold outline-none">{e.selected === null ? "Time's up." : correct ? "Correct." : "Not quite."} {!correct && <span className="sr-only">The answer is {letters[cur.correct_index]}. </span>}<span className="font-normal text-muted-foreground">{cur.topic}</span></p>
               {correct && e.confidence === 1 && <p className="text-sm">Right, but you were guessing. It will come back for review so it sticks.</p>}
               {!correct && e.confidence === 3 && <p className="text-sm">You were sure, so this is worth a close look. It goes to the front of your review queue.</p>}
               {e.note === "follow-up" && <p className="text-sm">Another {cur.topic} question is coming up in this set.</p>}

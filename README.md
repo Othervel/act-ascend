@@ -56,6 +56,9 @@ enable the Google provider under Supabase → Authentication → Sign In / Provi
 add your site's `/auth` URL (for example `https://example.com/auth`) under
 Authentication → URL Configuration → Redirect URLs.
 
+Email links need two addresses in that same list: `/auth` for confirming an account and
+`/reset-password` for a new password.
+
 ## Deploy
 
 `bun run build` produces a Cloudflare Worker in `.output/`. Deploy it with

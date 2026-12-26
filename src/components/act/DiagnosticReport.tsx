@@ -8,6 +8,8 @@ import { MathText } from "@/components/act/MathText";
 import { Explanation } from "@/components/act/Explanation";
 import { CATEGORIES } from "@/content/packs/types";
 import { choiceLetters, subjectLabel, type Subject } from "@/config/app";
+import { focusOnMount } from "@/hooks/focus";
+import { figureSize } from "@/config/figure-sizes";
 import { diagnosticBreakdown, type Group } from "@/lib/diagnostic";
 import { scaleScore } from "@/lib/sections";
 import { withLetters } from "@/lib/explain";
@@ -49,7 +51,7 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
   return (
     <div className="grid gap-4">
       <Panel className="text-center">
-        <p className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{subjectLabel(subject)} diagnostic</p>
+        <h1 ref={focusOnMount} tabIndex={-1} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground outline-none">{subjectLabel(subject)} diagnostic</h1>
         <div className="relative mx-auto mt-4 h-40 w-40">
           <svg viewBox="0 0 150 150" className="h-40 w-40" role="img" aria-label={`Estimated ACT ${subjectLabel(subject)} score ${score} out of 36`}>
             <circle cx="75" cy="75" r={R} strokeWidth="12" fill="none" className="stroke-secondary" />
@@ -147,7 +149,7 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
           {rows.map((r) => (
             <li key={r.q.id}>
               <button type="button" onClick={() => setOpen(r.n)} aria-label={`Question ${r.n + 1}: ${r.correct ? "correct" : r.selected === null ? "blank" : "wrong"}`}
-                className={cn("h-11 w-full rounded-xl text-sm font-bold tabular-nums transition-transform hover:scale-105", r.correct ? "bg-lime-strong text-accent-foreground" : r.selected === null ? "bg-muted-foreground/25" : "bg-destructive text-white")}>
+                className={cn("h-11 w-full rounded-xl text-sm font-bold tabular-nums transition-transform hover:scale-105", r.correct ? "bg-lime-strong text-accent-foreground" : r.selected === null ? "bg-muted-foreground/25" : "bg-destructive text-destructive-foreground")}>
                 {r.n + 1}
               </button>
             </li>
@@ -184,7 +186,7 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
                 <DialogTitle>Question {cur.n + 1}</DialogTitle>
                 <DialogDescription>{cur.q.skill ?? cur.q.topic}: {cur.correct ? "You got this right" : cur.selected === null ? "Left blank" : "You missed this one"}</DialogDescription>
               </DialogHeader>
-              {cur.q.figure && <img src={cur.q.figure} alt="" className="mx-auto max-h-64 dark:invert" />}
+              {cur.q.figure && <img src={cur.q.figure} {...figureSize(cur.q.figure)} alt="" className="mx-auto max-h-64 object-contain dark:invert" />}
               <MathText text={cur.q.question_text} className="font-medium" />
               <ul className="grid gap-2">
                 {cur.choices.map((c, k) => {

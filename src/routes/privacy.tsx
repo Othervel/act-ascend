@@ -25,7 +25,7 @@ function Page() {
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-6">
         <article className="mx-auto max-w-3xl space-y-4 rounded-3xl bg-card p-6 leading-relaxed text-muted-foreground sm:p-8 [&_h2]:pt-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
           <h1 className="display-wide text-4xl text-foreground sm:text-5xl">Privacy Policy</h1>
-          <p className="pt-2 text-sm">Last updated December 22, 2026</p>
+          <p className="pt-2 text-sm">Last updated December 26, 2026</p>
           <p>{APP_NAME} is a free ACT study site. This page explains, in plain words, what we collect, who can see it and what you can do about it.</p>
 
           <h2>Who can use {APP_NAME}</h2>
@@ -36,7 +36,7 @@ function Page() {
             <li>Your email address and password. Passwords are stored scrambled (hashed); nobody can read them, including us.</li>
             <li>If you sign in with Google: your name, email address and profile picture link from your Google account. We never see your Google password.</li>
             <li>What you enter in your profile: display name, test date, target score, daily goal and the sections you want to work on.</li>
-            <li>Your practice: the answers you give, bookmarks, and any problems you report with a question.</li>
+            <li>Your practice: the answers you give, how long each one takes, how sure you say you are, why you say you missed a question, bookmarks, and any problems you report with a question.</li>
             <li>Which hours you had the site open, so we can count how many students are active.</li>
             <li>If you use ACT Talk: your nickname, posts and replies, the posts you mark as helpful and the ones you report.</li>
             <li>Feedback you send us, and an email address if you choose to add one.</li>
@@ -46,7 +46,7 @@ function Page() {
           <h2>What we don't do</h2>
           <ul>
             <li>We don't sell your data or show ads.</li>
-            <li>We don't use analytics, ad trackers or tracking cookies. The only browser storage we use keeps you signed in and remembers your settings.</li>
+            <li>We don't use analytics, ad trackers or tracking cookies. The only browser storage we use keeps you signed in and remembers your settings and unfinished practice.</li>
             <li>We don't use your data to train AI.</li>
           </ul>
 
@@ -64,7 +64,7 @@ function Page() {
           </ul>
 
           <h2>How long we keep it</h2>
-          <p>We keep your data while you have an account. When you delete your account, your profile, answers, bookmarks, visit history and ACT Talk posts are deleted right away, along with the replies under those posts. Copies may stay in our database provider's backups for a short time before they are erased.</p>
+          <p>We keep your data while you have an account. When you delete your account, your profile, answers, bookmarks, visit history, question reports, ACT Talk posts and the feedback you sent while signed in are deleted right away, along with the replies under those posts. Copies may stay in our database provider's backups for a short time before they are erased.</p>
 
           <h2>Your choices</h2>
           <p>You can download your data or delete your account at any time from Settings. For any other privacy question or request, use the Feedback button on the site.</p>

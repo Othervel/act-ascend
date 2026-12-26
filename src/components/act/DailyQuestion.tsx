@@ -11,6 +11,7 @@ import { PassageView } from "@/components/act/PassageView";
 import { CountUp, SlideMark } from "@/components/act/ui";
 import { ICON as BADGE_ICON } from "@/components/act/Badges";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
+import { figureSize } from "@/config/figure-sizes";
 import { badges, closestBadge } from "@/lib/badges";
 import { allRows, attemptsQuery, profileQuery } from "@/lib/queries";
 import { dailyProgress, localDay, pickDaily } from "@/lib/daily";
@@ -188,7 +189,7 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       )}
       <p className="mb-1 text-xs font-semibold text-muted-foreground">{d.topic}</p>
       <MathText text={d.question_text.replace(/^\[\d+\]\s*/, "")} className="text-lg font-medium leading-snug" />
-      {d.figure && <img src={d.figure} alt="Figure for this question" className="mx-auto mt-4 max-h-64 w-full max-w-sm object-contain dark:invert" />}
+      {d.figure && <img src={d.figure} {...figureSize(d.figure)} alt="Figure for this question" className="mx-auto mt-4 max-h-64 w-full max-w-sm object-contain dark:invert" />}
       <ul className="mt-4 grid gap-2">
         {choices.map((c, k) => {
           const isRight = answered && k === d.correct_index;

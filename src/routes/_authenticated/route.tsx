@@ -5,15 +5,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/act/AppShell";
 import { attemptsQuery, isAdminQuery, profileQuery } from "@/lib/queries";
 import { keepSaving } from "@/lib/save-queue";
+import { rememberPage } from "@/lib/next-page";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async ({ context: { queryClient } }) => {
+  beforeLoad: async ({ context: { queryClient }, location }) => {
     // The saved session, not a server round trip: every read and write is still checked by the database's own rules.
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
-    if (!user) throw redirect({ to: "/auth" });
+    if (!user) {
+      rememberPage(location.href);
+      throw redirect({ to: "/auth" });
+    }
     // Nearly every page needs these, so they load alongside the page's code instead of after it.
     void queryClient.prefetchQuery(profileQuery(user.id));
     void queryClient.prefetchQuery(attemptsQuery(user.id));
@@ -25,23 +29,29 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function Layout() {
-  const { user } = Route.useRouteContext();
+  const { user, queryClient } = Route.useRouteContext();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const profile = useQuery(profileQuery(user.id));
   const admin = useQuery(isAdminQuery(user.id));
 
-  const qc = useQueryClient();
   useEffect(() => keepSaving(user.id, () => {
-    for (const key of ["attempts", "test-sessions", "finished-tests"]) void qc.invalidateQueries({ queryKey: [key, user.id] });
-  }), [qc, user.id]);
+    for (const key of ["attempts", "test-sessions", "finished-tests"]) void queryClient.invalidateQueries({ queryKey: [key, user.id] });
+  }), [queryClient, user.id]);
 
   useEffect(() => {
+    let signedOut = false;
     const { data } = supabase.auth.onAuthStateChange((e) => {
-      if (e === "SIGNED_OUT") navigate({ to: "/auth" });
+      if (e !== "SIGNED_OUT") return;
+      signedOut = true;
+      navigate({ to: "/auth" });
     });
-    return () => data.subscription.unsubscribe();
-  }, [navigate]);
+    return () => {
+      data.subscription.unsubscribe();
+      // Not sooner: the open page would load everything again with nobody signed in.
+      if (signedOut) queryClient.clear();
+    };
+  }, [navigate, queryClient]);
 
   const needsOnboarding = profile.isSuccess && !profile.data?.onboarded;
   useEffect(() => {

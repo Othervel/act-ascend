@@ -44,13 +44,13 @@ const STEPS = [
 
 function Landing() {
   const [introOpen, setIntroOpen] = useState(false);
-  const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-12 rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
+  const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-auto min-h-12 whitespace-normal rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
   return (
     <main id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
       <WelcomeIntro open={introOpen} onOpenChange={setIntroOpen} />
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-        <Logo className="text-lg" />
-        <div className="flex items-center gap-2">
+      <header className="site-header mx-auto max-w-6xl py-5">
+        <Logo className="whitespace-nowrap text-lg" />
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* Phones get Donate in the footer; the header has no room. */}
           <Button asChild variant="ghost" className="hidden rounded-full sm:inline-flex"><Link to="/schools">For schools</Link></Button>
           <DonateDialog><Button variant="ghost" className="hidden rounded-full md:inline-flex"><Heart />Donate</Button></DonateDialog>
@@ -59,7 +59,7 @@ function Landing() {
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
+      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 pb-16 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
         <div>
           {/* The headline and intro paint with the HTML: they are the largest paint, so no entrance on them. */}
           <h1 className="display-wide text-[2.6rem] sm:text-6xl lg:text-[4.4rem]">Climb your ACT score.</h1>
@@ -155,7 +155,7 @@ function Landing() {
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <ContourPanel className="rounded-[2rem] bg-[#141414] px-6 py-14 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:px-12 sm:py-20">
           <h2 className="display-wide max-w-2xl text-4xl sm:text-6xl">Your next point starts today.</h2>
-          <p className="mt-5 max-w-lg text-[#f5f5f2]/75">The diagnostic takes about 15 minutes. You'll leave with a plan built for your test date.</p>
+          <p className="mt-5 max-w-lg text-[#f5f5f2]/75">The diagnostic takes about 20 minutes. You'll leave with a plan built for your test date.</p>
           {signup("Start the free diagnostic", "mt-8 bg-lime text-accent-foreground hover:bg-white hover:text-[#111] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0")}
         </ContourPanel>
       </section>

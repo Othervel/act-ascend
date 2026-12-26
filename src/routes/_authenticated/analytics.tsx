@@ -62,9 +62,9 @@ function Analytics() {
   const mostMissed = [...missed.values()].filter((v) => v.wrong > 0).sort((x, y) => y.wrong - x.wrong).slice(0, 5);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <PageTitle title="Analytics" icon={BarChart3} subtitle={`${learn.length} questions answered, ${accuracy(learn)}% right overall.`} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {SUBJECTS.map((s) => {
           const list = learn.filter((a) => a.subject === s.id);
           const timed = list.filter((a) => a.time > 0);
@@ -89,11 +89,11 @@ function Analytics() {
         <EstimateTrend history={estimateHistory(learn, 8)} goal={profile.data?.target_score ?? null} />
       </Panel>
       <MasteryMap mastery={topicMastery(learn)} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <CalibrationPanel learn={learn} />
         <MistakePanel learn={learn} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="grid content-start gap-4">
           <DifficultyPanel list={learn} />
           <StudyCalendar list={learn} />
@@ -101,7 +101,7 @@ function Analytics() {
         <PacePanel list={learn} />
         <DayPartPanel list={learn} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Panel>
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-lg font-semibold">Last 8 weeks</h2>
@@ -163,7 +163,7 @@ function MasteryMap({ mastery }: { mastery: TopicMastery[] }) {
           {LEVELS.map((l) => <li key={l} className={cn("rounded-full px-2.5 py-0.5 font-semibold", LEVEL_TONE[l])}>{MASTERY_LABEL[l]}</li>)}
         </ul>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {SUBJECTS.map((s) => (
           <div key={s.id}>
             <h3 className="mb-2 text-sm font-semibold">{s.label}</h3>
