@@ -13,7 +13,7 @@ import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { accuracy, lastWeeks } from "@/lib/stats";
 import { useAskConfidence } from "@/lib/comfort";
 import {
-  calibration, CALIBRATION_MIN, estimateHistory, learnAttempts, MASTERY_LABEL, masteryNeeds, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile, sectionEstimates, targetDifficulty, topicMastery,
+  calibration, CALIBRATION_MIN, compositeEstimate, estimateHistory, learnAttempts, MASTERY_LABEL, masteryNeeds, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile, sectionEstimates, targetDifficulty, topicMastery,
   type LearnAttempt, type MasteryLevel, type TopicMastery,
 } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
@@ -24,8 +24,6 @@ export const Route = createFileRoute("/_authenticated/analytics")({
   component: Analytics,
 });
 
-const TEST_LABEL: Record<string, string> = { diagnostic: "Diagnostic", full_test: "Full-length test" };
-
 function Analytics() {
   const { user } = Route.useRouteContext();
   const attemptsQ = useQuery(attemptsQuery(user.id));
@@ -33,7 +31,7 @@ function Analytics() {
   const tests = useQuery({
     queryKey: ["test-sessions", user.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("sessions").select("id, type, finished_at, score_json").eq("user_id", user.id).in("type", ["diagnostic", "full_test"]).not("finished_at", "is", null).order("finished_at", { ascending: false }).limit(10);
+      const { data, error } = await supabase.from("sessions").select("id, type, subject, finished_at, score_json").eq("user_id", user.id).in("type", ["diagnostic", "full_test"]).not("finished_at", "is", null).order("finished_at", { ascending: false }).limit(10);
       if (error) throw error;
       return data ?? [];
     },
@@ -42,10 +40,9 @@ function Analytics() {
   if (attemptsQ.isPending) return <Skeleton className="h-96 rounded-3xl" />;
   if (attemptsQ.isError) return <Panel><p className="text-destructive">Couldn't load your analytics. Refresh to try again.</p></Panel>;
 
-  const all = attemptsQ.data.map((a) => ({ correct: a.correct, created_at: a.created_at, time: a.time_spent_sec, subject: a.questions?.subject ?? null, topic: a.questions?.topic ?? null, difficulty: a.questions?.difficulty ?? null }));
   const learn = learnAttempts(attemptsQ.data);
   const sections = sectionEstimates(learn);
-  if (all.length === 0) {
+  if (learn.length === 0) {
     return (
       <div>
         <PageTitle title="Analytics" icon={BarChart3} />
@@ -55,7 +52,7 @@ function Analytics() {
   }
 
   const missed = new Map<string, { topic: string; subject: string; wrong: number; total: number }>();
-  for (const a of all) {
+  for (const a of learn) {
     if (!a.topic || !a.subject) continue;
     const v = missed.get(a.topic) ?? { topic: a.topic, subject: a.subject, wrong: 0, total: 0 };
     v.total++;
@@ -64,12 +61,21 @@ function Analytics() {
   }
   const mostMissed = [...missed.values()].filter((v) => v.wrong > 0).sort((x, y) => y.wrong - x.wrong).slice(0, 5);
 
+  /** The number the test ended with. A quick check's is the dashboard's estimate as it stood after its last answer; a longer test has its own score. */
+  const scoreOf = (t: NonNullable<typeof tests.data>[number]) => {
+    const saved = t.score_json as { composite?: number | null; sections?: { score: number }[] } | null;
+    if (t.subject) return saved?.sections?.[0]?.score;
+    if (t.type !== "diagnostic") return saved?.composite;
+    const end = Date.parse(attemptsQ.data.find((a) => a.session_id === t.id)?.created_at ?? t.finished_at ?? "");
+    return compositeEstimate(sectionEstimates(learn.filter((a) => Date.parse(a.created_at) <= end)))?.score;
+  };
+
   return (
     <div className="grid gap-4">
-      <PageTitle title="Analytics" icon={BarChart3} subtitle={`${all.length} questions answered, ${accuracy(all)}% right overall.`} />
+      <PageTitle title="Analytics" icon={BarChart3} subtitle={`${learn.length} questions answered, ${accuracy(learn)}% right overall.`} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {SUBJECTS.map((s) => {
-          const list = all.filter((a) => a.subject === s.id);
+          const list = learn.filter((a) => a.subject === s.id);
           const timed = list.filter((a) => a.time > 0);
           const avg = timed.length ? Math.round(timed.reduce((sum, a) => sum + a.time, 0) / timed.length) : null;
           const e = sections.find((x) => x.subject === s.id);
@@ -80,12 +86,12 @@ function Analytics() {
               <div className="my-3"><SegmentedBar value={accuracy(list)} /></div>
               <p className="text-sm text-muted-foreground">{list.length} answered, {avg === null ? "no pace yet" : `${avg}s per question`}</p>
               <p className="text-xs text-muted-foreground">ACT pace: {Math.round((s.minutes * 60) / s.questions)}s</p>
-              <p className="mt-3 border-t border-border pt-3 text-sm">{e ? <>Practice estimate <span className="font-semibold tabular-nums">{e.score}</span> <span className="whitespace-nowrap text-muted-foreground">(likely {e.low}–{e.high})</span></> : <span className="text-muted-foreground">Practice estimate after {MIN_FOR_ESTIMATE} answers</span>}</p>
+              <p className="mt-3 border-t border-border pt-3 text-sm">{e ? <>Practice estimate <span className="font-semibold tabular-nums">{e.score}</span> <span className="whitespace-nowrap text-muted-foreground">(likely {e.low}–{e.high})</span></> : <span className="text-muted-foreground">Practice estimate after {MIN_FOR_ESTIMATE} different questions</span>}</p>
             </Panel>
           );
         })}
       </div>
-      <InsightPanel list={all} />
+      <InsightPanel list={learn} />
       <Panel aria-labelledby="trend-title">
         <h2 id="trend-title" className="text-lg font-semibold">Your estimate over time</h2>
         <p className="mt-1 mb-4 text-sm text-muted-foreground">Practice estimates at the end of each of the last 8 weeks, with their likely range. Not official ACT scores.</p>
@@ -98,11 +104,11 @@ function Analytics() {
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="grid content-start gap-4">
-          <DifficultyPanel list={all} />
-          <StudyCalendar list={all} />
+          <DifficultyPanel list={learn} />
+          <StudyCalendar list={learn} />
         </div>
-        <PacePanel list={all} />
-        <DayPartPanel list={all} />
+        <PacePanel list={learn} />
+        <DayPartPanel list={learn} />
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Panel>
@@ -110,7 +116,7 @@ function Analytics() {
             <h2 className="text-lg font-semibold">Last 8 weeks</h2>
             <span className="text-sm text-muted-foreground">Questions per week. The fill shows accuracy.</span>
           </div>
-          <PillBarChart data={lastWeeks(all, 8)} />
+          <PillBarChart data={lastWeeks(learn, 8)} />
         </Panel>
         <Panel>
           <h2 className="mb-4 text-lg font-semibold">Most-missed topics</h2>
@@ -137,11 +143,10 @@ function Analytics() {
         ) : (
           <ul className="divide-y divide-border">
             {(tests.data ?? []).map((t) => {
-              const composite = (t.score_json as { composite?: number | null } | null)?.composite;
               return (
                 <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
-                  <span><span className="font-medium">{TEST_LABEL[t.type] ?? t.type}</span> <span className="text-sm text-muted-foreground">{new Date(t.finished_at ?? "").toLocaleDateString()}</span></span>
-                  <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{composite ?? "—"}</span>
+                  <span><span className="font-medium">{t.subject ? `${subjectLabel(t.subject)} diagnostic` : t.type === "diagnostic" ? "Quick check" : "Full-length test"}</span> <span className="text-sm text-muted-foreground">{new Date(t.finished_at ?? "").toLocaleDateString()}</span></span>
+                  <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{scoreOf(t) ?? "—"}</span>
                 </li>
               );
             })}

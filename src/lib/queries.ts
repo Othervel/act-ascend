@@ -50,14 +50,18 @@ export const attemptsQuery = (userId: string) =>
     },
   });
 
-/** Every answer ever given. attemptsQuery stops at the latest 1,000. The key sits under "attempts" so it refreshes with them. */
-export const answerCountQuery = (userId: string) =>
+/** The kinds of test ("diagnostic", "full_test") a student has finished at least once. */
+export const finishedTestsQuery = (userId: string) =>
   queryOptions({
-    queryKey: ["attempts", userId, "count"],
+    queryKey: ["finished-tests", userId],
+    staleTime: 0, // A test's finish time is saved after its results show.
     queryFn: async () => {
-      const { count, error } = await supabase.from("attempts").select("id", { count: "exact", head: true }).eq("user_id", userId);
-      if (error) throw error;
-      return count ?? 0;
+      const kinds = await Promise.all(["diagnostic", "full_test"].map(async (type) => {
+        const { data, error } = await supabase.from("sessions").select("type").eq("user_id", userId).eq("type", type).not("finished_at", "is", null).limit(1);
+        if (error) throw error;
+        return data ?? [];
+      }));
+      return new Set(kinds.flat().map((r) => r.type));
     },
   });
 

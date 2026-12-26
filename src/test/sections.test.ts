@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds, wholePassages } from "@/lib/sections";
+import { formatClock, perQuestionSeconds, practicePassages, sectionScores, sectionSeconds, wholePassages } from "@/lib/sections";
 
 describe("sections", () => {
   it("paces questions like the real ACT", () => {
@@ -30,16 +30,41 @@ describe("sections", () => {
   });
 });
 
+const bank = (sizes: number[]) => sizes.flatMap((n, p) => Array.from({ length: n }, (_, k) => ({ id: `${p}-${k}`, passage_id: `p${p}`, position: n - k })));
+
 describe("wholePassages", () => {
-  it("keeps a passage's questions together and in order", () => {
-    const q = (id: string, passage_id: string | null, position: number) => ({ id, passage_id, position });
-    const list = [q("b2", "B", 2), q("a1", "A", 1), q("s", null, 0), q("b1", "B", 1), q("a2", "A", 2)];
-    for (let k = 0; k < 20; k++) {
-      const out = wholePassages(list, 3).map((x) => x.id).join(",");
-      expect(out.length).toBeGreaterThan(0);
-      if (out.includes("a1")) expect(out).toContain("a1,a2");
-      if (out.includes("b1")) expect(out).toContain("b1,b2");
-      expect(wholePassages(list, 3).length).toBeGreaterThanOrEqual(3);
+  // Passage sizes in the question bank.
+  const english = [13, 12, 13, 13, 12, 12, 13, 13, 12, 12, 13, 12, 13, 12];
+  const reading = [8, 8, 9, 8, 8, 8, 9, 8, 9, 8, 8, 8, 9, 8, 9, 9, 8, 8];
+  const science = [7, 7, 7, 8, 7, 7, 7, 6, 7, 7, 5, 6, 6, 6, 7, 7, 6, 6, 6];
+  it("lands on the real section length", () => {
+    for (let k = 0; k < 30; k++) {
+      expect(wholePassages(bank(english), 50)).toHaveLength(50);
+      expect(wholePassages(bank(reading), 36)).toHaveLength(36);
+      expect(wholePassages(bank(science), 40)).toHaveLength(40);
     }
+  });
+  it("takes the closest whole passages, in order, and the shorter set on a tie", () => {
+    const out = wholePassages(bank([12, 14]), 5);
+    expect(out.map((q) => q.position)).toEqual(Array.from({ length: 12 }, (_, k) => k + 1));
+    expect(wholePassages(bank([4, 6]), 5)).toHaveLength(4);
+    expect(wholePassages(bank([3, 3]), 50)).toHaveLength(6);
+    expect(wholePassages([], 50)).toEqual([]);
+  });
+  it("takes loose questions one by one", () => {
+    const loose = Array.from({ length: 225 }, (_, k) => ({ id: `q${k}`, passage_id: null, position: null }));
+    expect(new Set(wholePassages(loose, 45).map((q) => q.id)).size).toBe(45);
+  });
+});
+
+describe("practicePassages", () => {
+  it("gives the number asked for, one passage at a time and in order", () => {
+    for (let k = 0; k < 20; k++) {
+      expect(practicePassages(bank([12, 13, 12]), 5).map((q) => q.position)).toEqual([1, 2, 3, 4, 5]);
+      const twenty = practicePassages(bank([12, 13, 12]), 20);
+      expect(twenty).toHaveLength(20);
+      expect(twenty.filter((q, n) => q.passage_id !== twenty[n - 1]?.passage_id)).toHaveLength(2);
+    }
+    expect(practicePassages(bank([3]), 10)).toHaveLength(3);
   });
 });

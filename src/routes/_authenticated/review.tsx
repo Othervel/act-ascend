@@ -80,7 +80,7 @@ function Review() {
       <PageTitle title="Review" icon={History} subtitle="Every miss comes back until it sticks.">
         {mode && lists[tab].length > 0 && (
           <Button asChild className="rounded-full">
-            <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 20, mode }}>{tab === "due" ? "Practice what's due" : "Practice these"}</Link>
+            <Link to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 20, mode }}>{tab === "due" ? "Practice what's due" : tab === "mistakes" && lists[tab].length > 20 ? "Practice the newest 20" : "Practice these"}</Link>
           </Button>
         )}
       </PageTitle>

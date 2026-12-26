@@ -28,7 +28,8 @@ function bestWindow(list: readonly LearnAttempt[], size: number) {
   return best;
 }
 
-export function badges(answers: readonly LearnAttempt[], _now = new Date(), helped: number | null = null): Badge[] {
+/** `finished` holds the kinds of test finished at least once, from finishedTestsQuery. Answers alone can't tell a finished test from one left early. */
+export function badges(answers: readonly LearnAttempt[], _now = new Date(), helped: number | null = null, finished: ReadonlySet<string> = new Set()): Badge[] {
   const total = answers.length;
   // The longest run, not the current one, so a badge stays earned after a day off.
   const streak = personalBests(answers).streak;
@@ -54,7 +55,6 @@ export function badges(answers: readonly LearnAttempt[], _now = new Date(), help
   const sureRight = bestWindow(chrono.filter((a) => a.confidence === 3), 20);
   const sections = SUBJECTS.filter((s) => answers.filter((a) => a.subject === s.id).length >= 10).length;
   const rise = total >= 100 ? (bestWindow(chrono.slice(50), 50) - chrono.slice(0, 50).filter((a) => a.correct).length) * 2 : 0;
-  const has = (mode: string) => answers.some((a) => a.mode === mode);
   const b = (id: BadgeId, title: string, body: string, have: number, need: number): Badge => ({ id, title, body, earned: have >= need, have: Math.max(0, Math.min(have, need)), need });
   return [
     b("first", "First step", "Answer your first question", total, 1),
@@ -73,8 +73,8 @@ export function badges(answers: readonly LearnAttempt[], _now = new Date(), help
     b("calibrated", "Know what you know", "Get 17 of 20 \"Sure\" answers in a row right", sureRight, 17),
     b("well-rounded", "Well rounded", "Answer 10 questions in every section", sections, 4),
     b("rising", "On the rise", "Lift your accuracy 10 points: any 50 answers in a row against your first 50", rise, 10),
-    b("diagnosed", "Know your score", "Finish a diagnostic", has("diagnostic") ? 1 : 0, 1),
-    b("test-runner", "Test runner", "Take a full-length practice test", has("full_test") ? 1 : 0, 1),
+    b("diagnosed", "Know your score", "Finish a diagnostic", finished.has("diagnostic") ? 1 : 0, 1),
+    b("test-runner", "Test runner", "Finish a full-length practice test", finished.has("full_test") ? 1 : 0, 1),
     b("topic-master", "Topic master", "80%+ on 20 questions in one topic", mastered ? 1 : 0, 1),
     ...(helped === null ? [] : [b("helper", "Helper", `Have ${HELPER_AT} people say you helped them in ACT Talk`, helped, HELPER_AT)]),
     ...[
