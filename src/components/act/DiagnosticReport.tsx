@@ -149,7 +149,7 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
           {rows.map((r) => (
             <li key={r.q.id}>
               <button type="button" onClick={() => setOpen(r.n)} aria-label={`Question ${r.n + 1}: ${r.correct ? "correct" : r.selected === null ? "blank" : "wrong"}`}
-                className={cn("h-11 w-full rounded-xl text-sm font-bold tabular-nums transition-transform hover:scale-105", r.correct ? "bg-lime-strong text-accent-foreground" : r.selected === null ? "bg-muted-foreground/25" : "bg-destructive text-white")}>
+                className={cn("h-11 w-full rounded-xl text-sm font-bold tabular-nums transition-transform hover:scale-105", r.correct ? "bg-lime-strong text-accent-foreground" : r.selected === null ? "bg-muted-foreground/25" : "bg-destructive text-destructive-foreground")}>
                 {r.n + 1}
               </button>
             </li>
