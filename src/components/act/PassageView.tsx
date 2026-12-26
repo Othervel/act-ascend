@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Eraser, Highlighter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/act/ui";
+import { figureSize } from "@/config/figure-sizes";
 import { addRange, parsePassage, pieces, type Range } from "@/lib/passage";
 import { cn } from "@/lib/utils";
 
@@ -77,7 +78,7 @@ export function PassageView({ title, body, figure, active }: { title: string; bo
         </div>
       </div>
       <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-      {figure && <img src={figure} alt={`Figures and tables for ${title}`} className="mx-auto mb-4 max-h-[34rem] max-w-full dark:invert" />}
+      {figure && <img src={figure} {...figureSize(figure)} alt={`Figures and tables for ${title}`} className="mx-auto mb-4 max-h-[34rem] max-w-full object-contain dark:invert" />}
       <div ref={root} className="grid gap-4 leading-relaxed">
         {paras.map((tokens, p) => {
           const ranges = marks[p] ?? [];

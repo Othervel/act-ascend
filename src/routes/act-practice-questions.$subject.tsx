@@ -4,6 +4,7 @@ import { MathText } from "@/components/act/MathText";
 import { Explanation } from "@/components/act/Explanation";
 import { PassageView } from "@/components/act/PassageView";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL, choiceLetters, type Subject } from "@/config/app";
+import { figureSize } from "@/config/figure-sizes";
 import type { Pack } from "@/content/packs/types";
 import { withLetters } from "@/lib/explain";
 import { breadcrumbs } from "@/lib/seo";
@@ -12,13 +13,13 @@ const LINK = "inline-block py-1 rounded-sm font-medium text-foreground underline
 
 // Public sample per subject: the first passage (or first 10 Math questions) of practice set 1. Diagnostics stay private.
 const PAGES: Record<Subject, { label: string; intro: string; faq: string; load: () => Promise<Pack> }> = {
-  math: { label: "Math", faq: "improve-math", intro: "Ten ACT-style Math questions across algebra, functions, geometry and statistics. Try each one, then open the answer for a step-by-step solution.", load: () => import("@/content/packs/practice-math-1").then((m) => m.practiceMath1) },
+  math: { label: "Math", faq: "improve-math", intro: "Ten ACT-style Math questions across numbers, algebra, geometry and statistics. Try each one, then open the answer for a step-by-step solution.", load: () => import("@/content/packs/practice-math-1").then((m) => m.practiceMath1) },
   english: { label: "English", faq: "improve-english", intro: "A full ACT-style English passage with its questions. The numbers in the passage match the questions below it.", load: () => import("@/content/packs/practice-english-1").then((m) => m.practiceEnglish1) },
   reading: { label: "Reading", faq: "read-faster", intro: "A full ACT-style Reading passage with its questions. Read the passage once, then answer from the text.", load: () => import("@/content/packs/practice-reading-1").then((m) => m.practiceReading1) },
   science: { label: "Science", faq: "improve-science", intro: "A full ACT-style Science passage with its figure and questions. Most answers come straight from the data.", load: () => import("@/content/packs/practice-science-1").then((m) => m.practiceScience1) },
 };
 
-const isSubject = (s: string): s is Subject => s in PAGES;
+const isSubject = (s: string): s is Subject => Object.hasOwn(PAGES, s);
 const titleFor = (s: Subject) => `ACT ${PAGES[s].label} practice questions with answers — ${APP_NAME}`;
 const descFor = (s: Subject) => `Free ACT ${PAGES[s].label} practice questions written in the style of the real test, each with the answer and a step-by-step explanation.`;
 
@@ -80,7 +81,7 @@ function Practice() {
             return (
               <li key={q.key} className="rounded-3xl border border-border p-5 sm:p-7">
                 <h2 className="text-sm font-semibold text-muted-foreground">Question {i + 1}</h2>
-                {q.figure && <img src={q.figure} alt={`Figure for question ${i + 1}`} className="mx-auto my-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
+                {q.figure && <img src={q.figure} {...figureSize(q.figure)} alt={`Figure for question ${i + 1}`} className="mx-auto my-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
                 <MathText text={q.question} className="mt-2 block text-lg font-medium" />
                 <ul className="mt-4 space-y-2">
                   {q.choices.map((c, j) => (

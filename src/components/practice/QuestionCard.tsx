@@ -10,6 +10,8 @@ import { Explanation } from "@/components/act/Explanation";
 import { PassageView } from "@/components/act/PassageView";
 import { TalkThread } from "@/components/practice/TalkThread";
 import { choiceLetters, subjectLabel } from "@/config/app";
+import { figureSize } from "@/config/figure-sizes";
+import { focusOnMount } from "@/hooks/focus";
 import { bookmarkIdsQuery } from "@/lib/queries";
 import type { ReviewItem } from "@/lib/learning";
 import { withLetters } from "@/lib/explain";
@@ -61,7 +63,7 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
           <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="grid min-w-0 gap-1 text-left">
             <span className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
               <span>{subjectLabel(q.subject)}, {q.topic}</span>
-              {item?.misconception && <span className="rounded-full bg-destructive/15 px-2 py-0.5 text-destructive">Missed while sure</span>}
+              {item?.misconception && <span className="tone-weak rounded-full px-2 py-0.5">Missed while sure</span>}
               {item && item.lapses >= 2 && <span className="rounded-full bg-secondary px-2 py-0.5">Missed {item.lapses} times</span>}
               {next && <span className="rounded-full bg-secondary px-2 py-0.5">Back on {next}</span>}
             </span>
@@ -89,7 +91,7 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
                 {showPassage && <div className="mt-3"><PassageView title={q.passages.title} body={q.passages.body} figure={q.passages.figure_url} active={Number.isNaN(box) ? undefined : box} /></div>}
               </div>
             )}
-            {q.figure && <img src={q.figure} alt="Figure for this question" className="mx-auto max-h-72 w-full max-w-md object-contain dark:invert" />}
+            {q.figure && <img src={q.figure} {...figureSize(q.figure)} alt="Figure for this question" className="mx-auto max-h-72 w-full max-w-md object-contain dark:invert" />}
             <ul className="grid gap-2">
               {choices.map((c, k) => {
                 const right = checked && k === q.correct_index;
@@ -105,7 +107,7 @@ export function QuestionCard({ q, item, userId, saved = false, revealed = false,
             </ul>
             {checked ? (
               <div className="animate-rise grid gap-2 rounded-2xl bg-secondary p-4">
-                <p className="font-semibold">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" ? "Correct. It will come back after a longer gap." : "Correct.") : "Not yet. It comes back tomorrow."}</p>
+                <p ref={revealed ? undefined : focusOnMount} tabIndex={-1} className="font-semibold outline-none">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" ? "Correct. It will come back after a longer gap." : "Correct.") : "Not yet. It comes back tomorrow."}{!correct && <span className="sr-only"> The answer is {letters[q.correct_index]}.</span>}</p>
                 {q.explanation && <Explanation text={withLetters(q.explanation, letters)} />}
               </div>
             ) : (

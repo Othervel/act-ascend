@@ -43,12 +43,12 @@ export function DonateDialog({ children }: { children: ReactNode }) {
         </div>
         <div role="group" aria-label="Amount" className="grid grid-cols-4 gap-2">
           {AMOUNTS.map((a) => (
-            <button key={a} type="button" aria-pressed={amount === a} onClick={() => setAmount(a)} className={pill(amount === a)}>${a}</button>
+            <button key={a} type="button" aria-pressed={amount === a} onClick={() => { setAmount(a); setCustom(""); }} className={pill(amount === a)}>${a}</button>
           ))}
         </div>
         <div className="grid gap-2">
           <Label htmlFor="donate-custom">Other amount (USD)</Label>
-          <Input id="donate-custom" type="number" min={1} max={10000} inputMode="decimal" placeholder="Enter an amount" className="h-11 rounded-2xl" value={custom} onFocus={() => setAmount(null)} onChange={(e) => { setAmount(null); setCustom(e.target.value); }} />
+          <Input id="donate-custom" type="number" min={1} max={10000} inputMode="decimal" placeholder="Enter an amount" className="h-11 rounded-2xl" value={custom} onChange={(e) => { setAmount(null); setCustom(e.target.value); }} />
         </div>
         <DialogFooter>
           {valid ? (
