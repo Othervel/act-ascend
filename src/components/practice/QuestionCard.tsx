@@ -14,6 +14,7 @@ import { bookmarkIdsQuery } from "@/lib/queries";
 import type { ReviewItem } from "@/lib/learning";
 import { withLetters } from "@/lib/explain";
 import { sentenceAround } from "@/lib/passage";
+import { saveRows } from "@/lib/save-queue";
 import { play } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
@@ -42,9 +43,8 @@ export function QuestionCard({ q, item, userId, saved = false, taken, revealed =
     if (sel === null) return;
     setChecked(true);
     play(correct ? "correct" : "wrong");
-    const { error } = await supabase.from("attempts").insert({ user_id: userId, question_id: q.id, selected_index: sel, correct, time_spent_sec: 0, mode });
-    if (error) toast.error("Couldn't save your answer.");
-    else { setTalk(true); void qc.invalidateQueries({ queryKey: ["attempts", userId] }); }
+    // The answers list reloads by itself once this is saved.
+    if (await saveRows(userId, [{ id: crypto.randomUUID(), overwrite: false, answer: { question_id: q.id, selected_index: sel, correct, time_spent_sec: 0, mode, confidence: null, session_id: null } }])) setTalk(true);
   }
 
   async function unsave() {

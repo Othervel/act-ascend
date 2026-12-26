@@ -63,7 +63,7 @@ export function DiagnosticReport({ subject, questions, answers }: { subject: Sub
             <div key={l} className="rounded-2xl bg-secondary px-2 py-3"><dd className="text-xl font-bold tabular-nums">{v}</dd><dt className="text-xs text-muted-foreground">{l}</dt></div>
           ))}
         </dl>
-        <p className="mt-3 text-xs text-muted-foreground">An estimate from your accuracy, not an official ACT score.</p>
+        <p className="mt-3 text-xs text-muted-foreground">This diagnostic's own score, from your accuracy. Your dashboard estimate uses all your answers, so it can differ. Not an official ACT score.</p>
       </Panel>
 
       {b.studyNext.length > 0 && (

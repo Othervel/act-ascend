@@ -25,23 +25,28 @@ export const profileQuery = (userId: string) =>
     },
   });
 
+/** Every answer a student has given, newest first. */
 export const attemptsQuery = (userId: string) =>
   queryOptions({
     queryKey: ["attempts", userId],
     queryFn: async () => {
-      const [{ data, error }, signals] = await Promise.all([
-        supabase
-          .from("attempts")
-          .select("id, question_id, correct, selected_index, time_spent_sec, created_at, mode, questions(subject, topic, difficulty)")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: false })
-          .limit(1000),
+      // Read oldest first, so an answer saved while the pages load can't push a row onto the next page twice.
+      const [rows, signals] = await Promise.all([
+        allRows((from, to) =>
+          supabase
+            .from("attempts")
+            .select("id, question_id, correct, selected_index, time_spent_sec, created_at, mode, session_id, questions(subject, topic, difficulty)")
+            .eq("user_id", userId)
+            .order("created_at")
+            .order("id")
+            .range(from, to),
+        ),
         // Confidence and mistake tags need migration 0008; until it's applied this read fails and they stay empty.
-        supabase.from("attempts").select("id, confidence, mistake").eq("user_id", userId).or("confidence.not.is.null,mistake.not.is.null").order("created_at", { ascending: false }).limit(1000),
+        allRows((from, to) => supabase.from("attempts").select("id, confidence, mistake").eq("user_id", userId).or("confidence.not.is.null,mistake.not.is.null").order("id").range(from, to)).catch(() => []),
       ]);
-      if (error) throw error;
-      const byId = new Map((signals.error ? [] : (signals.data ?? [])).map((s) => [s.id, s]));
-      return (data ?? []).map((a) => ({ ...a, confidence: byId.get(a.id)?.confidence ?? null, mistake: byId.get(a.id)?.mistake ?? null }));
+      const byId = new Map(signals.map((s) => [s.id, s]));
+      // Newest first from here on.
+      return rows.reverse().map((a) => ({ ...a, confidence: byId.get(a.id)?.confidence ?? null, mistake: byId.get(a.id)?.mistake ?? null }));
     },
   });
 

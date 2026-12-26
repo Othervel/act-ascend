@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildRoadmap, currentWeek, startingEstimate, taskDate, phaseFor, planWeeks, rankTopics, roadPath, roadStops, taskDetail, taskMinutes, topicSubject, weekDetails, taskSearch } from "@/lib/roadmap";
+import { compositeEstimate, sectionEstimates, type LearnAttempt } from "@/lib/learning";
 import { lastWeeks } from "@/lib/stats";
 
 describe("roadmap", () => {
@@ -126,13 +127,33 @@ describe("currentWeek", () => {
     expect(currentWeek(tasks, Date.parse("2027-02-01T00:00:00Z"))).toBe(3);
     expect(currentWeek([], Date.now())).toBe(1);
   });
+  it("starts a new week at midnight, whatever time the plan was built", () => {
+    const tasks = [{ week: 1, created_at: new Date(2026, 11, 1, 17).toISOString() }, { week: 4, created_at: new Date(2026, 11, 1, 17).toISOString() }];
+    expect(currentWeek(tasks, new Date(2026, 11, 7, 23, 59).getTime())).toBe(1);
+    expect(currentWeek(tasks, new Date(2026, 11, 8, 0, 1).getTime())).toBe(2);
+  });
 });
 
 describe("startingEstimate", () => {
-  it("uses answers from before the plan began", () => {
-    const before = [...Array(10)].map(() => ({ correct: false, created_at: "2026-11-01T00:00:00Z" }));
-    const after = [...Array(10)].map(() => ({ correct: true, created_at: "2026-12-05T00:00:00Z" }));
-    expect(startingEstimate([...before, ...after], Date.parse("2026-12-01T00:00:00Z"))).toBe(1);
-    expect(startingEstimate(after, Date.parse("2026-12-01T00:00:00Z"))).toBe(36);
+  const five = (correct: boolean, created_at: string) => ["english", "math", "reading"].flatMap((subject) => Array.from({ length: 5 }, (_, k): LearnAttempt => ({ question_id: `${subject}${k}${created_at}`, correct, created_at, time: 0, subject, topic: "T", difficulty: "medium" })));
+  it("is the dashboard's composite, from answers before the plan began", () => {
+    const before = five(false, "2026-11-01T00:00:00Z"), after = five(true, "2026-12-05T00:00:00Z");
+    const at = Date.parse("2026-12-01T00:00:00Z");
+    expect(startingEstimate([...before, ...after], at)).toBe(compositeEstimate(sectionEstimates(before))!.score);
+    expect(startingEstimate(after, at)).toBe(compositeEstimate(sectionEstimates(after))!.score);
+    expect(startingEstimate(after.slice(0, 10), at)).toBeNull();
+  });
+});
+
+describe("checkpoints", () => {
+  const tasks = buildRoadmap(4, ["A", "B"]);
+  const aims = (start: number, goal: number, week: number, score: number) => weekDetails(tasks, start, goal, false, { week, score }).map((w) => w.checkpoint);
+  it("always aims above today's estimate, up to the goal", () => {
+    expect(aims(20, 28, 2, 26)).toEqual([22, 27, 27, 28]);
+    expect(aims(20, 28, 1, 20)).toEqual([22, 24, 26, 28]);
+    expect(aims(30, 28, 1, 26)).toEqual([28, 28, 28, 28]);
+  });
+  it("stops once the goal is met", () => {
+    expect(aims(20, 28, 2, 28)).toEqual([null, null, null, null]);
   });
 });

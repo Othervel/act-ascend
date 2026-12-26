@@ -4,7 +4,6 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Eye, EyeOff, Flag, Flame, Keyboard, ListChecks, Map as MapIcon, Maximize2, MessageSquareWarning, Minimize2, PartyPopper, Timer, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { TablesInsert } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, Panel, PillTabs } from "@/components/act/ui";
@@ -16,14 +15,16 @@ import { DiagnosticReport } from "@/components/act/DiagnosticReport";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
 import { ReportDialog } from "@/components/practice/ReportDialog";
 import { TalkThread } from "@/components/practice/TalkThread";
+import { UnsavedNotice } from "@/components/practice/UnsavedNotice";
 import { SessionResults, type PlanState, type Result } from "@/components/practice/SessionResults";
 import { lessonFor } from "@/config/lessons";
 import { APP_NAME, choiceLetters, subjectLabel, type Subject } from "@/config/app";
 import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
 import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
 import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/session-load";
-import { CONFIDENCE_LEVELS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
+import { CONFIDENCE_LEVELS, MAX_QUESTION_SECONDS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
 import { bookmarkIdsQuery, roadmapQuery } from "@/lib/queries";
+import { answerId, saveMistake, saveRows } from "@/lib/save-queue";
 import { dropUnfinished, saveUnfinished } from "@/lib/unfinished";
 import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
@@ -100,8 +101,9 @@ type Entry = {
   flagged: boolean;
   confidence: Confidence | null;
   mistake: MistakeType | null;
+  /** The saved answer's id, once it is saved. */
   attemptId: string | null;
-  /** What is saved for this question in a test, so revisits only write when the answer changes. */
+  /** What was last sent for this question in a test, so revisits only write when the answer changes. */
   saved: number | null | undefined;
   seconds: number;
   /** Practice: answered and revealed. Test: its section is finished. */
@@ -109,7 +111,6 @@ type Entry = {
   note: "follow-up" | "harder" | null;
 };
 const blank = (): Entry => ({ selected: null, crossed: [], flagged: false, confidence: null, mistake: null, attemptId: null, saved: undefined, seconds: 0, done: false, note: null });
-type AttemptRow = Pick<TablesInsert<"attempts">, "question_id" | "selected_index" | "correct" | "time_spent_sec" | "confidence">;
 
 function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: string; initial: LoadedSession; onRestart: () => void }) {
   const qc = useQueryClient();
@@ -140,10 +141,9 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const bookmarks = useQuery(bookmarkIdsQuery(userId));
   const [plan, setPlan] = useState<PlanState>("none");
   const start = useRef(Date.now());
-  const savedId = useRef(back?.sessionId ?? null);
-  const sessionId = useRef<PromiseLike<string | null> | null>(back?.sessionId ? Promise.resolve(back.sessionId) : null);
-  const saves = useRef(new Map<string, Promise<void>>());
-  const inflight = useRef<PromiseLike<unknown>[]>([]);
+  // Made here, not by the database, so every answer in the set has its id before anything is sent.
+  const [sessionId] = useState(() => back?.sessionId ?? crypto.randomUUID());
+  const opened = useRef(false);
   const followUps = useRef(back?.followUps ?? 0);
   const sectionDeadlines = useRef(new Map<string, number>());
   const closed = useRef(false); // Finished or restarted: nothing left to come back to.
@@ -157,6 +157,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const get = (id: string) => store.current[id] ?? blank();
   const patch = (id: string, p: Partial<Entry>) => { store.current = { ...store.current, [id]: { ...get(id), ...p } }; render(); save.current(); };
   const e = cur ? get(cur.id) : blank();
+  /** Seconds on a question, this visit included. */
+  const spent = (en: Entry) => Math.min(MAX_QUESTION_SECONDS, en.seconds + Math.round((Date.now() - start.current) / 1000));
   const sectionStart = (k: number) => { let a = k; while (a > 0 && list[a - 1]?.subject === list[k]?.subject) a--; return a; };
   const sectionEnd = (k: number) => { let b = k; while (b < list.length && list[b]?.subject === list[k]?.subject) b++; return b; };
   const remaining = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
@@ -172,14 +174,14 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     const answered = Object.values(store.current).filter((x) => x.done || x.selected !== null).length;
     if (!answered) return;
     const mine = get(cur.id);
-    const entries = mine.done ? store.current : { ...store.current, [cur.id]: { ...mine, seconds: mine.seconds + Math.round((Date.now() - start.current) / 1000) } };
+    const entries = mine.done ? store.current : { ...store.current, [cur.id]: { ...mine, seconds: spent(mine) } };
     saveUnfinished(userId, {
       s, i, floor, combo, entries, answered,
       ids: list.map((x) => x.id),
       // shortcut: 200 spare questions for follow-ups is plenty for a set of 50; raise it if sets get longer.
       pool: pool.current.slice(0, 200).map((x) => x.id),
       followUps: followUps.current,
-      sessionId: savedId.current,
+      sessionId,
       left: Object.fromEntries([...sectionDeadlines.current].map(([k, d]) => [k, Math.max(0, d - Date.now())])),
       at: Date.now(),
     });
@@ -236,7 +238,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     dropUnfinished(userId, s);
     const score = sectionScores(results);
     if (quickCheck) setPlan("building");
-    void Promise.allSettled(inflight.current).then(async () => {
+    void saveRows(userId, [{ id: sessionId, overwrite: true, session: { ...sessionRow, finished_at: new Date().toISOString(), score_json: score } }]).then(async () => {
       await qc.invalidateQueries({ queryKey: ["attempts", userId] });
       if (quickCheck) {
         try {
@@ -245,8 +247,6 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           setPlan("ready");
         } catch { setPlan("none"); }
       }
-      const id = await sessionId.current;
-      if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString(), score_json: score }).eq("id", id);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the set ends
   }, [over]);
@@ -283,29 +283,14 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     return () => window.removeEventListener("keydown", f);
   }, []);
 
-  const getSessionId = () =>
-    (sessionId.current ??= supabase
-      .from("sessions")
-      .insert({ user_id: userId, type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject })
-      .select("id")
-      .single()
-      .then((r) => (savedId.current = r.data?.id ?? null)));
+  const sessionRow = { type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject };
+  const idOf = (questionId: string) => get(questionId).attemptId ?? answerId(sessionId, questionId);
 
-  function track<T>(p: Promise<T>) {
-    inflight.current.push(p);
-    return p;
-  }
-
-  async function insertAttempts(rows: AttemptRow[]): Promise<string[]> {
-    const session_id = await getSessionId();
-    const full = rows.map((r) => ({ ...r, user_id: userId, mode: s.mode, session_id }));
-    let res = await supabase.from("attempts").insert(full).select("id");
-    // Until migration 0008 is applied there's no confidence column: keep the answer, drop the rating.
-    if (res.error && full.some((r) => r.confidence != null) && /confidence|column/i.test(res.error.message)) {
-      res = await supabase.from("attempts").insert(full.map(({ confidence: _drop, ...r }) => r)).select("id");
-    }
-    if (res.error) { toast.error("Couldn't save your answer."); return []; }
-    return (res.data ?? []).map((r) => r.id);
+  /** Keeps answers on this device until they're saved. `overwrite` is for tests, where an answer can change until its section ends. */
+  function saveAnswers(rows: { question_id: string; selected_index: number | null; correct: boolean; time_spent_sec: number; confidence: Confidence | null }[], overwrite: boolean) {
+    const set = opened.current ? [] : [{ id: sessionId, overwrite: false, session: sessionRow }];
+    opened.current = true;
+    return saveRows(userId, [...set, ...rows.map((r) => ({ id: idOf(r.question_id), overwrite, answer: { ...r, mode: s.mode, session_id: sessionId } }))]);
   }
 
   // ---- practice
@@ -314,7 +299,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     if (!cur || e.done) return;
     const item = cur;
     const correct = selected === item.correct_index;
-    const seconds = e.seconds + Math.round((Date.now() - start.current) / 1000);
+    const seconds = spent(e);
     let note: Entry["note"] = null;
     let nextList = list;
     const used = new Set(list.map((x) => x.id));
@@ -343,20 +328,15 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     patch(item.id, { selected, confidence, done: true, seconds, note });
     if (!correct) { play("wrong"); setCombo(0); }
     else { const n = combo + 1; setCombo(n); play(n >= 3 && (n === 3 || n % 5 === 0) ? "combo" : "correct"); }
-    const [id] = await track(insertAttempts([{ question_id: item.id, selected_index: selected, correct, time_spent_sec: seconds, confidence }]));
-    if (!id) return;
-    patch(item.id, { attemptId: id });
-    const tagged = get(item.id).mistake;
-    if (tagged) void track(Promise.resolve(supabase.from("attempts").update({ mistake: tagged }).eq("id", id)));
+    // The first answer stands, even if another tab has the same set open.
+    if (await saveAnswers([{ question_id: item.id, selected_index: selected, correct, time_spent_sec: seconds, confidence }], false)) patch(item.id, { attemptId: idOf(item.id) });
   }
 
-  async function tag(kind: MistakeType) {
+  function tag(kind: MistakeType) {
     if (!cur) return;
     const next = e.mistake === kind ? null : kind;
     patch(cur.id, { mistake: next });
-    if (!e.attemptId) return; // Saved once the answer's own save finishes.
-    const { error } = await supabase.from("attempts").update({ mistake: next }).eq("id", e.attemptId);
-    if (error) toast.error("Couldn't save that tag.");
+    saveMistake(userId, idOf(cur.id), next);
   }
 
   function next() {
@@ -366,29 +346,17 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
 
   // ---- tests
 
-  /** Saves a test answer if it changed, one save at a time per question so a quick revisit never inserts twice. */
+  /** Saves a test answer if it changed. */
   function persist(item: SessionQuestion) {
-    const run = async () => {
-      const en = get(item.id);
-      if (en.selected === null || en.selected === en.saved) return;
-      const correct = en.selected === item.correct_index;
-      patch(item.id, { saved: en.selected });
-      if (en.attemptId) {
-        const { error } = await supabase.from("attempts").update({ selected_index: en.selected, correct, time_spent_sec: en.seconds }).eq("id", en.attemptId);
-        if (error) toast.error("Couldn't save your answer.");
-      } else {
-        const [id] = await insertAttempts([{ question_id: item.id, selected_index: en.selected, correct, time_spent_sec: en.seconds, confidence: null }]);
-        if (id) patch(item.id, { attemptId: id });
-      }
-    };
-    const p = (saves.current.get(item.id) ?? Promise.resolve()).then(run);
-    saves.current.set(item.id, p);
-    track(p);
+    const en = get(item.id);
+    if (en.selected === null || en.selected === en.saved) return;
+    patch(item.id, { saved: en.selected });
+    void saveAnswers([{ question_id: item.id, selected_index: en.selected, correct: en.selected === item.correct_index, time_spent_sec: en.seconds, confidence: null }], true);
   }
 
   function leave() {
     if (!cur) return;
-    patch(cur.id, { seconds: get(cur.id).seconds + Math.round((Date.now() - start.current) / 1000) });
+    patch(cur.id, { seconds: spent(get(cur.id)) });
     start.current = Date.now();
     if (test) persist(cur);
   }
@@ -417,7 +385,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     setShowNav(false);
     if (b >= list.length) setOver(true);
     else { setFloor(b); setI(b); }
-    if (unanswered.length) void track(insertAttempts(unanswered.map((x) => ({ question_id: x.id, selected_index: null, correct: false, time_spent_sec: get(x.id).seconds, confidence: null }))));
+    // A blank never replaces an answer given in another tab.
+    if (unanswered.length) void saveAnswers(unanswered.map((x) => ({ question_id: x.id, selected_index: null, correct: false, time_spent_sec: get(x.id).seconds, confidence: null })), false);
   }
 
   // ---- shared
@@ -449,6 +418,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     if (sectionDiag)
       return (
         <div className="grid gap-4">
+          <UnsavedNotice userId={userId} />
           <DiagnosticReport subject={s.subject as Subject} questions={list} answers={results} />
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>
@@ -456,7 +426,12 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           </div>
         </div>
       );
-    return <SessionResults userId={userId} search={s} results={results} questions={list} plan={plan} onRestart={onRestart} />;
+    return (
+      <div className="grid gap-4">
+        <UnsavedNotice userId={userId} />
+        <SessionResults userId={userId} search={s} results={results} questions={list} plan={plan} onRestart={onRestart} />
+      </div>
+    );
   }
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
@@ -635,7 +610,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               <legend className="text-sm font-semibold">What went wrong?</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {mistakeTypesFor(cur.subject).map((m) => (
-                  <button key={m.id} type="button" aria-pressed={e.mistake === m.id} onClick={() => void tag(m.id)} className={cn("min-h-10 rounded-full px-3.5 text-sm transition-colors", e.mistake === m.id ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
+                  <button key={m.id} type="button" aria-pressed={e.mistake === m.id} onClick={() => tag(m.id)} className={cn("min-h-10 rounded-full px-3.5 text-sm transition-colors", e.mistake === m.id ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
                     {m.label}{suggestion === m.id && e.mistake !== m.id && <span className="text-muted-foreground"> (likely)</span>}
                   </button>
                 ))}

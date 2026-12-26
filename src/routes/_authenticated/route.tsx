@@ -1,9 +1,10 @@
 import { createFileRoute, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/act/AppShell";
 import { attemptsQuery, isAdminQuery, profileQuery } from "@/lib/queries";
+import { keepSaving } from "@/lib/save-queue";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -29,6 +30,11 @@ function Layout() {
   const navigate = useNavigate();
   const profile = useQuery(profileQuery(user.id));
   const admin = useQuery(isAdminQuery(user.id));
+
+  const qc = useQueryClient();
+  useEffect(() => keepSaving(user.id, () => {
+    for (const key of ["attempts", "test-sessions", "finished-tests"]) void qc.invalidateQueries({ queryKey: [key, user.id] });
+  }), [qc, user.id]);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((e) => {

@@ -22,7 +22,7 @@ vi.mock("@/integrations/supabase/client", () => {
       return db.fail && table === "questions" ? { data: null, error: { message: "offline" } } : { data: rows, error: null };
     };
     const b: Record<string, unknown> = {};
-    for (const k of ["select", "or", "not", "order", "limit", "update"]) b[k] = () => b;
+    for (const k of ["select", "or", "not", "order", "limit", "update", "abortSignal"]) b[k] = () => b;
     b["eq"] = (c: string, v: unknown) => { rows = rows.filter((r) => !(c in r) || r[c] === v); return b; };
     b["in"] = (c: string, v: unknown[]) => { rows = rows.filter((r) => v.includes(r[c])); return b; };
     b["range"] = (a: number, z: number) => { rows = rows.slice(a, z + 1); return b; };
@@ -31,7 +31,7 @@ vi.mock("@/integrations/supabase/client", () => {
     b["then"] = (ok: (v: unknown) => unknown, no: (e: unknown) => unknown) => run().then(ok, no);
     return b;
   };
-  return { supabase: { from, rpc: async () => ({ data: null, error: { message: "off" } }) } };
+  return { supabase: { from, auth: { getSession: async () => ({ data: { session: { user: { id: "u1" } } } }) }, rpc: async () => ({ data: null, error: { message: "off" } }) } };
 });
 vi.mock("@tanstack/react-router", async (real) => ({
   ...(await real<typeof import("@tanstack/react-router")>()),

@@ -1,10 +1,13 @@
 import { SUBJECTS } from "@/config/app";
 import { dailyTotals } from "./daily";
-import { personalBests } from "./stats";
+import { dayNumber, personalBests } from "./stats";
 import { HELPER_AT } from "./talk";
-import { activeDays, reviewsDone, type LearnAttempt } from "./learning";
+import { reviewsDone, type LearnAttempt } from "./learning";
 
-/** Badges are worked out from a student's answers each time, so there's nothing extra to store or keep in sync. */
+/**
+ * Badges are worked out from a student's answers each time, so there's nothing extra to store or keep in sync.
+ * Each one looks for the best moment in the whole history, never only the latest, so a badge can't be lost later.
+ */
 export type BadgeId =
   | "first" | "fifty" | "hundred" | "five-hundred" | "streak-3" | "streak-7" | "steady" | "sharpshooter" | "heavy-lifter" | "comeback"
   | "reviewer" | "calibrated" | "well-rounded" | "rising" | "diagnosed" | "test-runner" | "topic-master" | "helper"
@@ -15,10 +18,18 @@ export type Badge = { id: BadgeId; title: string; body: string; earned: boolean;
 /** The unearned badge a student is furthest along on. */
 export const closestBadge = (list: readonly Badge[]) => list.filter((b) => !b.earned).sort((a, b) => b.have / b.need - a.have / a.need)[0];
 
-const pct = (list: readonly LearnAttempt[]) => (list.length ? (list.filter((a) => a.correct).length / list.length) * 100 : 0);
+/** The most right answers in any `size` in a row. */
+function bestWindow(list: readonly LearnAttempt[], size: number) {
+  let right = 0, best = 0;
+  list.forEach((a, k) => {
+    right += Number(a.correct) - Number(k >= size && list[k - size]?.correct);
+    best = Math.max(best, right);
+  });
+  return best;
+}
 
 /** `finished` holds the kinds of test finished at least once, from finishedTestsQuery. Answers alone can't tell a finished test from one left early. */
-export function badges(answers: readonly LearnAttempt[], now = new Date(), helped: number | null = null, finished: ReadonlySet<string> = new Set()): Badge[] {
+export function badges(answers: readonly LearnAttempt[], _now = new Date(), helped: number | null = null, finished: ReadonlySet<string> = new Set()): Badge[] {
   const total = answers.length;
   // The longest run, not the current one, so a badge stays earned after a day off.
   const streak = personalBests(answers).streak;
@@ -28,20 +39,22 @@ export function badges(answers: readonly LearnAttempt[], now = new Date(), helpe
   let run = 0, bestRun = 0;
   for (const a of chrono) { run = a.correct ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
   const byTopic = new Map<string, { n: number; right: number }>();
-  const byQuestion = new Map<string, boolean[]>();
+  const missed = new Set<string>(), fixed = new Set<string>();
+  let mastered = false;
   for (const a of chrono) {
-    byQuestion.set(a.question_id, [...(byQuestion.get(a.question_id) ?? []), a.correct]);
+    if (!a.correct) missed.add(a.question_id);
+    else if (missed.has(a.question_id)) fixed.add(a.question_id);
     if (!a.topic) continue;
     const t = byTopic.get(a.topic) ?? { n: 0, right: 0 };
     t.n++; if (a.correct) t.right++;
     byTopic.set(a.topic, t);
+    if (t.n >= 20 && t.right / t.n >= 0.8) mastered = true;
   }
-  const mastered = [...byTopic.values()].some((t) => t.n >= 20 && t.right / t.n >= 0.8);
-  // Missed at some point and right on the latest try.
-  const fixed = [...byQuestion.values()].filter((r) => r.includes(false) && r[r.length - 1]).length;
-  const sureRight = chrono.filter((a) => a.confidence === 3).slice(-20).filter((a) => a.correct).length;
+  const days = [...new Set(chrono.map((a) => dayNumber(a.created_at)))];
+  const steady = Math.max(0, ...days.map((d, k) => days.slice(Math.max(0, k - 6), k + 1).filter((x) => x > d - 7).length));
+  const sureRight = bestWindow(chrono.filter((a) => a.confidence === 3), 20);
   const sections = SUBJECTS.filter((s) => answers.filter((a) => a.subject === s.id).length >= 10).length;
-  const rise = total >= 100 ? Math.round(pct(chrono.slice(-50)) - pct(chrono.slice(0, 50))) : 0;
+  const rise = total >= 100 ? (bestWindow(chrono.slice(50), 50) - chrono.slice(0, 50).filter((a) => a.correct).length) * 2 : 0;
   const b = (id: BadgeId, title: string, body: string, have: number, need: number): Badge => ({ id, title, body, earned: have >= need, have: Math.max(0, Math.min(have, need)), need });
   return [
     b("first", "First step", "Answer your first question", total, 1),
@@ -52,14 +65,14 @@ export function badges(answers: readonly LearnAttempt[], now = new Date(), helpe
     b("streak-3", "On fire", "Practice 3 days in a row", streak, 3),
     b("streak-7", "Week warrior", "Practice 7 days in a row", streak, 7),
     b("streak-30", "Iron habit", "Practice 30 days in a row", streak, 30),
-    b("steady", "Steady", "Practice on 5 of the last 7 days", activeDays(answers, 7, now.getTime()), 5),
+    b("steady", "Steady", "Practice on 5 days in one week", steady, 5),
     b("sharpshooter", "Sharpshooter", "Get 10 right in a row", bestRun, 10),
     b("heavy-lifter", "Heavy lifter", "Get 10 hard questions right", answers.filter((a) => a.correct && a.difficulty === "hard").length, 10),
-    b("comeback", "Comeback", "Get 10 questions right that you missed before", fixed, 10),
+    b("comeback", "Comeback", "Get 10 questions right that you missed before", fixed.size, 10),
     b("reviewer", "Review regular", "Do 25 reviews once they're due", reviewsDone(answers), 25),
-    b("calibrated", "Know what you know", "Get 17 of your last 20 \"Sure\" answers right", sureRight, 17),
+    b("calibrated", "Know what you know", "Get 17 of 20 \"Sure\" answers in a row right", sureRight, 17),
     b("well-rounded", "Well rounded", "Answer 10 questions in every section", sections, 4),
-    b("rising", "On the rise", "Lift your accuracy 10 points: your last 50 answers against your first 50", rise, 10),
+    b("rising", "On the rise", "Lift your accuracy 10 points: any 50 answers in a row against your first 50", rise, 10),
     b("diagnosed", "Know your score", "Finish a diagnostic", finished.has("diagnostic") ? 1 : 0, 1),
     b("test-runner", "Test runner", "Finish a full-length practice test", finished.has("full_test") ? 1 : 0, 1),
     b("topic-master", "Topic master", "80%+ on 20 questions in one topic", mastered ? 1 : 0, 1),
