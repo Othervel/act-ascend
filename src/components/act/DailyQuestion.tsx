@@ -1,7 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Check, Flame, Lightbulb, X } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +16,7 @@ import { allRows, attemptsQuery, profileQuery } from "@/lib/queries";
 import { dailyProgress, localDay, pickDaily } from "@/lib/daily";
 import { learnAttempts, type LearnAttempt } from "@/lib/learning";
 import { parsePassage, sentenceAround } from "@/lib/passage";
+import { answerId, saveRows, useUnsaved } from "@/lib/save-queue";
 import { dayIndex } from "@/lib/stats";
 import { DAILY_TIPS } from "@/config/daily-tips";
 import { SUBJECTS, choiceLetters, subjectLabel, type Subject } from "@/config/app";
@@ -32,12 +32,24 @@ const SHORT_PASSAGE = 900;
 
 const isSubject = (s: string | null | undefined): s is Subject => SUBJECTS.some((x) => x.id === s);
 
+/** Today's date, kept right while the page stays open past midnight. */
+function useToday() {
+  const [today, setToday] = useState(() => localDay());
+  useEffect(() => {
+    const check = () => setToday(localDay());
+    const timer = window.setInterval(check, 30_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, []);
+  return today;
+}
+
 /** One question a day in the section the student picks, with the run of days, the week and a tip beside it. */
 export function DailyQuestion({ userId }: { userId: string }) {
   const attempts = useQuery(attemptsQuery(userId));
   const profile = useQuery(profileQuery(userId));
   const [picked, setPicked] = useState(() => readWelcomePreference(SUBJECT_KEY));
-  const today = localDay();
+  const today = useToday();
   const learn = learnAttempts(attempts.data ?? []);
   const progress = dailyProgress(learn);
   const weak = profile.data?.weak_sections?.[0];
@@ -115,10 +127,9 @@ export function DailyQuestion({ userId }: { userId: string }) {
 }
 
 function Today({ userId, subject, today, learn, done, left, onPick }: { userId: string; subject: Subject; today: string; learn: LearnAttempt[]; done: LearnAttempt | undefined; left: Subject[]; onPick: (s: Subject) => void }) {
-  const qc = useQueryClient();
+  const waiting = useUnsaved(userId) > 0;
   const [sel, setSel] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [showPassage, setShowPassage] = useState(false);
   const q = useQuery({
     queryKey: ["daily-question", userId, subject, today],
@@ -150,13 +161,13 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
   const sentence = passage && !short && !Number.isNaN(box) ? sentenceAround(passage.body, box) : null;
   const underline = "font-semibold underline decoration-lime-strong decoration-[3px] underline-offset-4";
 
-  async function submit() {
+  function submit() {
     if (sel === null) return;
     setAnswered(true);
     if (right) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
-    const { error } = await supabase.from("attempts").insert({ user_id: userId, question_id: d.id, selected_index: sel, correct: right, time_spent_sec: 0, mode: "daily" });
-    if (error) toast.error("Couldn't save your answer.");
-    else { setSaved(true); void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey }); }
+    // One id per student, question and day, so a second tab or a reload can't count it twice.
+    const id = answerId(answerId(userId, d.id), `${today.replaceAll("-", "")}-0000-0000-0000-000000000000`);
+    void saveRows(userId, [{ id, overwrite: false, answer: { question_id: d.id, selected_index: sel, correct: right, time_spent_sec: 0, mode: "daily", confidence: null, session_id: null } }]);
   }
 
   return (
@@ -195,14 +206,14 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       {answered ? (
         <div className="animate-rise mt-4 grid gap-4">
           <div className="rounded-2xl bg-secondary p-4 text-sm">
-            <p className="text-base font-semibold">{right ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
+            <p className="text-base font-semibold">{right ? "Correct!" : "Not quite."} {waiting ? "Your answer isn't saved yet, so it doesn't count toward your streak. It's kept on this device and will save when you're back online." : right ? "It counts toward your streak." : "It still counts toward your streak."}</p>
             {d.explanation && <Explanation text={withLetters(d.explanation, letters)} className="mt-2" />}
-            {saved && <TalkThread questionId={d.id} />}
+            {done && <TalkThread questionId={d.id} />}
           </div>
           <More left={left} onPick={onPick} />
         </div>
       ) : (
-        <div className="mt-auto pt-4"><Button size="lg" className="w-full rounded-full sm:w-auto sm:px-10" disabled={sel === null} onClick={() => void submit()}>Check answer</Button></div>
+        <div className="mt-auto pt-4"><Button size="lg" className="w-full rounded-full sm:w-auto sm:px-10" disabled={sel === null} onClick={submit}>Check answer</Button></div>
       )}
     </div>
   );
