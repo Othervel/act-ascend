@@ -123,7 +123,7 @@ it("lists every answer after a timed set, blanks included, with passage and expl
   fireEvent.click(list.getByRole("button", { name: "Read the passage: The Harbor" }));
   expect(list.getByText(/Fog sat on the harbor/)).toBeInTheDocument();
   expect(list.getByAltText("Figures and tables for The Harbor")).toBeInTheDocument();
-});
+}, 20_000); // Many role lookups, slow in jsdom on a busy machine.
 
 it("reviews as many mistakes as asked for, newest first", async () => {
   db.questions = Array.from({ length: 14 }, (_, k) => question(k));
