@@ -41,7 +41,7 @@ function Formulas() {
         {topics.map((t) => (
           <section key={t} id={slug(t)} aria-labelledby={`${slug(t)}-h`} className="scroll-mt-6 pt-12">
             <h2 id={`${slug(t)}-h`} className="text-2xl font-bold">{t}</h2>
-            <div className="mt-4 grid gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-3">
               {MATH_FORMULAS[t]!.map((f) => (
                 <section key={f.name} className="rounded-2xl border border-border p-5">
                   <h3 className="font-semibold">{f.name}</h3>

@@ -40,7 +40,7 @@ function Grammar() {
         {topics.map((t) => (
           <section key={t} id={slug(t)} aria-labelledby={`${slug(t)}-h`} className="scroll-mt-6 pt-12">
             <h2 id={`${slug(t)}-h`} className="text-2xl font-bold">{t}</h2>
-            <div className="mt-4 grid gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-3">
               {GRAMMAR_RULES[t]!.map((r) => (
                 <section key={r.name} className="rounded-2xl border border-border p-5">
                   <h3 className="font-semibold">{r.name}</h3>

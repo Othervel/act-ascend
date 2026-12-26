@@ -152,7 +152,7 @@
   --lime-strong: oklch(0.88 0.17 115);
   --success: oklch(0.7 0.15 150);
   --destructive: oklch(0.7 0.19 22);
-  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-foreground: oklch(0.18 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.94 0.13 112);
@@ -322,6 +322,8 @@
 .flip-card-inner.is-flipped { transform: rotateY(180deg); }
 .flip-face { backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); }
+/* A formula on a card breaks at = and + instead of running off: a card is a button, and buttons do not scroll in every browser. */
+.flip-back .katex-display > .katex { white-space: normal; }
 @keyframes road-dash { to { stroke-dashoffset: -32; } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -356,6 +358,14 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 /* Wide, heavy display type for headlines and big numbers. */
 .display-wide { font-family: var(--font-display); font-stretch: 125%; font-weight: 800; letter-spacing: -0.02em; line-height: 0.98; }
 
+/* Public pages' header. Fits the logo and both buttons down to 320px: tighter spacing first, then the mark without the name.
+   Bigger text wraps the buttons to a second row. */
+@utility site-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.75rem; padding-inline: 1.25rem;
+  @media (max-width: 374px) { padding-inline: 1rem; & [data-slot="button"] { padding-inline: 0.75rem; } }
+  @media (max-width: 349px) { & [data-wordmark] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+}
+
 /* Weak-score chip: the destructive red on a light wash, darkened enough to pass AA contrast. */
 @utility tone-weak {
   background-color: color-mix(in oklch, var(--destructive) 14%, transparent);
@@ -365,4 +375,5 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 @media print {
   @page { margin: 0; }
   html, body { background: #fff !important; }
+  [data-sonner-toaster] { display: none !important; }
 }
