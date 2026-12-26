@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Logo } from "@/components/act/Logo";
 import { ContourPanel } from "@/components/act/ContourPanel";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL } from "@/config/app";
-import { friendlyAuthError, linkError } from "@/lib/auth-errors";
+import { forgetLanding, friendlyAuthError, landingHref, linkError } from "@/lib/auth-errors";
 import { takeNextPage } from "@/lib/next-page";
 
 export const Route = createFileRoute("/auth")({
@@ -70,8 +70,7 @@ function AuthPage() {
   useEffect(() => { void googleEnabled().then(setGoogleOn); }, []);
 
   useEffect(() => {
-    // Read before the Supabase client starts: it takes the sign-in details out of the address.
-    const { href } = window.location;
+    const href = landingHref();
     const confirmed = /[#&]access_token=/.test(href) && /[#&]type=signup/.test(href);
     const problem = linkError(href);
     if (problem === "expired") { setMode("resend"); setNotice(EXPIRED); }
@@ -80,7 +79,8 @@ function AuthPage() {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && !left) {
         left = true;
-        if (confirmed) toast.success("Your email is confirmed and you're signed in.");
+        forgetLanding();
+        if (confirmed) toast.success("Your email is confirmed and you're signed in.", { duration: 10_000 });
         else if (problem === "expired") toast.info("That link has expired or was already used, but you're already signed in.");
         history.replace(takeNextPage());
       }
@@ -90,6 +90,7 @@ function AuthPage() {
   }, [history]);
 
   function switchTo(next: Mode) {
+    forgetLanding();
     setMode(next); setSent(null); setError(null); setNotice(null); setCanResend(false); setPassword("");
   }
 

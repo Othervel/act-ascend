@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
+import { landingHref } from "@/lib/auth-errors";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -9,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 export function useSessionWatch(queryClient: QueryClient) {
   useEffect(() => {
     // Email links can land on the home page. The pages that handle them live elsewhere.
-    const { pathname, hash } = window.location;
+    const { pathname, hash } = new URL(landingHref() || window.location.href);
     if (pathname === "/" && /[#&](access_token|error_code)=/.test(hash)) {
       window.location.replace((/type=recovery/.test(hash) ? "/reset-password" : "/auth") + hash);
       return;

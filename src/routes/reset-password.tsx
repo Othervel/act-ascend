@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME } from "@/config/app";
-import { friendlyAuthError, linkError } from "@/lib/auth-errors";
+import { friendlyAuthError, landingHref, linkError } from "@/lib/auth-errors";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -36,7 +36,7 @@ function Reset() {
 
   useEffect(() => {
     // Checked first: with a bad link, someone else could still be signed in here, and their password would be the one changed.
-    if (linkError(window.location.href)) return setState("expired");
+    if (linkError(landingHref())) return setState("expired");
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "INITIAL_SESSION" && !session) setState("expired");
     });

@@ -27,3 +27,8 @@ export function linkError(href: string): "expired" | "other" | null {
   if (!/[?&#]error(_code|_description)?=/.test(href)) return null;
   return /otp_|email[^&]{0,3}link/i.test(href) ? "expired" : "other";
 }
+
+/** The address this tab opened on. The Supabase client can take an email link's details out of it before the page that explains them is ready. */
+let landed = typeof window === "undefined" ? "" : window.location.href;
+export const landingHref = () => landed;
+export const forgetLanding = () => { landed = ""; };
