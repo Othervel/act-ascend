@@ -13,7 +13,7 @@ import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { accuracy, lastWeeks } from "@/lib/stats";
 import { useAskConfidence } from "@/lib/comfort";
 import {
-  calibration, CALIBRATION_MIN, compositeEstimate, estimateHistory, learnAttempts, MASTERY_LABEL, masteryNeeds, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile, sectionEstimates, targetDifficulty, topicMastery,
+  calibration, CALIBRATION_MIN, estimateHistory, learnAttempts, MASTERY_LABEL, masteryNeeds, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile, sectionEstimates, testScore, targetDifficulty, topicMastery,
   type LearnAttempt, type MasteryLevel, type TopicMastery,
 } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
@@ -60,15 +60,6 @@ function Analytics() {
     missed.set(a.topic, v);
   }
   const mostMissed = [...missed.values()].filter((v) => v.wrong > 0).sort((x, y) => y.wrong - x.wrong).slice(0, 5);
-
-  /** The number the test ended with. A quick check's is the dashboard's estimate as it stood after its last answer; a longer test has its own score. */
-  const scoreOf = (t: NonNullable<typeof tests.data>[number]) => {
-    const saved = t.score_json as { composite?: number | null; sections?: { score: number }[] } | null;
-    if (t.subject) return saved?.sections?.[0]?.score;
-    if (t.type !== "diagnostic") return saved?.composite;
-    const end = Date.parse(attemptsQ.data.find((a) => a.session_id === t.id)?.created_at ?? t.finished_at ?? "");
-    return compositeEstimate(sectionEstimates(learn.filter((a) => Date.parse(a.created_at) <= end)))?.score;
-  };
 
   return (
     <div className="grid gap-4">
@@ -145,8 +136,8 @@ function Analytics() {
             {(tests.data ?? []).map((t) => {
               return (
                 <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
-                  <span><span className="font-medium">{t.subject ? `${subjectLabel(t.subject)} diagnostic` : t.type === "diagnostic" ? "Quick check" : "Full-length test"}</span> <span className="text-sm text-muted-foreground">{new Date(t.finished_at ?? "").toLocaleDateString()}</span></span>
-                  <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{scoreOf(t) ?? "—"}</span>
+                  <span><span className="font-medium">{t.subject ? `${subjectLabel(t.subject)} diagnostic` : t.type === "diagnostic" ? "Diagnostic" : "Full-length test"}</span> <span className="text-sm text-muted-foreground">{new Date(t.finished_at ?? "").toLocaleDateString()}</span></span>
+                  <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{testScore(t, attemptsQ.data) ?? "—"}</span>
                 </li>
               );
             })}

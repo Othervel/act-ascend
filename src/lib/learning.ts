@@ -319,6 +319,19 @@ export function compositeEstimate(sections: readonly SectionEstimate[]) {
 }
 
 /**
+ * The number a finished test ended with. A quick check's is the estimate as it stood after its last answer,
+ * so every page shows the same one. Longer tests and one-section diagnostics keep their own score.
+ */
+export function testScore(t: { id: string; type: string; subject: string | null; finished_at: string | null; score_json: unknown }, rows: readonly (AttemptRow & { session_id?: string | null })[]) {
+  const saved = t.score_json as { composite?: number | null; sections?: { score: number }[] } | null;
+  if (t.subject) return saved?.sections?.[0]?.score ?? null;
+  if (t.type !== "diagnostic") return saved?.composite ?? null;
+  const own = rows.filter((r) => r.session_id === t.id).map((r) => Date.parse(r.created_at));
+  const end = own.length ? Math.max(...own) : Date.parse(t.finished_at ?? "");
+  return compositeEstimate(sectionEstimates(learnAttempts(rows.filter((r) => Date.parse(r.created_at) <= end))))?.score ?? null;
+}
+
+/**
  * How many questions the quick check asks per section. A student who has started but has no composite yet
  * gets only what's missing for one; everyone else gets the full check.
  */

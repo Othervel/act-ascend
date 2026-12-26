@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeDays, assembleSession, calibration, classifyMistake, compositeEstimate, dueReviews, followUpFor, freshTries, insertFollowUp, interleave,
   learnAttempts, masteryNeeds, mistakeProfile, planSession, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, stepUp, studyMinutes,
-  suggestMistake, topicMastery, type LearnAttempt, type PlanQuestion,
+  suggestMistake, testScore, topicMastery, type LearnAttempt, type PlanQuestion,
 } from "@/lib/learning";
 import { rawToScale } from "@/lib/sections";
 
@@ -307,5 +307,22 @@ describe("habits", () => {
     const list = [a({ correct: true, created_at: t(10), time: 90 }), a({ correct: true, created_at: t(10, 11), time: 30 }), a({ correct: true, created_at: t(4), time: 60 }), a({ correct: true, created_at: t(2), time: 600 })];
     expect(activeDays(list, 7, now)).toBe(2);
     expect(studyMinutes(list, 7, now)).toBe(3);
+  });
+});
+
+describe("testScore", () => {
+  const rows = (session_id: string | null, day: number, right: number) => ["english", "math", "reading"].flatMap((subject) =>
+    Array.from({ length: 5 }, (_, k) => ({ question_id: `${subject}-${day}-${k}`, correct: k < right, created_at: t(day, 9, k), session_id, questions: { subject, topic: "Algebra", difficulty: "medium" } })));
+  const quick = { id: "s1", type: "diagnostic", subject: null, finished_at: t(10, 10), score_json: { composite: 1 } };
+  it("shows a quick check's estimate as it stood when the check ended", () => {
+    const check = rows("s1", 10, 1);
+    const then = compositeEstimate(sectionEstimates(learnAttempts(check)))!.score;
+    expect(testScore(quick, check)).toBe(then);
+    expect(testScore(quick, [...rows(null, 12, 5), ...check])).toBe(then);
+    expect(testScore(quick, [])).toBeNull();
+  });
+  it("keeps the score of a longer test and of one section", () => {
+    expect(testScore({ ...quick, type: "full_test", score_json: { composite: 24 } }, rows("s1", 10, 1))).toBe(24);
+    expect(testScore({ ...quick, subject: "science", score_json: { composite: null, sections: [{ score: 21 }] } }, [])).toBe(21);
   });
 });
