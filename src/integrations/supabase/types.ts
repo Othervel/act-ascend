@@ -526,6 +526,7 @@ export type Database = {
         Returns: { day: string; answers: number; visitors: number }[]
       }
       admin_stats: { Args: never; Returns: Json }
+      delete_account: { Args: { uid: string }; Returns: undefined }
       admin_users: {
         Args: never
         Returns: { id: string; email: string; name: string | null; created_at: string; last_seen_at: string | null; answers: number }[]
