@@ -111,6 +111,16 @@ it("lists every answer after a timed set, blanks included, with passage and expl
   fireEvent.click(screen.getByRole("button", { name: "Finish Reading" }));
   fireEvent.click(screen.getByRole("button", { name: "Finish section" }));
 
+  // The blank one again with no clock, before any score shows.
+  await screen.findByText("Before you see your score");
+  expect(screen.queryByRole("region", { name: "Your answers" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Try it untimed" }));
+  fireEvent.click(screen.getByRole("button", { name: /two/ }));
+  fireEvent.click(screen.getByRole("button", { name: "See both scores" }));
+  const two = within(await screen.findByRole("region", { name: "Your two scores" }));
+  expect(two.getByText("1 of 3 right")).toBeInTheDocument();
+  expect(two.getByText("2 of 3 right")).toBeInTheDocument();
+
   const list = within(await screen.findByRole("region", { name: "Your answers" }));
   expect(list.getByText("Right: B")).toBeInTheDocument();
   expect(list.getByText("You picked F, answer G")).toBeInTheDocument();

@@ -10,10 +10,12 @@ import { QuestionCard, type QuestionRow } from "@/components/practice/QuestionCa
 import { COMPOSITE_SECTIONS, sectionScores } from "@/lib/sections";
 import { attemptsQuery } from "@/lib/queries";
 import { CONFIDENCE_LEVELS, MISTAKE_TYPES, compositeEstimate, learnAttempts, sectionEstimates, type Confidence, type MistakeType } from "@/lib/learning";
+import { changeAdvice, changesQuery, type TwoScores } from "@/lib/insights";
 import type { PracticeSearch } from "@/lib/practice-search";
 import { subjectLabel } from "@/config/app";
 import { focusOnMount } from "@/hooks/focus";
 import { play } from "@/lib/sfx";
+import { cn } from "@/lib/utils";
 import { confetti } from "@/lib/confetti";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
 
@@ -25,7 +27,7 @@ export type PlanState = "none" | "building" | "ready";
 const BEST_KEY = (mode: string, subject: string) => `act-ascend:best:${mode}:${subject}:v1`;
 const TITLE: Record<string, string> = { diagnostic: "Quick check complete", full_test: "Practice test complete", missed: "Mistakes reviewed", review: "Review complete", smart: "Today's set complete" };
 
-export function SessionResults({ userId, search, results, questions, plan, onRestart }: { userId: string; search: PracticeSearch; results: Result[]; questions: QuestionRow[]; plan: PlanState; onRestart: () => void }) {
+export function SessionResults({ userId, search, results, questions, plan, both, onRestart }: { both?: TwoScores | null; userId: string; search: PracticeSearch; results: Result[]; questions: QuestionRow[]; plan: PlanState; onRestart: () => void }) {
   const { mode } = search;
   const right = results.filter((r) => r.correct).length;
   const pct = results.length ? Math.round((right / results.length) * 100) : 0;
@@ -103,6 +105,9 @@ export function SessionResults({ userId, search, results, questions, plan, onRes
         </div>
       </Panel>
 
+      {both && <TwoScorePanel both={both} />}
+      <ChangesPanel userId={userId} />
+
       {/* Other sets show each answer as the student goes. */}
       {(sectioned || mode === "timed") && <AnswerList userId={userId} questions={questions} results={results} />}
 
@@ -159,6 +164,44 @@ export function SessionResults({ userId, search, results, questions, plan, onRes
         </Panel>
       )}
     </div>
+  );
+}
+
+/** What the clock cost: the score in time, and the score with the untimed second tries. */
+export function TwoScorePanel({ both }: { both: TwoScores }) {
+  const { timed, untimed, total } = both;
+  const gained = untimed.right - timed.right;
+  const scaled = timed.composite !== null && untimed.composite !== null;
+  return (
+    <Panel aria-labelledby="two-scores">
+      <h2 id="two-scores" className="text-lg font-semibold">Your two scores</h2>
+      <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
+        {[{ t: "On the clock", s: timed, on: false }, { t: "Without the clock", s: untimed, on: true }].map((x) => (
+          <div key={x.t} className={cn("rounded-2xl px-3 py-5", x.on ? "bg-lime text-accent-foreground" : "bg-secondary")}>
+            <dt className="text-sm">{x.t}</dt>
+            <dd className="display-wide mt-1 text-5xl tabular-nums">{scaled ? x.s.composite : x.s.right}</dd>
+            <dd className="mt-1 text-sm">{x.s.right} of {total} right</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4">{gained > 0 ? `Time cost you ${gained} question${gained === 1 ? "" : "s"} you know how to do. Work on pace: skip slow ones sooner and come back.` : gained < 0 ? "Your first tries beat your second ones. Trust them unless you find a real mistake." : "More time didn't change your score, so the clock isn't the problem. Work on the topics you missed."}</p>
+      <p className="mt-2 text-xs text-muted-foreground">Practice estimates, not official ACT scores. Only the timed score counts toward your progress.</p>
+    </Panel>
+  );
+}
+
+/** Whether changing answers helps this student, over every set so far. */
+export function ChangesPanel({ userId }: { userId: string }) {
+  const c = useQuery(changesQuery(userId)).data;
+  if (!c || c.helped + c.hurt + c.same === 0) return null;
+  return (
+    <Panel aria-labelledby="changes">
+      <h2 id="changes" className="text-lg font-semibold">Should you change your answer?</h2>
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[["Wrong to right", c.helped], ["Right to wrong", c.hurt], ["Wrong to wrong", c.same]].map(([t, n]) => <div key={t} className="rounded-2xl bg-secondary px-2 py-3"><dd className="text-2xl font-bold tabular-nums">{n}</dd><dt className="text-xs text-muted-foreground">{t}</dt></div>)}
+      </dl>
+      <p className="mt-3 text-sm">{changeAdvice(c)}</p>
+    </Panel>
   );
 }
 

@@ -16,7 +16,7 @@ export function ReportDialog({ open, onOpenChange, userId, questionId }: { open:
     setSending(true);
     const { error } = await supabase.from("question_reports").insert({ user_id: userId, question_id: questionId, message: text.slice(0, 1000) });
     setSending(false);
-    if (error) { toast.error("Couldn't send the report. Try again."); return; }
+    if (error) { toast.error(error.code === "P0001" ? error.message : "Couldn't send the report. Try again."); return; }
     toast.success("Report sent. Thanks for flagging it.");
     setMessage("");
     onOpenChange(false);

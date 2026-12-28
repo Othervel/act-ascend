@@ -11,6 +11,9 @@ Disallow: /profile
 Disallow: /settings
 Disallow: /tools
 Disallow: /talk
+Disallow: /moves
+Disallow: /paper
+Disallow: /replay
 Disallow: /admin
 Disallow: /onboarding
 Disallow: /reset-password

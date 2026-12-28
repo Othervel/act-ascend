@@ -87,7 +87,7 @@ export function FeedbackDialog({ children }: { children: ReactNode }) {
     setBusy(true);
     const { error } = await supabase.from("feedback").insert({ rating: r.data.rating, message: r.data.message, email: r.data.email || null, page: window.location.pathname.slice(0, 200) });
     setBusy(false);
-    if (error) return setErr("Couldn't send your feedback. Please try again.");
+    if (error) return setErr(error.code === "P0001" ? error.message : "Couldn't send your feedback. Please try again.");
     toast.success("Thanks for the feedback!");
     setRating(null);
     setMessage("");

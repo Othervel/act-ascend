@@ -116,7 +116,7 @@ function Composer({ questionId, parent, onDone }: { questionId: string; parent?:
     void qc.invalidateQueries({ queryKey: ["talk"] });
     if (res.error) { setProblem(talkError(res.error)); return; }
     setBody("");
-    toast.success(res.data === "pending" ? "Sent. We read your first post before others see it." : "Posted.");
+    toast.success(res.data === "pending" ? "Sent. We'll read it before others see it." : "Posted.");
     onDone?.();
   }
 

@@ -13,10 +13,15 @@ import { LessonCard } from "@/components/act/LessonCard";
 import { PassageView } from "@/components/act/PassageView";
 import { DiagnosticReport } from "@/components/act/DiagnosticReport";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
+import { FixedLabel } from "@/components/practice/FixedLabel";
+import { NoteFromMe, NoteToMe } from "@/components/practice/FutureNote";
+import { ReadAloud } from "@/components/practice/ReadAloud";
+import { SecondPass } from "@/components/practice/SecondPass";
+import { TrapAutopsy } from "@/components/practice/TrapAutopsy";
 import { ReportDialog } from "@/components/practice/ReportDialog";
 import { TalkThread } from "@/components/practice/TalkThread";
 import { UnsavedNotice } from "@/components/practice/UnsavedNotice";
-import { SessionResults, type PlanState, type Result } from "@/components/practice/SessionResults";
+import { SessionResults, TwoScorePanel, type PlanState, type Result } from "@/components/practice/SessionResults";
 import { focusOnMount } from "@/hooks/focus";
 import { lessonFor } from "@/config/lessons";
 import { APP_NAME, choiceLetters, subjectLabel, type Subject } from "@/config/app";
@@ -27,6 +32,7 @@ import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/ses
 import { CONFIDENCE_LEVELS, MAX_QUESTION_SECONDS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
 import { bookmarkIdsQuery, roadmapQuery } from "@/lib/queries";
 import { answerId, saveMistake, saveRows } from "@/lib/save-queue";
+import { changesOf, twoScores } from "@/lib/insights";
 import { dropUnfinished, saveUnfinished } from "@/lib/unfinished";
 import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
@@ -99,6 +105,8 @@ function SessionSkeleton() {
 
 type Entry = {
   selected: number | null;
+  /** The first choice picked, to see whether changing it helped. */
+  first?: number | null;
   crossed: number[];
   flagged: boolean;
   confidence: Confidence | null;
@@ -142,6 +150,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const calc = useDesmosCalculator();
   const bookmarks = useQuery(bookmarkIdsQuery(userId));
   const [plan, setPlan] = useState<PlanState>("none");
+  /** The untimed second try at a test: picks by question, or "skipped". */
+  const [second, setSecond] = useState<Map<string, number | null> | "skipped" | null>(null);
   const start = useRef(Date.now());
   // Made here, not by the database, so every answer in the set has its id before anything is sent.
   const [sessionId] = useState(() => back?.sessionId ?? crypto.randomUUID());
@@ -159,6 +169,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const get = (id: string) => store.current[id] ?? blank();
   const patch = (id: string, p: Partial<Entry>) => { store.current = { ...store.current, [id]: { ...get(id), ...p } }; render(); save.current(); };
   const e = cur ? get(cur.id) : blank();
+  const pick = (id: string, k: number) => patch(id, { selected: k, first: get(id).first ?? k });
   /** Seconds on a question, this visit included. */
   const spent = (en: Entry) => Math.min(MAX_QUESTION_SECONDS, en.seconds + Math.round((Date.now() - start.current) / 1000));
   const sectionStart = (k: number) => { let a = k; while (a > 0 && list[a - 1]?.subject === list[k]?.subject) a--; return a; };
@@ -238,9 +249,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     if (!over) return;
     closed.current = true;
     dropUnfinished(userId, s);
-    const score = sectionScores(results);
     if (quickCheck) setPlan("building");
-    void saveRows(userId, [{ id: sessionId, overwrite: true, session: { ...sessionRow, finished_at: new Date().toISOString(), score_json: score } }]).then(async () => {
+    void saveRows(userId, [{ id: sessionId, overwrite: true, session: { ...sessionRow, finished_at: new Date().toISOString(), score_json: scoreJson() } }]).then(async () => {
       await qc.invalidateQueries({ queryKey: ["attempts", userId] });
       if (quickCheck) {
         try {
@@ -269,7 +279,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     const key = ev.key.toUpperCase();
     if (test && key === "M") { patch(cur.id, { flagged: !e.flagged }); return; }
     const k = /^[1-9]$/.test(key) ? Number(key) - 1 : letters.indexOf(key);
-    if (!e.done && !covered && k >= 0 && k < choices.length) { ev.preventDefault(); patch(cur.id, { selected: k }); return; }
+    if (!e.done && !covered && k >= 0 && k < choices.length) { ev.preventDefault(); pick(cur.id, k); return; }
     if (key === "X" && !e.done && e.selected !== null) { cross(e.selected); return; }
     // Enter on a focused button already clicks it, but on the choice just picked it submits.
     if (ev.key === "Enter" && (!t?.closest("button, a") || t.closest("[data-choice][aria-pressed=true]"))) {
@@ -284,6 +294,19 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
   }, []);
+
+  /** What a finished set keeps: its scores, whether changed answers helped, and for tests the order asked and the untimed score. */
+  function scoreJson(untimed?: { right: number; composite: number | null; tried: number }) {
+    const changes = changesOf(list.flatMap((x) => { const en = store.current[x.id]; return en?.done ? [{ first: en.first ?? null, selected: en.selected, correct_index: x.correct_index }] : []; }));
+    return { ...sectionScores(results), ...(changes && { changes }), ...(test && { order: list.map((x) => x.id) }), ...(untimed && { untimed }) };
+  }
+  const key = new Map(list.map((x) => [x.id, x.correct_index]));
+  function finishSecond(picks: Map<string, number | null> | null) {
+    setSecond(picks ?? "skipped");
+    if (!picks) return;
+    const both = twoScores(results, picks, key);
+    void saveRows(userId, [{ id: sessionId, overwrite: true, session: { ...sessionRow, finished_at: new Date().toISOString(), score_json: scoreJson({ right: both.untimed.right, composite: both.untimed.composite, tried: both.tried }) } }]);
+  }
 
   const sessionRow = { type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject };
   const idOf = (questionId: string) => get(questionId).attemptId ?? answerId(sessionId, questionId);
@@ -417,10 +440,14 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   }
 
   if (over || !cur) {
+    const again = test && !quickCheck && second === null ? list.flatMap((q, k) => { const en = get(q.id); return en.done && (en.selected === null || en.flagged) ? [{ q, number: k - sectionStart(k) + 1, first: en.selected }] : []; }) : [];
+    if (again.length > 0) return <div className="grid gap-4"><UnsavedNotice userId={userId} /><SecondPass items={again} onDone={finishSecond} /></div>;
+    const both = second instanceof Map ? twoScores(results, second, key) : null;
     if (sectionDiag)
       return (
         <div className="grid gap-4">
           <UnsavedNotice userId={userId} />
+          {both && <TwoScorePanel both={both} />}
           <DiagnosticReport subject={s.subject as Subject} questions={list} answers={results} />
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>
@@ -431,7 +458,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     return (
       <div className="grid gap-4">
         <UnsavedNotice userId={userId} />
-        <SessionResults userId={userId} search={s} results={results} questions={list} plan={plan} onRestart={onRestart} />
+        <SessionResults userId={userId} search={s} results={results} questions={list} plan={plan} both={both} onRestart={onRestart} />
       </div>
     );
   }
@@ -560,11 +587,14 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
                 <Flag className={cn(e.flagged && "fill-current")} />{e.flagged ? "Flagged" : "Flag"}
               </Button>
             )}
+            <ReadAloud key={`${cur.id}${covered}`} label="Read the question aloud" text={[cur.question_text, ...(covered ? [] : choices.map((c, k) => `${letters[k]}. ${c}`))].join(". ")} />
             <Button variant="ghost" size="icon" aria-pressed={bookmarked} aria-label={bookmarked ? "Remove bookmark" : "Bookmark this question"} onClick={toggleBookmark} className="rounded-full">
               <Bookmark className={cn(bookmarked && "animate-pop fill-current")} />
             </Button>
             <Button variant="ghost" size="icon" aria-label="Report a problem with this question" onClick={() => setReportOpen(true)} className="rounded-full"><MessageSquareWarning /></Button>
           </div>
+          <FixedLabel on={cur.fixed_on} />
+          {!test && !e.done && <NoteFromMe userId={userId} questionId={cur.id} />}
           {cur.figure && <img src={cur.figure} {...figureSize(cur.figure)} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
           <MathText text={cur.question_text} className="text-lg font-medium" />
 
@@ -584,7 +614,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
                   : e.selected === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border";
                 return (
                   <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                    <button type="button" data-choice disabled={e.done} aria-pressed={e.selected === k} onClick={() => patch(cur.id, { selected: k })} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
+                    <button type="button" data-choice disabled={e.done} aria-pressed={e.selected === k} onClick={() => pick(cur.id, k)} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
                       <span className="font-bold">{letters[k]}</span><MathText text={c} />
                       {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
                       {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
@@ -603,6 +633,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               {!correct && e.confidence === 3 && <p className="text-sm">You were sure, so this is worth a close look. It goes to the front of your review queue.</p>}
               {e.note === "follow-up" && <p className="text-sm">Another {cur.topic} question is coming up in this set.</p>}
               {e.note === "harder" && <p className="text-sm">Three in a row on {cur.topic}. The next one is a step harder.</p>}
+              {cur.explanation && <div className="-my-2 -ml-2"><ReadAloud label="Read the explanation aloud" text={withLetters(cur.explanation, letters)} /></div>}
               {cur.explanation && <Explanation text={withLetters(cur.explanation, letters)} />}
             </div>
           )}
@@ -620,6 +651,9 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               {fix && <p className="mt-2 text-sm text-muted-foreground">{fix}</p>}
             </fieldset>
           )}
+
+          {!test && e.done && !correct && <NoteToMe key={cur.id} userId={userId} questionId={cur.id} />}
+          {!test && e.done && correct && <TrapAutopsy key={cur.id} choices={choices} letters={letters} explanation={cur.explanation} />}
 
           {!test && e.attemptId && <TalkThread questionId={cur.id} />}
 

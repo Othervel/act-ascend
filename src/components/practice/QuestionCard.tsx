@@ -8,6 +8,10 @@ import { Panel } from "@/components/act/ui";
 import { MathText } from "@/components/act/MathText";
 import { Explanation } from "@/components/act/Explanation";
 import { PassageView } from "@/components/act/PassageView";
+import { FixedLabel } from "@/components/practice/FixedLabel";
+import { NoteFromMe, NoteToMe } from "@/components/practice/FutureNote";
+import { ReadAloud } from "@/components/practice/ReadAloud";
+import { TrapAutopsy } from "@/components/practice/TrapAutopsy";
 import { TalkThread } from "@/components/practice/TalkThread";
 import { choiceLetters, subjectLabel } from "@/config/app";
 import { figureSize } from "@/config/figure-sizes";
@@ -22,7 +26,7 @@ import { cn } from "@/lib/utils";
 
 export const QUESTION_SELECT = "id, subject, topic, difficulty, question_text, choices, correct_index, explanation, figure, passage_id, passages(title, body, figure_url)";
 
-export type QuestionRow = { id: string; subject: string; topic: string; difficulty: string; question_text: string; choices: unknown; correct_index: number; explanation: string | null; figure: string | null; passage_id: string | null; passages: { title: string; body: string; figure_url: string | null } | null };
+export type QuestionRow = { id: string; subject: string; topic: string; difficulty: string; question_text: string; choices: unknown; correct_index: number; explanation: string | null; figure: string | null; passage_id: string | null; passages: { title: string; body: string; figure_url: string | null } | null; fixed_on?: string | null };
 
 /** One question to try again, with its answer, explanation and talk. `revealed` starts it open and answered. `taken` shows how it was answered in a test, closed until the student opens it. */
 export function QuestionCard({ q, item, userId, saved = false, taken, revealed = false, startOpen = revealed, mode = "review" }: { q: QuestionRow; item?: ReviewItem | undefined; userId: string; saved?: boolean; taken?: { number: number; selected: number | null } | undefined; revealed?: boolean; startOpen?: boolean; mode?: "review" | "untimed" }) {
@@ -90,13 +94,15 @@ export function QuestionCard({ q, item, userId, saved = false, taken, revealed =
           </div>
         </div>
         {open && (
-          <div className="animate-rise grid gap-4 border-t border-border px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
+          <div className="animate-rise grid grid-cols-1 gap-4 border-t border-border px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
             {q.passages && (
               <div>
-                <Button variant="secondary" size="sm" className="rounded-full" aria-expanded={showPassage} onClick={() => setShowPassage(!showPassage)}>{showPassage ? "Hide passage" : `Read the passage: ${q.passages.title}`}</Button>
+                <Button variant="secondary" size="sm" className="h-auto min-h-9 whitespace-normal rounded-full text-left" aria-expanded={showPassage} onClick={() => setShowPassage(!showPassage)}>{showPassage ? "Hide passage" : `Read the passage: ${q.passages.title}`}</Button>
                 {showPassage && <div className="mt-3"><PassageView title={q.passages.title} body={q.passages.body} figure={q.passages.figure_url} active={Number.isNaN(box) ? undefined : box} /></div>}
               </div>
             )}
+            <FixedLabel on={q.fixed_on} />
+            {!checked && <NoteFromMe userId={userId} questionId={q.id} />}
             {q.figure && <img src={q.figure} {...figureSize(q.figure)} alt="Figure for this question" className="mx-auto max-h-72 w-full max-w-md object-contain dark:invert" />}
             <ul className="grid gap-2">
               {choices.map((c, k) => {
@@ -114,6 +120,7 @@ export function QuestionCard({ q, item, userId, saved = false, taken, revealed =
             {checked ? (
               <div className="animate-rise grid gap-2 rounded-2xl bg-secondary p-4">
                 <p ref={revealed || taken ? undefined : focusOnMount} tabIndex={-1} className="font-semibold outline-none">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" && !taken ? "Correct. It will come back after a longer gap." : "Correct.") : taken ? "Not quite." : "Not yet. It comes back tomorrow."}{!correct && <span className="sr-only"> The answer is {letters[q.correct_index]}.</span>}</p>
+                {q.explanation && <div className="-my-2 -ml-2"><ReadAloud label="Read the explanation aloud" text={withLetters(q.explanation, letters)} /></div>}
                 {q.explanation && <Explanation text={withLetters(q.explanation, letters)} />}
               </div>
             ) : (
@@ -122,6 +129,8 @@ export function QuestionCard({ q, item, userId, saved = false, taken, revealed =
                 <Button className="rounded-full" disabled={sel === null} onClick={() => void check()}>Check</Button>
               </div>
             )}
+            {checked && !correct && sel !== null && <NoteToMe userId={userId} questionId={q.id} />}
+            {checked && correct && <TrapAutopsy choices={choices} letters={letters} explanation={q.explanation} />}
             {checked && talk && <TalkThread questionId={q.id} startOpen={revealed || mode === "untimed"} />}
           </div>
         )}

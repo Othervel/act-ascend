@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BarChart3, BookOpen, Bookmark, ClipboardCheck, History, Layers, LayoutGrid, Map, MessagesSquare, Moon, PenLine, PlayCircle, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2, UserRound } from "lucide-react";
+import { BarChart3, Printer, Shapes, Skull, BookOpen, Bookmark, ClipboardCheck, History, Layers, LayoutGrid, Map, MessagesSquare, Moon, PenLine, PlayCircle, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2, UserRound } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
@@ -61,11 +61,14 @@ export function QuickSearch({ open, onOpenChange, isAdmin, onTimer }: { open: bo
               {PAGES.map((p) => <CommandItem key={p.to} value={`page ${p.label}`} onSelect={run(() => navigate({ to: p.to }))}><p.icon />{p.label}</CommandItem>)}
               <CommandItem value="page flashcards flash cards study tools" onSelect={run(() => navigate({ to: "/tools", search: { tool: "cards" } }))}><Layers />Flashcards</CommandItem>
               <CommandItem value="page lessons videos study tools" onSelect={run(() => navigate({ to: "/tools", search: { tool: "lessons" } }))}><PlayCircle />Lessons</CommandItem>
+              <CommandItem value="page name that move kind of problem game" onSelect={run(() => navigate({ to: "/moves" }))}><Shapes />Name That Move</CommandItem>
+              <CommandItem value="page paper pack print reviews" onSelect={run(() => navigate({ to: "/paper" }))}><Printer />Paper pack</CommandItem>
+              <CommandItem value="page trap of the day" onSelect={run(() => navigate({ to: "/trap" }))}><Skull />Trap of the Day</CommandItem>
               {talk && <CommandItem value="page act talk discussion" onSelect={run(() => navigate({ to: "/talk" }))}><MessagesSquare />ACT Talk</CommandItem>}
               {isAdmin && <CommandItem value="page admin" onSelect={run(() => navigate({ to: "/admin" }))}><Shield />Admin</CommandItem>}
             </CommandGroup>
             <CommandGroup heading="Start">
-              <CommandItem value="start diagnostic" onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, mode: "diagnostic" } }))}><ClipboardCheck />Diagnostic</CommandItem>
+              <CommandItem value="start diagnostic quick check" onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, mode: "diagnostic" } }))}><ClipboardCheck />Diagnostic</CommandItem>
               <CommandItem value="start full-length full length practice test" onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, mode: "full_test" } }))}><Timer />Full-length test</CommandItem>
               <CommandItem value="start review my mistakes missed" onSelect={run(() => navigate({ to: "/practice/session", search: { ...SET, mode: "missed" } }))}><RotateCcw />Review my mistakes</CommandItem>
             </CommandGroup>

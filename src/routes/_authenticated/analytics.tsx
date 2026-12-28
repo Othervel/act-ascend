@@ -9,6 +9,7 @@ import { EstimateTrend } from "@/components/act/EstimateTrend";
 import { LEVEL_TONE } from "@/components/act/WeaknessRadar";
 import { PillBarChart } from "@/components/act/PillBarChart";
 import { DayPartPanel, DifficultyPanel, InsightPanel, PacePanel, StudyCalendar } from "@/components/act/Patterns";
+import { ChangesPanel } from "@/components/practice/SessionResults";
 import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { accuracy, lastWeeks } from "@/lib/stats";
 import { useAskConfidence } from "@/lib/comfort";
@@ -93,6 +94,7 @@ function Analytics() {
         <CalibrationPanel learn={learn} />
         <MistakePanel learn={learn} />
       </div>
+      <ChangesPanel userId={user.id} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="grid content-start gap-4">
           <DifficultyPanel list={learn} />
@@ -136,7 +138,7 @@ function Analytics() {
             {(tests.data ?? []).map((t) => {
               return (
                 <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
-                  <span><span className="font-medium">{t.subject ? `${subjectLabel(t.subject)} diagnostic` : t.type === "diagnostic" ? "Diagnostic" : "Full-length test"}</span> <span className="text-sm text-muted-foreground">{new Date(t.finished_at ?? "").toLocaleDateString()}</span></span>
+                  <span><span className="font-medium">{t.subject ? `${subjectLabel(t.subject)} diagnostic` : t.type === "diagnostic" ? "Diagnostic" : "Full-length test"}</span> <span className="text-sm text-muted-foreground">{new Date(t.finished_at ?? "").toLocaleDateString()}</span> <Link to="/replay/$id" params={{ id: t.id }} className="inline-block py-1 text-sm font-medium underline underline-offset-4">Replay</Link></span>
                   <span className="rounded-full bg-lime px-3 py-0.5 font-semibold text-accent-foreground">{testScore(t, attemptsQ.data) ?? "—"}</span>
                 </li>
               );

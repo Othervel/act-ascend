@@ -97,6 +97,13 @@ function Landing() {
         <TryQuestion cta={signup("Get your full diagnostic")} />
       </section>
 
+      <section aria-labelledby="trap-title" className="mx-auto max-w-6xl px-5 pb-20">
+        <div className="flex flex-col gap-6 rounded-[2rem] bg-lime p-6 text-accent-foreground sm:p-10 md:flex-row md:items-center md:justify-between">
+          <div><h2 id="trap-title" className="display-wide text-3xl sm:text-5xl">Trap of the Day</h2><p className="mt-3 max-w-lg">One ACT question a day where the obvious answer is wrong. No account, 30 seconds.</p></div>
+          <Button asChild size="lg" className="h-12 shrink-0 self-start rounded-full px-6 text-base md:self-center"><Link to="/trap">Try to get out</Link></Button>
+        </div>
+      </section>
+
       <section className="mx-auto max-w-6xl px-5 pb-20">
         <h2 className="display-wide text-4xl sm:text-5xl">How it works</h2>
         <ol className="relative mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
@@ -163,7 +170,7 @@ function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted-foreground">
           <span>© {new Date().getFullYear()} {APP_NAME}. Not affiliated with ACT, Inc.</span>
-          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 [&>*]:min-h-8"><Link to="/schools" className="inline-flex items-center hover:text-foreground">For schools</Link><Link to="/faq" className="inline-flex items-center hover:text-foreground">ACT questions</Link><Link to="/act-practice-questions/$subject" params={{ subject: "math" }} className="inline-flex items-center hover:text-foreground">Practice questions</Link><Link to="/act-study-plan" className="inline-flex items-center hover:text-foreground">Study plan</Link><Link to="/act-math-formulas" className="inline-flex items-center hover:text-foreground">Math formulas</Link><Link to="/act-grammar-rules" className="inline-flex items-center hover:text-foreground">Grammar rules</Link><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Take the tour</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="inline-flex items-center hover:text-foreground">Terms</Link><Link to="/privacy" className="inline-flex items-center hover:text-foreground">Privacy</Link></nav>
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 [&>*]:min-h-8"><Link to="/trap" className="inline-flex items-center hover:text-foreground">Trap of the Day</Link><Link to="/class" className="inline-flex items-center hover:text-foreground">Class Mode</Link><Link to="/how-close" className="inline-flex items-center hover:text-foreground">How close we are</Link><Link to="/schools" className="inline-flex items-center hover:text-foreground">For schools</Link><Link to="/faq" className="inline-flex items-center hover:text-foreground">ACT questions</Link><Link to="/act-practice-questions/$subject" params={{ subject: "math" }} className="inline-flex items-center hover:text-foreground">Practice questions</Link><Link to="/act-study-plan" className="inline-flex items-center hover:text-foreground">Study plan</Link><Link to="/act-math-formulas" className="inline-flex items-center hover:text-foreground">Math formulas</Link><Link to="/act-grammar-rules" className="inline-flex items-center hover:text-foreground">Grammar rules</Link><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Take the tour</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="inline-flex items-center hover:text-foreground">Terms</Link><Link to="/privacy" className="inline-flex items-center hover:text-foreground">Privacy</Link></nav>
         </div>
       </footer>
     </main>

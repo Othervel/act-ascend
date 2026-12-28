@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { ClipboardCheck, Database, Target, Timer } from "lucide-react";
+import { ClipboardCheck, Printer, Shapes, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs, SlideMark } from "@/components/act/ui";
@@ -131,6 +131,14 @@ function Practice() {
           { mode: "full_test", icon: Timer, title: "Full-length test", body: `${science ? "All four sections" : "English, Math and Reading"}, timed like the real ACT (${formatMinutes(taskMinutes("full_test", science))}).${science ? "" : " Taking Science? Pick it in Settings."}` },
         ].map((t) => (
           <Link key={t.mode} to="/practice/session" search={{ subject: "all", topic: "all", difficulty: "mixed", count: 10, mode: t.mode }} className="group flex items-center gap-4 lift rounded-3xl bg-card p-5 hover:bg-secondary">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1"><p className="font-semibold">{t.title}</p><p className="text-sm text-muted-foreground">{t.body}</p></div>
+          </Link>
+        ))}
+      </div>
+      <div className="mb-6 grid gap-4 md:grid-cols-2">
+        {([{ to: "/moves", icon: Shapes, title: "Name That Move", body: "Don't solve it. Just say what kind of problem it is. About 2 minutes." }, { to: "/paper", icon: Printer, title: "Paper pack", body: "Print your reviews and enter the answers later." }] as const).map((t) => (
+          <Link key={t.to} to={t.to} className="lift flex items-center gap-4 rounded-3xl bg-card p-5 hover:bg-secondary">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
             <div className="min-w-0 flex-1"><p className="font-semibold">{t.title}</p><p className="text-sm text-muted-foreground">{t.body}</p></div>
           </Link>

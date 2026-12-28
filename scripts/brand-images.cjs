@@ -1,4 +1,4 @@
-// Renders public/og.png (link preview) and the app icons from scripts/brand-images.html.
+// Renders public/og.png and og-trap.png (link previews) and the app icons from scripts/brand-images.html.
 // Run after changing the brand: node scripts/brand-images.cjs
 const path = require("path");
 const { chromium } = require("playwright");
@@ -10,6 +10,7 @@ const { chromium } = require("playwright");
   await p.goto("file://" + path.join(__dirname, "brand-images.html"));
   await p.evaluate(() => document.fonts.ready);
   await p.locator("#og").screenshot({ path: path.join(pub, "og.png") });
+  await p.locator("#og-trap").screenshot({ path: path.join(pub, "og-trap.png") });
   for (const size of [512, 192, 180]) {
     const name = size === 180 ? "apple-touch-icon.png" : `icon-${size}.png`;
     await p.setViewportSize({ width: 512, height: 512 });
@@ -20,5 +21,5 @@ const { chromium } = require("playwright");
     await q.close();
   }
   await b.close();
-  console.log("wrote og.png, icon-512.png, icon-192.png, apple-touch-icon.png");
+  console.log("wrote og.png, og-trap.png, icon-512.png, icon-192.png, apple-touch-icon.png");
 })();

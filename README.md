@@ -49,6 +49,9 @@ To make someone an admin:
 insert into public.user_roles (user_id, role) values ('<user uuid>', 'admin');
 ```
 
+Database rules (who can read what, ACT Talk's filter, the limits) are tested with `sh supabase/tests/run.sh`, which needs
+Postgres installed and never touches the real database.
+
 ### Sign-in
 
 Email and password work as soon as the project exists. For "Continue with Google",

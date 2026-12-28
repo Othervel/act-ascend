@@ -17,7 +17,7 @@ const questionRows = () => supabase.from("questions").select(SELECT);
 export type SessionQuestion = NonNullable<Awaited<ReturnType<typeof questionRows>>["data"]>[number];
 export type LoadedSession = { questions: SessionQuestion[]; pool: SessionQuestion[]; resume?: Unfinished };
 
-async function byIds(ids: readonly string[]) {
+export async function byIds(ids: readonly string[]) {
   // The ids travel in the URL, so a long list goes out in chunks.
   const chunks = Array.from({ length: Math.ceil(ids.length / 100) }, (_, k) => ids.slice(k * 100, (k + 1) * 100));
   const parts = await Promise.all(chunks.map(async (chunk) => {

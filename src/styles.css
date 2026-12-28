@@ -372,8 +372,12 @@ html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
   color: color-mix(in oklch, var(--destructive) 62%, var(--foreground));
 }
 
+@page paper { margin: 1.5cm; }
 @media print {
   @page { margin: 0; }
+  .paper { page: paper; }
+  .app-nav { display: none !important; }
+  .app-main { padding: 0 !important; }
   html, body { background: #fff !important; }
   [data-sonner-toaster] { display: none !important; }
 }

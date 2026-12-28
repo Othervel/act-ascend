@@ -27,6 +27,9 @@ export function SiteFooter() {
         <span>© {new Date().getFullYear()} {APP_NAME}. Not affiliated with ACT, Inc.</span>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-1">
           <Link to="/" className={FOOT_LINK}>Home</Link>
+          <Link to="/trap" className={FOOT_LINK}>Trap of the Day</Link>
+          <Link to="/class" className={FOOT_LINK}>Class Mode</Link>
+          <Link to="/how-close" className={FOOT_LINK}>How close we are</Link>
           <Link to="/faq" className={FOOT_LINK}>ACT questions</Link>
           <Link to="/act-practice-questions/$subject" params={{ subject: "math" }} className={FOOT_LINK}>Practice questions</Link>
           <Link to="/act-study-plan" className={FOOT_LINK}>Study plan</Link>

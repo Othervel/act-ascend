@@ -82,6 +82,7 @@ function Schools() {
             <p className="mt-6 max-w-xl text-lg text-muted-foreground">{APP_NAME} gives each student a diagnostic, a plan built for their test date and practice that explains every answer. It costs nothing, shows no ads and doesn't track students.</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button size="lg" className="h-auto min-h-12 whitespace-normal rounded-full px-6 text-base" onClick={() => window.print()}><Printer />Print the flyer</Button>
+              <Button asChild size="lg" variant="outline" className="h-auto min-h-12 whitespace-normal rounded-full px-6 text-base"><Link to="/class">Try Class Mode</Link></Button>
               <Button size="lg" variant="outline" className="h-auto min-h-12 whitespace-normal rounded-full px-6 text-base" onClick={copy}>{copied ? <Check /> : <Copy />}Copy the announcement</Button>
             </div>
           </div>

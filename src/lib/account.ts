@@ -28,7 +28,7 @@ export const deleteAccount = createServerFn({ method: "POST" })
   });
 
 /** Deleting the account removes these on its own (they do have a foreign key), so they're only listed for the download. */
-const LINKED_TABLES = { email_reminders: "user_id", talk_members: "user_id", talk_posts: "id", talk_helped: "post_id", talk_reports: "post_id" } as const;
+const LINKED_TABLES = { question_notes: "question_id", score_guesses: "test_date", email_reminders: "user_id", talk_members: "user_id", talk_posts: "id", talk_helped: "post_id", talk_reports: "post_id" } as const;
 
 /** Everything stored about the signed-in user, for the Settings download. RLS limits each read to their own rows. */
 export async function exportMyData(userId: string) {
@@ -41,7 +41,7 @@ export async function exportMyData(userId: string) {
     try {
       return [t, await allRows<unknown>((from, to) => supabase.from(t).select("*").eq("user_id", userId).order(LINKED_TABLES[t]).range(from, to))] as const;
     } catch (e) {
-      if ((e as { code?: string }).code === "PGRST205") return [t, []] as const; // Its migration (0009 or 0010) isn't applied yet.
+      if ((e as { code?: string }).code === "PGRST205") return [t, []] as const; // Its migration (0009, 0010 or 0015) isn't applied yet.
       throw e;
     }
   }));

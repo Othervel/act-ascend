@@ -10,6 +10,8 @@ import { ContourPanel } from "@/components/act/ContourPanel";
 import { LEVEL_TONE, WeaknessRadar } from "@/components/act/WeaknessRadar";
 import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { EstimateTrend } from "@/components/act/EstimateTrend";
+import { ScoreGuess } from "@/components/act/ScoreGuess";
+import { WhyNumber } from "@/components/act/WhyNumber";
 import { Badges } from "@/components/act/Badges";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
 import { attemptsQuery, finishedTestsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
@@ -113,9 +115,10 @@ function Dashboard() {
           {hasData ? (
             <>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <ScoreHero science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} needs={quickCheckNeeds(learn, takesScience(profile.data?.weak_sections))} target={target} days={daysUntil(profile.data?.test_date)} />
+                <ScoreHero learn={learn} science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} needs={quickCheckNeeds(learn, takesScience(profile.data?.weak_sections))} target={target} days={daysUntil(profile.data?.test_date)} />
                 <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} lead={m.composite !== null} />
               </div>
+              <ScoreGuess userId={user.id} testDate={profile.data?.test_date ?? null} estimate={m.composite} />
               {daily}
               {!detailed && (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
@@ -196,7 +199,7 @@ function TestDate({ days }: { days: number | null }) {
 }
 
 /** The practice estimate on the 1–36 trail: the dot is the estimate, the band its likely range, the flag the goal. */
-function ScoreHero({ sections, composite, counts, needs, target, days, science }: { needs: Record<string, number>; sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null; science: boolean }) {
+function ScoreHero({ sections, composite, counts, needs, target, days, science, learn }: { learn: LearnAttempt[]; needs: Record<string, number>; sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null; science: boolean }) {
   const gap = composite && target !== null ? target - composite.score : null;
   const missing = SUBJECTS.filter((s) => (needs[s.id] ?? 0) > 0);
   // Science is in the check for students who take it, but the composite doesn't wait for it.
@@ -216,6 +219,7 @@ function ScoreHero({ sections, composite, counts, needs, target, days, science }
           <>
             <p className="display-wide text-7xl leading-[0.85] text-lime tabular-nums sm:text-8xl"><CountUp value={composite.score} /></p>
             <p className="text-lg text-white/75">likely {composite.low}–{composite.high}</p>
+            <WhyNumber learn={learn} />
           </>
         ) : (
           <p className="display-wide text-3xl sm:text-5xl">{questions === 1 ? "1 question" : `${questions} questions`} from your score</p>
