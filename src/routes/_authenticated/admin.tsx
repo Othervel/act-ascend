@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: Admin,
 });
 
-type Tab = "stats" | "students" | "questions" | "import" | "packs" | "talk" | "feedback";
+type Tab = "reports" | "stats" | "students" | "questions" | "import" | "packs" | "talk" | "feedback";
 type Question = Tables<"questions">;
 const LETTERS = "ABCDE";
 
@@ -45,7 +45,7 @@ function Admin() {
   return (
     <div>
       <PageTitle title="Admin" icon={Shield} />
-      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "students", label: "Students" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "packs", label: "Question packs" }, { value: "talk", label: waiting.data?.length ? `Talk ${waiting.data.length}` : "Talk" }, { value: "feedback", label: "Feedback" }]} />
+      <PillTabs label="Admin tools" value={tab} onChange={setTab} options={[{ value: "stats", label: "Stats" }, { value: "students", label: "Students" }, { value: "questions", label: "Questions" }, { value: "import", label: "Bulk import" }, { value: "packs", label: "Question packs" }, { value: "talk", label: waiting.data?.length ? `Talk ${waiting.data.length}` : "Talk" }, { value: "reports", label: "Reports" }, { value: "feedback", label: "Feedback" }]} />
       <div className="mt-4 grid grid-cols-1 gap-4">
         {tab === "stats" && <Stats />}
         {tab === "students" && <Students />}
@@ -53,6 +53,7 @@ function Admin() {
         {tab === "import" && <BulkImport onDone={() => setTab("questions")} />}
         {tab === "packs" && <Packs />}
         {tab === "talk" && <TalkQueue />}
+        {tab === "reports" && <Reports />}
         {tab === "feedback" && <Feedback />}
       </div>
     </div>
@@ -90,6 +91,7 @@ function Stats() {
           <StatCard label="Answers this week" value={site.data?.answers_week ?? "…"} badge={site.data ? `${site.data.answers_total} total` : undefined} icon={ListChecks} />
         </div>
       )}
+      <TrapStats />
       {!site.isError && <DailyActive />}
       {!site.isError && <DailyTrends />}
       <Panel>
@@ -399,7 +401,7 @@ function QuestionEditor({ question, onClose }: { question: Question | null; onCl
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => remove.mutate()} className="bg-destructive text-white hover:bg-destructive/90">Delete</AlertDialogAction>
+                <AlertDialogAction onClick={() => remove.mutate()} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -596,6 +598,66 @@ function Feedback() {
   );
 }
 
+/** Trap of the Day over the last 30 days: who played, shared, came from a share and went on to sign up. */
+function TrapStats() {
+  const q = useQuery({ queryKey: ["trap-report"], retry: false, queryFn: async () => { const { data, error } = await supabase.rpc("trap_report"); if (error) throw error; return data ?? []; } });
+  if (!q.data) return null;
+  const sum = (k: "plays" | "shares" | "visits" | "starts") => q.data.reduce((n, d) => n + d[k], 0);
+  const [plays, shares, visits, starts] = [sum("plays"), sum("shares"), sum("visits"), sum("starts")];
+  return (
+    <Panel>
+      <h2 className="text-lg font-semibold">Trap of the Day, last 30 days</h2>
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[["Played", plays, `${q.data[0]?.plays ?? 0} today`], ["Shared", shares, plays ? `1 in ${shares ? Math.round(plays / shares) : "–"} players. Aim for 1 in 20` : ""], ["Came from a share", visits, shares ? `${(visits / shares).toFixed(1)} per share` : ""], ["Tapped the quick check", starts, plays ? `${Math.round((starts / plays) * 100)}% of players` : ""]].map(([t, n, note]) => <li key={t} className="rounded-2xl bg-secondary p-4"><p className="text-sm text-muted-foreground">{t}</p><p className="text-3xl font-bold tabular-nums">{n}</p><p className="text-xs text-muted-foreground">{note}</p></li>)}
+      </ul>
+    </Panel>
+  );
+}
+
+/* ---------- Question reports ---------- */
+
+function Reports() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["question-reports"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("question_reports").select("id, message, created_at, question_id, questions(question_text, subject, source_tag)").eq("resolved", false).order("created_at").limit(200);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const close = useMutation({
+    mutationFn: async (v: { id: string; question: string; fixed: boolean }) => {
+      if (v.fixed) {
+        const { error } = await supabase.from("questions").update({ fixed_on: new Date().toISOString().slice(0, 10) }).eq("id", v.question);
+        if (error) throw error;
+      }
+      const { error } = await supabase.from("question_reports").update({ resolved: true }).eq("id", v.id);
+      if (error) throw error;
+    },
+    onSuccess: (_, v) => { toast.success(v.fixed ? "Closed. Students now see that it was fixed." : "Closed."); void qc.invalidateQueries({ queryKey: ["question-reports"] }); void qc.invalidateQueries({ queryKey: ["admin-stats"] }); },
+    onError: () => toast.error("That didn't save. If you chose Fixed, check that migration 0015 has been run."),
+  });
+  if (q.isPending) return <Skeleton className="h-40 rounded-3xl" />;
+  if (q.isError) return <Panel><p>Couldn't load the reports. Refresh to try again.</p></Panel>;
+  if (q.data.length === 0) return <EmptyState icon={Inbox} title="No open reports" body="When a student reports a problem with a question, it shows up here." />;
+  return (
+    <ul className="grid grid-cols-1 gap-3">
+      {q.data.map((r) => (
+        <li key={r.id} className="min-w-0 rounded-3xl bg-card p-5">
+          <p className="whitespace-pre-wrap break-words text-lg">{r.message}</p>
+          <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{r.questions?.source_tag ?? "No set"}: {r.questions?.question_text}</p>
+          <p className="mt-3 text-sm text-muted-foreground">Correct the question in the Questions tab first, then mark it fixed here.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button className="rounded-full" disabled={close.isPending} onClick={() => close.mutate({ id: r.id, question: r.question_id, fixed: true })}>I fixed it</Button>
+            <Button variant="secondary" className="rounded-full" disabled={close.isPending} onClick={() => close.mutate({ id: r.id, question: r.question_id, fixed: false })}>Nothing was wrong</Button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ---------- ACT Talk ---------- */
 
 const talkQueueQuery = queryOptions({
@@ -622,7 +684,7 @@ function TalkQueue() {
   });
   if (queue.isPending) return <Skeleton className="h-40 rounded-3xl" />;
   if (queue.isError) return <Panel><p className="font-semibold">ACT Talk isn't set up yet</p><p className="mt-1 text-sm text-muted-foreground">Run <code>drizzle/migrations/0009_talk_it_out.sql</code> in the Supabase SQL editor, then refresh. Students don't see any of it until then.</p></Panel>;
-  if (queue.data.length === 0) return <EmptyState icon={Inbox} title="Nothing to check" body="Each student's first post and every reported post waits here for you." />;
+  if (queue.data.length === 0) return <EmptyState icon={Inbox} title="Nothing to check" body="Each student's first 3 posts, posts that look off, and every reported post wait here for you." />;
   return (
     <ul className="grid grid-cols-1 gap-3">
       {queue.data.map((p) => (
@@ -631,13 +693,14 @@ function TalkQueue() {
             <span className="font-semibold">{p.nickname}</span>
             <span className="text-muted-foreground">{p.kind === "reply" ? "Reply" : KIND_LABEL[p.kind as keyof typeof KIND_LABEL]}</span>
             {p.first_post && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold">New poster: check the nickname too</span>}
+            {p.deleted && <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold">Deleted by its author</span>}
             {p.reports > 0 && <span className="rounded-full tone-weak px-2.5 py-0.5 text-xs font-semibold">Reported {p.reports === 1 ? "once" : `${p.reports} times`}{p.status === "live" ? ", still up" : ", hidden"}</span>}
             <time dateTime={p.created_at} className="ml-auto text-muted-foreground">{new Date(p.created_at).toLocaleString()}</time>
           </p>
           <p className="mt-3 whitespace-pre-wrap break-words text-lg">{p.body}</p>
           <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">Question: {p.question_text}</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button className="rounded-full" disabled={decide.isPending} onClick={() => decide.mutate({ post: p.id, action: "keep" })}>{p.status === "pending" ? "Approve" : "Keep it"}</Button>
+            <Button className="rounded-full" disabled={decide.isPending} onClick={() => decide.mutate({ post: p.id, action: "keep" })}>{p.deleted ? "It was fine" : p.status === "pending" ? "Approve" : "Keep it"}</Button>
             <Button variant="secondary" className="rounded-full" disabled={decide.isPending} onClick={() => decide.mutate({ post: p.id, action: "remove" })}>Take it down</Button>
             <Button variant="ghost" className="rounded-full text-destructive" disabled={decide.isPending} onClick={() => window.confirm(`Ban ${p.nickname}? All their posts come down and they can't post again.`) && decide.mutate({ post: p.id, action: "ban" })}>Ban {p.nickname}</Button>
           </div>

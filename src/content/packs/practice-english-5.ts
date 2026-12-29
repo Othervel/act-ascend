@@ -170,11 +170,11 @@ In 1977, Tharp and Heezen's map of the whole ocean floor was [[11|published; sho
           choices: [
             "NO CHANGE",
             "Ships still use sound to measure the depth of the water today.",
-            "The muddy plain people had imagined held Earth's longest mountain range.",
+            "Where people had once pictured a muddy plain, the map showed Earth's longest mountain range.",
             "Today, both Tharp and Heezen are remembered for their many years of work.",
           ],
           answer: "C",
-          explanation: "1. Go back to the opening. People pictured \"a muddy plain,\" but Tharp's drawings showed mountains.\n2. The ending must bring back both sides of that contrast: the plain and the mountains.\n3. Only one choice mentions both.\nAnswer: {C}, \"The muddy plain people had imagined held Earth's longest mountain range\".\nWhy the others are wrong:\n{A}: This adds a detail about the artist, not about the seafloor or the opening.\n{B}: This recalls the second paragraph, not the opening contrast.\n{D}: This is a general ending with no link to the opening picture.\nTip: When a question says \"returning to the opening,\" reread the first lines and look for the choice that repeats their key image.",
+          explanation: "1. Go back to the opening. People pictured \"a muddy plain,\" but Tharp's drawings showed mountains.\n2. The ending must bring back both sides of that contrast: the plain and the mountains.\n3. Only one choice mentions both.\nAnswer: {C}, \"Where people had once pictured a muddy plain, the map showed Earth's longest mountain range.\"\nWhy the others are wrong:\n{A}: This adds a detail about the artist, not about the seafloor or the opening.\n{B}: This recalls the second paragraph, not the opening contrast.\n{D}: This is a general ending with no link to the opening picture.\nTip: When a question says \"returning to the opening,\" reread the first lines and look for the choice that repeats their key image.",
         },
       ],
     },

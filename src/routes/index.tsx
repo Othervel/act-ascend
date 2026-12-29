@@ -44,13 +44,13 @@ const STEPS = [
 
 function Landing() {
   const [introOpen, setIntroOpen] = useState(false);
-  const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-12 rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
+  const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-auto min-h-12 whitespace-normal rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
   return (
     <main id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
       <WelcomeIntro open={introOpen} onOpenChange={setIntroOpen} />
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-        <Logo className="text-lg" />
-        <div className="flex items-center gap-2">
+      <header className="site-header mx-auto max-w-6xl py-5">
+        <Logo className="whitespace-nowrap text-lg" />
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* Phones get Donate in the footer; the header has no room. */}
           <Button asChild variant="ghost" className="hidden rounded-full sm:inline-flex"><Link to="/schools">For schools</Link></Button>
           <DonateDialog><Button variant="ghost" className="hidden rounded-full md:inline-flex"><Heart />Donate</Button></DonateDialog>
@@ -59,7 +59,7 @@ function Landing() {
         </div>
       </header>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-8 px-5 pb-16 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
+      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-5 pb-16 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pt-12">
         <div>
           {/* The headline and intro paint with the HTML: they are the largest paint, so no entrance on them. */}
           <h1 className="display-wide text-[2.6rem] sm:text-6xl lg:text-[4.4rem]">Climb your ACT score.</h1>
@@ -95,6 +95,13 @@ function Landing() {
           <p className="mt-4 max-w-sm text-muted-foreground">With a free account there is a new one every day, in the section you choose, with a streak to keep and badges to earn.</p>
         </div>
         <TryQuestion cta={signup("Get your full diagnostic")} />
+      </section>
+
+      <section aria-labelledby="trap-title" className="mx-auto max-w-6xl px-5 pb-20">
+        <div className="flex flex-col gap-6 rounded-[2rem] bg-lime p-6 text-accent-foreground sm:p-10 md:flex-row md:items-center md:justify-between">
+          <div><h2 id="trap-title" className="display-wide text-3xl sm:text-5xl">Trap of the Day</h2><p className="mt-3 max-w-lg">One ACT question a day where the obvious answer is wrong. No account, 30 seconds.</p></div>
+          <Button asChild size="lg" className="h-12 shrink-0 self-start rounded-full px-6 text-base md:self-center"><Link to="/trap">Try to get out</Link></Button>
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-20">
@@ -155,7 +162,7 @@ function Landing() {
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <ContourPanel className="rounded-[2rem] bg-[#141414] px-6 py-14 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:px-12 sm:py-20">
           <h2 className="display-wide max-w-2xl text-4xl sm:text-6xl">Your next point starts today.</h2>
-          <p className="mt-5 max-w-lg text-[#f5f5f2]/75">The diagnostic takes about 15 minutes. You'll leave with a plan built for your test date.</p>
+          <p className="mt-5 max-w-lg text-[#f5f5f2]/75">The diagnostic takes about 20 minutes. You'll leave with a plan built for your test date.</p>
           {signup("Start the free diagnostic", "mt-8 bg-lime text-accent-foreground hover:bg-white hover:text-[#111] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0")}
         </ContourPanel>
       </section>
@@ -163,7 +170,7 @@ function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-muted-foreground">
           <span>© {new Date().getFullYear()} {APP_NAME}. Not affiliated with ACT, Inc.</span>
-          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 [&>*]:min-h-8"><Link to="/schools" className="inline-flex items-center hover:text-foreground">For schools</Link><Link to="/faq" className="inline-flex items-center hover:text-foreground">ACT questions</Link><Link to="/act-practice-questions/$subject" params={{ subject: "math" }} className="inline-flex items-center hover:text-foreground">Practice questions</Link><Link to="/act-study-plan" className="inline-flex items-center hover:text-foreground">Study plan</Link><Link to="/act-math-formulas" className="inline-flex items-center hover:text-foreground">Math formulas</Link><Link to="/act-grammar-rules" className="inline-flex items-center hover:text-foreground">Grammar rules</Link><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Take the tour</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="inline-flex items-center hover:text-foreground">Terms</Link><Link to="/privacy" className="inline-flex items-center hover:text-foreground">Privacy</Link></nav>
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-1 [&>*]:min-h-8"><Link to="/trap" className="inline-flex items-center hover:text-foreground">Trap of the Day</Link><Link to="/class" className="inline-flex items-center hover:text-foreground">Class Mode</Link><Link to="/how-close" className="inline-flex items-center hover:text-foreground">How close we are</Link><Link to="/schools" className="inline-flex items-center hover:text-foreground">For schools</Link><Link to="/faq" className="inline-flex items-center hover:text-foreground">ACT questions</Link><Link to="/act-practice-questions/$subject" params={{ subject: "math" }} className="inline-flex items-center hover:text-foreground">Practice questions</Link><Link to="/act-study-plan" className="inline-flex items-center hover:text-foreground">Study plan</Link><Link to="/act-math-formulas" className="inline-flex items-center hover:text-foreground">Math formulas</Link><Link to="/act-grammar-rules" className="inline-flex items-center hover:text-foreground">Grammar rules</Link><Button variant="link" className="h-auto p-0 text-muted-foreground" onClick={() => setIntroOpen(true)}>Take the tour</Button><DonateDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Donate</Button></DonateDialog><FeedbackDialog><Button variant="link" className="h-auto p-0 text-muted-foreground">Feedback</Button></FeedbackDialog><Link to="/terms" className="inline-flex items-center hover:text-foreground">Terms</Link><Link to="/privacy" className="inline-flex items-center hover:text-foreground">Privacy</Link></nav>
         </div>
       </footer>
     </main>

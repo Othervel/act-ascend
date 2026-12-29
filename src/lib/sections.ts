@@ -48,20 +48,34 @@ export function sectionScores(results: { subject: string; correct: boolean }[]) 
 
 export const formatClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
-/**
- * Random questions, keeping a passage's questions together and in order, like the real test.
- * Takes whole groups until at least `count` questions, so a set can run a few over.
- */
-export function wholePassages<T extends { id: string; passage_id: string | null; position?: number | null }>(list: T[], count: number): T[] {
+type Placed = { id: string; passage_id: string | null; position?: number | null };
+
+/** Each passage's questions in order, passages shuffled. A question without a passage is a group of its own. */
+function passageGroups<T extends Placed>(list: readonly T[]): T[][] {
   const groups = new Map<string, T[]>();
   for (const q of list) {
     const key = q.passage_id ?? `q:${q.id}`;
     groups.set(key, [...(groups.get(key) ?? []), q]);
   }
-  const out: T[] = [];
-  for (const g of [...groups.values()].sort(() => Math.random() - 0.5)) {
-    if (out.length >= count) break;
-    out.push(...g.sort((a, b) => (a.position ?? 0) - (b.position ?? 0)));
+  return [...groups.values()].sort(() => Math.random() - 0.5).map((g) => g.sort((a, b) => (a.position ?? 0) - (b.position ?? 0)));
+}
+
+/** Exactly `count` random questions (or all there are), one passage at a time. The last passage may stop partway. */
+export const practicePassages = <T extends Placed>(list: readonly T[], count: number): T[] => passageGroups(list).flat().slice(0, count);
+
+/** Random whole passages whose questions add up closest to `count`, like a real test section. A tie goes to the shorter set. */
+export function wholePassages<T extends Placed>(list: readonly T[], count: number): T[] {
+  const groups = passageGroups(list);
+  const longest = Math.max(0, ...groups.map((g) => g.length));
+  // byTotal[n] is the first mix of passages found that has exactly n questions.
+  const byTotal: (T[][] | undefined)[] = [[]];
+  for (const g of groups) {
+    for (let n = count; n >= 0; n--) {
+      const mix = byTotal[n];
+      if (mix) byTotal[n + g.length] ??= [...mix, g];
+    }
   }
-  return out;
+  let best = 0;
+  for (let n = 1; n < count + longest; n++) if (byTotal[n] && (best === 0 || Math.abs(n - count) < Math.abs(best - count))) best = n;
+  return byTotal[best]!.flat();
 }

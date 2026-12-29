@@ -2,7 +2,8 @@ import { TOPICS, type Subject } from "@/config/app";
 import { MATH_FORMULAS } from "@/config/formulas";
 import { GRAMMAR_RULES } from "@/config/grammar";
 import { COMPOSITE_SECTIONS, takesScience } from "./sections";
-import { daysUntil, estimateComposite } from "./stats";
+import { compositeEstimate, sectionEstimates, type LearnAttempt } from "./learning";
+import { dayNumber, daysUntil } from "./stats";
 
 export type PlanTask = { week: number; title: string; topic: string | null; type: "practice" | "review" | "full_test" };
 
@@ -94,14 +95,19 @@ export const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr
 
 export const taskMinutes = (type: string, science = false) => (type === "full_test" ? (science ? 165 : 125) : type === "review" ? 20 : 15);
 
-/** Theme, phase, minutes and a score checkpoint stepping evenly from `start` (the estimate when the plan began) up to `goal`. */
-export function weekDetails(tasks: TaskLike[], start: number | null, goal: number | null, science = false): WeekDetail[] {
+/**
+ * Theme, phase, minutes and a score checkpoint stepping evenly from `start` (the estimate when the plan began) up to `goal`.
+ * With `now` (this week and today's estimate), a checkpoint still ahead is always above today's estimate, and there are none once the goal is met.
+ */
+export function weekDetails(tasks: TaskLike[], start: number | null, goal: number | null, science = false, now: { week: number; score: number } | null = null): WeekDetail[] {
   const weeks = [...new Set(tasks.map((t) => t.week))].sort((a, b) => a - b);
   const total = weeks.length;
   return weeks.map((week, i) => {
     const items = tasks.filter((t) => t.week === week);
     const topics = [...new Set(items.filter((t) => t.type === "practice" && t.topic).map((t) => t.topic as string))].slice(0, 2);
-    const checkpoint = start === null || goal === null || goal <= start ? null : Math.round(start + ((goal - start) * (i + 1)) / total);
+    const met = start === null || goal === null || (now ? now.score >= goal : start >= goal);
+    const step = met ? null : Math.round(start + (Math.max(0, goal - start) * (i + 1)) / total);
+    const checkpoint = step === null || goal === null ? null : now && week >= now.week ? Math.min(goal, Math.max(step, now.score + 1)) : Math.min(goal, step);
     return {
       week,
       phase: phaseFor(i + 1, total),
@@ -145,16 +151,17 @@ export function taskDate(start: Date, week: number, type: string, index: number,
 }
 
 /** Composite estimate from answers made before the plan was built, so checkpoints don't drift; falls back to today's estimate. */
-export function startingEstimate(attempts: { correct: boolean; created_at: string }[], planStartedAt: number) {
-  return estimateComposite(attempts.filter((a) => new Date(a.created_at).getTime() < planStartedAt)) ?? estimateComposite(attempts);
+export function startingEstimate(attempts: readonly LearnAttempt[], planStartedAt: number) {
+  const composite = (list: readonly LearnAttempt[]) => compositeEstimate(sectionEstimates(list))?.score ?? null;
+  return composite(attempts.filter((a) => new Date(a.created_at).getTime() < planStartedAt)) ?? composite(attempts);
 }
 
-/** Plan week we're in now, counted from the plan's first task and capped at the last week. */
+/** Plan week we're in now, counted in calendar days from the plan's first task and capped at the last week. */
 export function currentWeek(tasks: { week: number; created_at: string }[], now = Date.now()) {
   if (tasks.length === 0) return 1;
   const startedAt = Math.min(...tasks.map((t) => new Date(t.created_at).getTime()));
   const last = Math.max(...tasks.map((t) => t.week));
-  return Math.max(1, Math.min(Math.floor((now - startedAt) / (7 * 86400000)) + 1, last));
+  return Math.max(1, Math.min(Math.floor((dayNumber(now) - dayNumber(startedAt)) / 7) + 1, last));
 }
 
 /** Practice-session search params that start a roadmap task. */

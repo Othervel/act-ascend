@@ -44,7 +44,7 @@ export const practiceMath5: Pack = {
       explanation: "No one can write out $7^{50}$, so look for a repeating pattern in the last digit.\n1. Follow only the units digits: $7^1$ ends in $7$, $7^2$ in $9$, $7^3$ in $3$ and $7^4$ in $1$. Then the pattern starts over.\n2. The pattern repeats every $4$ powers, so divide the exponent by $4$: $50 = 4(12) + 2$.\n3. A remainder of $2$ matches the second number in the pattern, $9$.\nAnswer: {D}, $9$.\nWhy the others are wrong:\n{A}: That is the units digit of $7^{52}$ or $7^{48}$, where the exponent is a multiple of $4$.\n{B}: That is the units digit of $7^{51}$, one step too far in the cycle.\n{C}: That is the units digit of $7^{49}$, one step too early in the cycle.\nTip: For \"units digit\" questions, find the length of the cycle, then use the remainder. A remainder of $0$ means the last number in the cycle.",
     },
     {
-      key: "m5-04", topic: "Number and Quantity", skill: "Vectors", category: "Preparing for Higher Math", qtype: "Direct Calculation", difficulty: "hard",
+      key: "m5-04", topic: "Number and Quantity", skill: "Vectors", category: "Preparing for Higher Math", qtype: "Direct Calculation", difficulty: "medium",
       question: "If $\\mathbf{u} = \\langle 3, -2 \\rangle$ and $\\mathbf{v} = \\langle -1, 4 \\rangle$, what is the magnitude of $2\\mathbf{u} + \\mathbf{v}$?",
       choices: [
         "$2\\sqrt{2}$",
@@ -101,7 +101,7 @@ export const practiceMath5: Pack = {
         "$14$",
       ],
       answer: "C",
-      explanation: "\"Absolute value at most 9\" means the inside is between $-9$ and $9$.\n1. Write it as one line: $-9 \\le 2x - 5 \\le 9$.\n2. Add $5$ to every part: $-4 \\le 2x \\le 14$.\n3. Divide by $2$: $-2 \\le x \\le 7$.\n4. Count the integers from $-2$ to $7$: $7 - (-2) + 1 = 10$.\nAnswer: {C}, $10$.\nWhy the others are wrong:\n{A}: This leaves out both endpoints, $-2$ and $7$. The sign $\\le$ includes them.\n{B}: This subtracts $7 - (-2) = 9$, which counts the gaps between the integers, not the integers.\n{D}: This stops at $2x \\le 14$ without dividing by $2$ or checking the lower end.\nTip: To count integers from $a$ to $b$ with both ends included, subtract and then add $1$.",
+      explanation: "\"Absolute value at most 9\" means the inside is between $-9$ and $9$.\n1. Write it as one line: $-9 \\le 2x - 5 \\le 9$.\n2. Add $5$ to every part: $-4 \\le 2x \\le 14$.\n3. Divide by $2$: $-2 \\le x \\le 7$.\n4. Count the integers from $-2$ to $7$: $7 - (-2) + 1 = 10$.\nAnswer: {C}, $10$.\nWhy the others are wrong:\n{A}: This leaves out both endpoints, $-2$ and $7$. The sign $\\le$ includes them.\n{B}: This subtracts $7 - (-2) = 9$, which counts the gaps between the integers, not the integers.\n{D}: $14$ is the right end of $-4 \\le 2x \\le 14$. It is a limit on $2x$, not the number of integers.\nTip: To count integers from $a$ to $b$ with both ends included, subtract and then add $1$.",
     },
     {
       key: "m5-09", topic: "Algebra", skill: "Factor Theorem", category: "Preparing for Higher Math", qtype: "Direct Calculation", difficulty: "hard",
@@ -257,7 +257,7 @@ export const practiceMath5: Pack = {
         "$0.6$",
       ],
       answer: "C",
-      explanation: "\"At least one miss\" is everything except \"no misses,\" and that is easier to find.\n1. The chance that she makes all three is $0.8 \\times 0.8 \\times 0.8 = 0.512$.\n2. Subtract from $1$: $1 - 0.512 = 0.488$.\nAnswer: {C}, $0.488$.\nWhy the others are wrong:\n{A}: This is the chance that she misses all three: $0.2^3$.\n{B}: This is the chance of missing one particular shot. Three shots give more chances to miss.\n{D}: This adds $0.2$ three times, which counts the times she misses more than once too often.\nTip: For \"at least one,\" find the chance of none and subtract it from $1$.",
+      explanation: "\"At least one miss\" is everything except \"no misses,\" and that is easier to find.\n1. The chance that she makes all three is $0.8 \\times 0.8 \\times 0.8 = 0.512$.\n2. Subtract from $1$: $1 - 0.512 = 0.488$.\nAnswer: {C}, $0.488$.\nWhy the others are wrong:\n{A}: This is the chance that she misses all three: $0.2^3$.\n{B}: This is the chance of missing one particular shot. Three shots give more chances to miss.\n{D}: This adds $0.2 + 0.2 + 0.2$. A result with two misses gets counted twice that way, so the total comes out too big.\nTip: For \"at least one,\" find the chance of none and subtract it from $1$.",
     },
     {
       key: "m5-22", topic: "Statistics and Probability", skill: "Counting", category: "Integrating Essential Skills", qtype: "Word Problem", difficulty: "hard",
@@ -296,7 +296,7 @@ export const practiceMath5: Pack = {
       explanation: "You need a height, and the angle gives it to you.\n1. Use the $12$-meter side as the base. The height is $10\\sin 30^\\circ = 10 \\cdot \\frac{1}{2} = 5$.\n2. Area is $\\frac{1}{2} \\times 12 \\times 5 = 30$.\nAnswer: {A}, $30$.\nWhy the others are wrong:\n{B}: This uses $\\cos 30^\\circ$ in place of $\\sin 30^\\circ$.\n{C}: This is $\\frac{1}{2}(10)(12)$, which works only when the angle is $90^\\circ$.\n{D}: This multiplies the sides and skips both the $\\frac{1}{2}$ and the sine.\nTip: With two sides and the angle between them, the area is $\\frac{1}{2}ab\\sin C$.",
     },
     {
-      key: "m5-25", topic: "Number and Quantity", skill: "Determinants", category: "Preparing for Higher Math", qtype: "Direct Calculation", difficulty: "hard",
+      key: "m5-25", topic: "Number and Quantity", skill: "Determinants", category: "Preparing for Higher Math", qtype: "Direct Calculation", difficulty: "medium",
       question: "The determinant of a matrix $\\begin{bmatrix} a & b \\\\ c & d \\end{bmatrix}$ is $ad - bc$. If the determinant of $\\begin{bmatrix} k & 3 \\\\ 4 & k - 1 \\end{bmatrix}$ is $0$ and $k > 0$, what is the value of $k$?",
       choices: [
         "$3$",

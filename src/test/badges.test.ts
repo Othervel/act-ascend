@@ -20,9 +20,15 @@ describe("badges", () => {
       ans({ correct: true, created_at: at(8), mode: "daily", topic: "Geometry" }),
     ];
     const list = badges(answers, now);
-    expect(earned(list)).toEqual(["first", "streak-3", "sharpshooter", "diagnosed", "daily"]);
+    expect(earned(list)).toEqual(["first", "streak-3", "sharpshooter", "daily"]);
     expect(list.find((b) => b.id === "fifty")).toMatchObject({ have: 14, need: 50, earned: false });
     expect(list.find((b) => b.id === "streak-7")?.have).toBe(3);
+  });
+
+  it("gives the test badges for a finished test, not for answers alone", () => {
+    const some = [ans({ correct: false, created_at: at(9), mode: "diagnostic" }), ans({ correct: false, created_at: at(9), mode: "full_test" })];
+    expect(earned(badges(some, now))).toEqual(["first"]);
+    expect(earned(badges(some, now, null, new Set(["diagnostic", "full_test"])))).toEqual(["first", "diagnosed", "test-runner"]);
   });
 
   it("needs 20 answers at 80% for topic master", () => {
@@ -82,4 +88,16 @@ describe("daily badges", () => {
   it("keeps a streak badge after the streak ends", () => {
     expect(earned(badges([1, 2, 3].map((d) => daily(d, "math")), new Date("2026-04-20T12:00:00")))).toContain("streak-3");
   });
+});
+
+it("never takes back a badge", () => {
+  const good = [
+    ...Array.from({ length: 50 }, (_, k) => ans({ correct: k % 2 === 0, created_at: at(1, k) })),
+    ...Array.from({ length: 50 }, (_, k) => ans({ question_id: `x${k % 25}`, correct: k >= 5, created_at: at(2 + Math.floor(k / 10), k), topic: "Algebra", confidence: 3 })),
+  ];
+  const before = earned(badges(good, now));
+  expect(before).toEqual(expect.arrayContaining(["steady", "calibrated", "rising", "topic-master"]));
+  // Months later: a long run of misses, on the same questions too.
+  const bad = Array.from({ length: 60 }, (_, k) => ans({ question_id: `x${k % 25}`, correct: false, created_at: new Date(2026, 7, 1, 9, k).toISOString(), topic: "Algebra", confidence: 3 }));
+  expect(earned(badges([...good, ...bad], new Date(2026, 8, 1)))).toEqual(expect.arrayContaining(before));
 });

@@ -25,7 +25,9 @@ In summer, the Sun warms the surface of a deep lake, and the warm layer floats o
 
 Researchers measured the water temperature (Figure 1) and the DO concentration (Figure 2) at six depths in one lake, once in July and once in November.
 
-A certain kind of trout can live only where the water temperature is 18°C or lower and the DO concentration is 5 mg/L or higher.`,
+A certain kind of trout can live only where the water temperature is 18°C or lower and the DO concentration is 5 mg/L or higher.
+
+All data are illustrative.`,
       questions: withType("Data Representation", [
         {
           key: "s2-01", topic: "Data Interpretation", skill: "Reading Graphs", category: IOD, difficulty: "easy",

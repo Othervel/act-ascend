@@ -50,7 +50,7 @@ function Page() {
             <li>Don't post links, ads or questions from a real ACT test.</li>
             <li>Write your own words. You keep the rights to what you write and let us show it on the site.</li>
           </ul>
-          <p>We check first posts before others see them, hide reported posts until we've looked, and can remove any post or stop anyone from posting. We can't read everything before it appears, and advice from other students can be wrong. Report anything that breaks these rules with the Report button. If someone is in danger, call 911; to talk to someone any time, call or text 988.</p>
+          <p>We check each student's first 3 posts, and later posts that look off, before others see them. We hide reported posts until we've looked. We can remove any post or stop anyone from posting. We can't read everything before it appears, and advice from other students can be wrong. Report anything that breaks these rules with the Report button. If someone is in danger, call 911; to talk to someone any time, call or text 988.</p>
 
           <h2>Donations</h2>
           <p>Donations are optional, one-time gifts sent through Cash App. They don't buy any features or services, there is no subscription, and they are not refundable through us.</p>

@@ -27,7 +27,7 @@ The card was titled DUMPLINGS in my grandmother's square capital letters. Below 
 
 My mother laughed, the first real laugh I'd heard from her in weeks. "She never needed more than that."
 
-I tried anyway. My first batch of dough was so sticky it clung to my fingers like glue. I added flour until it turned stiff and cracked when I rolled it. My mother watched from the doorway with her arms folded and said nothing, which was worse than criticism.
+I tried anyway. My first batch of dough was so sticky it clung to my fingers like glue. I put so much flour in the second that it turned stiff and cracked when I rolled it. My mother watched from the doorway with her arms folded and said nothing, which was worse than criticism.
 
 On the third try, she came and stood beside me. She didn't take the rolling pin. She just put her hand over mine and pressed down, gently, until I could feel how the dough was supposed to give a little and then push back. "There," she said. "That's enough."
 
@@ -473,7 +473,7 @@ The location was chosen with care. The mountain sits in permafrost, ground that 
 
 For years, the vault was described in news stories as a "doomsday vault," preparing for global catastrophe. Its managers have often pushed back on that label. The first withdrawal came not after a worldwide disaster but after a regional one. In 2015, researchers whose seed bank near Aleppo had been disrupted by the war in Syria withdrew some of the seeds they had deposited. They regrew them at new facilities in Lebanon and Morocco and later sent fresh copies back to Svalbard.
 
-The vault has faced challenges of its own. In 2017, unusually warm temperatures caused meltwater to seep into the entrance tunnel. The seeds were not harmed, but the event drew attention to the irony of a climate-change safeguard threatened by a warming climate. Norway later invested in improvements to the tunnel.
+The vault has faced challenges of its own. In late 2016, unusually warm temperatures and heavy rain sent meltwater and rain into the entrance tunnel. The seeds were not harmed, but the event drew attention to the irony of a climate-change safeguard threatened by a warming climate. Norway later invested in improvements to the tunnel.
 
 Supporters argue that the vault is a small, inexpensive form of insurance. It cannot replace working seed banks, field research or the farmers who keep old varieties alive by growing them. But in a world where any single collection can be lost, it ensures that the loss need not be permanent.`,
       questions: withType("Social Science", [

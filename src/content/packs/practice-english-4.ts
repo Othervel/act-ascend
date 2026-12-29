@@ -190,7 +190,7 @@ I still can't shape a perfect loaf. But when I tap one, I know what I am listeni
         {
           key: "e4-22", topic: "Rhetorical Skills", skill: "Word Choice", category: KLA, difficulty: "hard",
           question: `[22] ${UNDERLINED}`, choices: ["NO CHANGE", "admired", "suspected", "pardoned"], answer: "B",
-          explanation: "All four words fit before \"for,\" so choose by meaning.\n1. The sentence is praise: she is patient, and new workers are glad to be beside her.\n2. So the word has to be positive.\n3. \"Admired for her patience\" is clear praise.\nAnswer: {B}, \"admired\"\nWhy the others are wrong:\n{A}: \"Notorious\" means well known for something bad.\n{C}: \"Suspected\" implies that she did something wrong.\n{D}: \"Pardoned\" means forgiven, as if patience were an offense.\nTip: Words can share a basic meaning and differ in feeling. Check whether the sentence is praise or criticism.",
+          explanation: "Choose by meaning and tone.\n1. The sentence is praise: she is patient, and new workers are glad to be beside her.\n2. So the word has to be positive.\n3. \"Admired for her patience\" is clear praise.\nAnswer: {B}, \"admired\"\nWhy the others are wrong:\n{A}: \"Notorious\" means well known for something bad.\n{C}: \"Suspected\" implies that she did something wrong.\n{D}: \"Pardoned\" means forgiven, as if patience were an offense.\nTip: Words can share a basic meaning and differ in feeling. Check whether the sentence is praise or criticism.",
         },
         {
           key: "e4-23", topic: "Organization", skill: "Transitions", category: POW, difficulty: "medium",

@@ -9,6 +9,7 @@ import { APP_NAME } from "@/config/app";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useReturnFocus } from "@/hooks/focus";
 import { useIntroSound } from "@/hooks/use-intro-sound";
 import { readWelcomeGoals, welcomeGoalsSchema, writeWelcomePreference, WELCOME_GOALS_KEY } from "@/lib/welcome-preferences";
 
@@ -67,6 +68,7 @@ export function WelcomeIntro({ open, onOpenChange }: { open: boolean; onOpenChan
   const navigate = useNavigate();
   const reduced = useReducedMotion() === true;
   const sound = useIntroSound();
+  const returnFocus = useReturnFocus();
   const [slide, setSlide] = useState(0);
   const [direction, setDirection] = useState(1);
   const [touching, setTouching] = useState(false);
@@ -134,7 +136,8 @@ export function WelcomeIntro({ open, onOpenChange }: { open: boolean; onOpenChan
         <DialogPrimitive.Overlay className="intro-overlay" />
         <DialogPrimitive.Content className="intro-modal" aria-describedby="intro-description"
           onClickCapture={sound.unlock}
-          onOpenAutoFocus={(event) => { event.preventDefault(); document.getElementById("intro-skip")?.focus(); }}
+          onCloseAutoFocus={returnFocus.onCloseAutoFocus}
+          onOpenAutoFocus={(event) => { returnFocus.onOpenAutoFocus(); event.preventDefault(); document.getElementById("intro-skip")?.focus(); }}
           onKeyDown={(event) => { if (event.target instanceof Element && event.target.closest("input, textarea, select")) return; if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); advance(event.key === "ArrowRight" ? 1 : -1); } }}
           onPointerDown={(event) => { if (event.pointerType !== "mouse") { setTouching(true); pointer.current = { x: event.clientX, y: event.clientY }; } }}
           onPointerCancel={() => { setTouching(false); pointer.current = null; }}

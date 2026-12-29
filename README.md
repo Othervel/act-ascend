@@ -43,11 +43,13 @@ questions: paste it into the SQL editor and run it once (running it again adds n
 generated from `supabase/seeds/math-set-1.mjs`, which checks every answer; edit that file and run
 `node supabase/seeds/math-set-1.mjs` to regenerate.
 
-`0011_server_grading_and_limits.sql` (run 0008 to 0010 first) moves grading into the database: students can't read
-answer keys, answers are saved only through `submit_answers` (which grades them; test answers change through
-`change_test_answer`, mistake tags through `tag_mistake`), and profile
-fields, feedback and question reports have limits. Run it in the same release as the app code
-that calls `submit_answers`; older app builds can't save answers once it is applied.
+`0016_server_grading_and_limits.sql` (run `supabase/december-28-update.sql` first) moves grading into the
+database: students can't read answer keys, and answers are saved only through `submit_answers`, which grades them
+and hands the key back (tests get keys only once the set is over, from `question_keys`). The app's save queue
+(`src/lib/save-queue.ts`) sends its answers there, with its own ids, so a resend still saves once. Mistake tags go
+through `tag_mistake`, and profile fields have limits. Run it in the same release as the app code that calls
+`submit_answers`; older app builds can't save answers once it is applied. A column added to `questions` later
+needs its own `grant select (column) on public.questions to authenticated`, or students' question loads fail.
 
 `drizzle/tests/security.sql` checks those rules on a throwaway Postgres (never on Supabase):
 
@@ -63,6 +65,9 @@ To make someone an admin:
 insert into public.user_roles (user_id, role) values ('<user uuid>', 'admin');
 ```
 
+Database rules (who can read what, ACT Talk's filter, the limits) are tested with `sh supabase/tests/run.sh`, which needs
+Postgres installed and never touches the real database.
+
 ### Sign-in
 
 Email and password work as soon as the project exists. For "Continue with Google",
@@ -74,6 +79,9 @@ Under Authentication → Sign In / Providers → Email, turn on **Confirm email*
 Authentication → Password security set a minimum length of 8 and turn on leaked-password
 protection. Without them anyone can sign up with a made-up email and a weak password. The
 sign-up form already asks for 8 characters and shows "check your email" when confirmation is on.
+
+Email links need two addresses in that same list: `/auth` for confirming an account and
+`/reset-password` for a new password.
 
 ## Deploy
 

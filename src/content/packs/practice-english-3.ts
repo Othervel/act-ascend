@@ -156,7 +156,7 @@ By August, I could run the snack bar [[21|by myself alone without help]], and Mr
         {
           key: "e3-17", topic: "Punctuation", skill: "Commas", category: CSE, difficulty: "easy",
           question: `[17] ${UNDERLINED}`, choices: ["NO CHANGE", "; and", ", and,", "and,"], answer: "A",
-          explanation: "1. Find the list: \"mixed up two orders, dropped a tray of nachos, and forgot...\"\n2. In a list of three, commas separate the items, and the comma goes before \"and.\"\nAnswer: {A}, NO CHANGE.\nWhy the others are wrong:\n{B}: A semicolon doesn't belong in a simple list.\n{C}: No comma goes after \"and.\"\n{D}: The comma is after \"and\" instead of before it.\nTip: List commas go between items, never after \"and.\"",
+          explanation: "1. Find the list: \"mixed up two orders, dropped a tray of nachos, and forgot...\"\n2. In a list of three, commas separate the items. A comma before the last \"and\" is fine, but one never goes after it.\nAnswer: {A}, NO CHANGE.\nWhy the others are wrong:\n{B}: A semicolon doesn't belong in a simple list.\n{C}: No comma goes after \"and.\"\n{D}: No comma goes after \"and,\" with or without one before it.\nTip: List commas go between items, never after \"and.\"",
         },
         {
           key: "e3-18", topic: "Organization", skill: "Transitions", category: POW, difficulty: "medium",
@@ -247,7 +247,7 @@ Most octopuses live only one or two [[37|years. Which]] makes their abilities ev
         {
           key: "e3-27", topic: "Punctuation", skill: "Commas", category: CSE, difficulty: "easy",
           question: `[27] ${UNDERLINED}`, choices: ["NO CHANGE", "hearts and, blue", "hearts, and blue", "hearts; and blue"], answer: "C",
-          explanation: "1. Find the list: \"no bones, three hearts, and blue blood.\"\n2. Commas separate the items, with the last comma before \"and.\"\n3. No comma comes after \"and.\"\nAnswer: {C}, \"hearts, and blue.\"\nWhy the others are wrong:\n{A}: The comma after \"and\" is wrong.\n{B}: The comma after \"and\" is wrong, and one is missing before it.\n{D}: A semicolon doesn't belong in a simple list.\nTip: Commas go between list items, never right after \"and.\"",
+          explanation: "1. Find the list: \"no bones, three hearts, and blue blood.\"\n2. Commas separate the items. A comma before the last \"and\" is fine.\n3. No comma comes after \"and.\"\nAnswer: {C}, \"hearts, and blue.\"\nWhy the others are wrong:\n{A}: The comma after \"and\" is wrong.\n{B}: The comma after \"and\" splits \"and\" from \"blue blood.\"\n{D}: A semicolon doesn't belong in a simple list.\nTip: Commas go between list items, never right after \"and.\"",
         },
         {
           key: "e3-28", topic: "Grammar and Usage", skill: "Subject-Verb Agreement", category: CSE, difficulty: "easy",
@@ -349,7 +349,7 @@ Some critics worry that borrowed items will be damaged or never returned. [[46|A
         {
           key: "e3-40", topic: "Punctuation", skill: "Commas", category: CSE, difficulty: "easy",
           question: `[40] ${UNDERLINED}`, choices: ["NO CHANGE", "pans; and", "pans, and,", "pans and,"], answer: "A",
-          explanation: "1. Find the list: drills, sewing machines, telescopes, cake pans, and ukuleles.\n2. Items are separated by commas, with a comma before \"and\" and none after.\nAnswer: {A}, NO CHANGE.\nWhy the others are wrong:\n{B}: A semicolon doesn't belong in a simple list.\n{C}: No comma goes after \"and.\"\n{D}: The comma is after \"and\" instead of before.\nTip: Same rule every time: commas between items, none after \"and.\"",
+          explanation: "1. Find the list: drills, sewing machines, telescopes, cake pans, and ukuleles.\n2. Items are separated by commas. A comma before the last \"and\" is fine, but none goes after it.\nAnswer: {A}, NO CHANGE.\nWhy the others are wrong:\n{B}: A semicolon doesn't belong in a simple list.\n{C}: No comma goes after \"and.\"\n{D}: No comma goes after \"and,\" with or without one before it.\nTip: Same rule every time: commas between items, none after \"and.\"",
         },
         {
           key: "e3-41", topic: "Grammar and Usage", skill: "Subject-Verb Agreement", category: CSE, difficulty: "easy",
@@ -383,7 +383,7 @@ Some critics worry that borrowed items will be damaged or never returned. [[46|A
         {
           key: "e3-44", topic: "Grammar and Usage", skill: "Word Choice", category: CSE, difficulty: "easy",
           question: `[44] ${UNDERLINED}`, choices: ["NO CHANGE", "rather then,", "more then", "rather than"], answer: "D",
-          explanation: "1. Know the difference: \"than\" compares or chooses, and \"then\" refers to time.\n2. \"Shared rather than bought\" is a choice, so \"than.\"\nAnswer: {D}, \"rather than.\"\nWhy the others are wrong:\n{A}: \"Then\" is about time.\n{B}: \"Then\" is wrong, and the comma is unnecessary.\n{C}: \"More then\" uses \"then\" and changes the meaning.\nTip: Than = comparison. Then = time. \"Rather\" always pairs with \"than.\"",
+          explanation: "1. Know the difference: \"than\" compares or chooses, and \"then\" refers to time.\n2. \"Shared rather than bought\" is a choice, so \"than.\"\nAnswer: {D}, \"rather than.\"\nWhy the others are wrong:\n{A}: \"Then\" is about time.\n{B}: \"Then\" is wrong, and the comma is unnecessary.\n{C}: \"More then\" uses \"then\" and changes the meaning.\nTip: Than = comparison. Then = time. The phrase is always \"rather than,\" never \"rather then.\"",
         },
         {
           key: "e3-45", topic: "Rhetorical Skills", skill: "Tone & Style", category: KLA, difficulty: "easy",

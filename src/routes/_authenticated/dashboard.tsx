@@ -10,20 +10,22 @@ import { ContourPanel } from "@/components/act/ContourPanel";
 import { LEVEL_TONE, WeaknessRadar } from "@/components/act/WeaknessRadar";
 import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { EstimateTrend } from "@/components/act/EstimateTrend";
+import { ScoreGuess } from "@/components/act/ScoreGuess";
+import { WhyNumber } from "@/components/act/WhyNumber";
 import { Badges } from "@/components/act/Badges";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
-import { attemptsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
+import { attemptsQuery, finishedTestsQuery, profileQuery, roadmapQuery } from "@/lib/queries";
 import { useTalkMe } from "@/lib/talk";
 import { badges } from "@/lib/badges";
 import { accuracy, currentStreak, daysUntil, lastSevenDays } from "@/lib/stats";
 import {
-  activeDays, calibration, compositeEstimate, dueReviews, estimateHistory, learnAttempts, MASTERY_LABEL, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile,
+  activeDays, calibration, compositeEstimate, dueReviews, estimateHistory, freshTries, learnAttempts, MASTERY_LABEL, MIN_FOR_ESTIMATE, MISTAKE_TYPES, mistakeProfile,
   planSession, quickCheckNeeds, recentlyMastered, reviewForecast, reviewSchedule, sectionEstimates, studyMinutes, targetDifficulty, topicMastery,
   type LearnAttempt, type SectionEstimate, type SessionPlan, type TopicMastery,
 } from "@/lib/learning";
 import { APP_NAME, SUBJECTS, subjectLabel } from "@/config/app";
 import { cn } from "@/lib/utils";
-import { DIAGNOSTIC_PER_SECTION, perQuestionSeconds, takesScience } from "@/lib/sections";
+import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, perQuestionSeconds, takesScience } from "@/lib/sections";
 import { currentWeek, startingEstimate, taskDetail, taskSearch, weekDetails } from "@/lib/roadmap";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -54,17 +56,19 @@ function Dashboard() {
   const profile = useQuery(profileQuery(user.id));
   const attemptsQ = useQuery(attemptsQuery(user.id));
   const talk = useTalkMe();
+  const finished = useQuery(finishedTestsQuery(user.id));
   const roadmap = useQuery(roadmapQuery(user.id));
   const learn = useMemo(() => learnAttempts(attemptsQ.data ?? []), [attemptsQ.data]);
   const m = useMemo(() => {
     const sections = sectionEstimates(learn);
     const schedule = reviewSchedule(learn, profile.data?.test_date);
     const mastery = topicMastery(learn);
+    const fresh = freshTries(learn);
     const timed = learn.slice(0, 50).filter((a) => a.time > 0);
     return {
       sections,
       composite: compositeEstimate(sections),
-      counts: Object.fromEntries(SUBJECTS.map((s) => [s.id, learn.filter((a) => a.subject === s.id).length])),
+      counts: Object.fromEntries(SUBJECTS.map((s) => [s.id, fresh.filter((a) => a.subject === s.id).length])),
       schedule,
       due: dueReviews(schedule).length,
       forecast: reviewForecast(schedule, 7),
@@ -95,7 +99,7 @@ function Dashboard() {
       <PageTitle title={`${greeting}${firstName ? `, ${firstName}` : ""}`} icon={TrendingUp} subtitle={!attemptsQ.isPending && !hasData ? "One short check, then your plan is ready." : left <= 0 ? "Daily goal done. Anything more is a bonus." : `${left} question${left === 1 ? "" : "s"} to hit today's goal.`} />
 
       {attemptsQ.isPending ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Skeleton className="h-96 rounded-3xl" />
           <Skeleton className="h-96 rounded-3xl" />
           <Skeleton className="h-80 rounded-3xl" />
@@ -111,9 +115,10 @@ function Dashboard() {
           {hasData ? (
             <>
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                <ScoreHero science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} needs={quickCheckNeeds(learn, takesScience(profile.data?.weak_sections))} target={target} days={daysUntil(profile.data?.test_date)} />
+                <ScoreHero learn={learn} science={takesScience(profile.data?.weak_sections)} sections={m.sections} composite={m.composite} counts={m.counts} needs={quickCheckNeeds(learn, takesScience(profile.data?.weak_sections))} target={target} days={daysUntil(profile.data?.test_date)} />
                 <TodaySet plan={m.plan} due={m.due} pace={m.pace} tip={m.tip} lead={m.composite !== null} />
               </div>
+              <ScoreGuess userId={user.id} testDate={profile.data?.test_date ?? null} estimate={m.composite} />
               {daily}
               {!detailed && (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
@@ -154,7 +159,7 @@ function Dashboard() {
               </Panel></>}
 
               <MoreOnPhone due={m.due} />
-              <div className="max-md:hidden"><Badges list={badges(learn, new Date(), talk?.helped ?? null)} /></div>
+              <div className="max-md:hidden"><Badges list={badges(learn, new Date(), talk?.helped ?? null, finished.data)} /></div>
             </>
           ) : (
             <>
@@ -194,10 +199,12 @@ function TestDate({ days }: { days: number | null }) {
 }
 
 /** The practice estimate on the 1–36 trail: the dot is the estimate, the band its likely range, the flag the goal. */
-function ScoreHero({ sections, composite, counts, needs, target, days, science }: { needs: Record<string, number>; sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null; science: boolean }) {
+function ScoreHero({ sections, composite, counts, needs, target, days, science, learn }: { learn: LearnAttempt[]; needs: Record<string, number>; sections: SectionEstimate[]; composite: Estimate | null; counts: Record<string, number>; target: number | null; days: number | null; science: boolean }) {
   const gap = composite && target !== null ? target - composite.score : null;
   const missing = SUBJECTS.filter((s) => (needs[s.id] ?? 0) > 0);
-  const questions = missing.reduce((n, s) => n + (needs[s.id] ?? 0), 0);
+  // Science is in the check for students who take it, but the composite doesn't wait for it.
+  const core = missing.filter((s) => COMPOSITE_SECTIONS.includes(s.id));
+  const questions = core.reduce((n, s) => n + (needs[s.id] ?? 0), 0);
   const minutes = Math.max(1, Math.round(missing.reduce((n, s) => n + (needs[s.id] ?? 0) * perQuestionSeconds(s.id), 0) / 60));
   // Science is optional, so its tile appears only for students who take it or have practiced it.
   const shown = SUBJECTS.filter((s) => s.id !== "science" || science || (counts[s.id] ?? 0) > 0);
@@ -212,6 +219,7 @@ function ScoreHero({ sections, composite, counts, needs, target, days, science }
           <>
             <p className="display-wide text-7xl leading-[0.85] text-lime tabular-nums sm:text-8xl"><CountUp value={composite.score} /></p>
             <p className="text-lg text-white/75">likely {composite.low}–{composite.high}</p>
+            <WhyNumber learn={learn} />
           </>
         ) : (
           <p className="display-wide text-3xl sm:text-5xl">{questions === 1 ? "1 question" : `${questions} questions`} from your score</p>
@@ -220,7 +228,7 @@ function ScoreHero({ sections, composite, counts, needs, target, days, science }
       <p className="mt-4 max-w-lg text-sm text-white/60">
         {composite
           ? "Worked out from your latest practice answers and how hard they were. It's a practice estimate, not an official ACT score."
-          : `One short, untimed check: ${missing.map((s) => `${needs[s.id]} ${s.label}`).join(", ")}. You get a practice estimate with a likely range, not an official ACT score.`}
+          : `One short, untimed check: ${core.map((s) => `${needs[s.id]} ${s.label}`).join(", ")}${missing.length > core.length ? `, plus ${needs["science"]} Science, scored separately` : ""}. You get a practice estimate with a likely range, not an official ACT score.`}
       </p>
       {!composite && (
         <Button asChild size="lg" className="mt-6 h-14 rounded-full bg-lime px-8 text-base text-accent-foreground hover:bg-lime-strong max-sm:w-full">
@@ -349,9 +357,10 @@ function WeekPanel({ learn, week, goal }: { learn: LearnAttempt[]; week: ReturnT
   from.setHours(0, 0, 0, 0);
   from.setDate(from.getDate() - 6);
   const start = from.getTime();
+  const before = new Date(from).setDate(from.getDate() - 7);
   const time = (a: LearnAttempt) => new Date(a.created_at).getTime();
   const thisWeek = learn.filter((a) => time(a) >= start);
-  const lastWeek = learn.filter((a) => time(a) < start && time(a) >= start - 7 * 86_400_000);
+  const lastWeek = learn.filter((a) => time(a) < start && time(a) >= before);
   const minutes = studyMinutes(learn, 7);
   const streak = currentStreak(learn.map((a) => a.created_at));
   const max = Math.max(goal, ...week.map((d) => d.count));
@@ -417,7 +426,7 @@ function TopicsPanel({ weak, mastered, mastery }: { weak: TopicMastery[]; master
   const closest = mastery.filter((t) => t.level === "proficient").sort((a, b) => b.score - a.score)[0];
   return (
     <Panel className="@container">
-      <div className="grid gap-6 @lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @lg:grid-cols-2">
         <section aria-labelledby="weak-title">
           <h2 id="weak-title" className="text-lg font-semibold">Needs work</h2>
           {weak.length === 0 ? (
@@ -500,7 +509,7 @@ function MoreOnPhone({ due }: { due: number }) {
 type RoadTask = { id: string; week: number; title: string; type: string; topic: string | null; completed: boolean; created_at: string };
 
 /** This week's slice of the roadmap, so the plan is one tap away from the dashboard. */
-function ThisWeek({ tasks, attempts, goal, science }: { tasks: RoadTask[] | undefined; attempts: { topic: string | null; correct: boolean; created_at: string }[]; goal: number | null; science: boolean }) {
+function ThisWeek({ tasks, attempts, goal, science }: { tasks: RoadTask[] | undefined; attempts: LearnAttempt[]; goal: number | null; science: boolean }) {
   if (!tasks) return null;
   if (tasks.length === 0) {
     return (
@@ -515,7 +524,8 @@ function ThisWeek({ tasks, attempts, goal, science }: { tasks: RoadTask[] | unde
   }
   const week = currentWeek(tasks);
   const startedAt = Math.min(...tasks.map((t) => new Date(t.created_at).getTime()));
-  const detail = weekDetails(tasks, startingEstimate(attempts, startedAt), goal, science).find((d) => d.week === week);
+  const estimate = compositeEstimate(sectionEstimates(attempts))?.score ?? null;
+  const detail = weekDetails(tasks, startingEstimate(attempts, startedAt), goal, science, estimate === null ? null : { week, score: estimate }).find((d) => d.week === week);
   const items = tasks.filter((t) => t.week === week);
   const next = items.find((t) => !t.completed);
   const info = next ? taskDetail(next, attempts, science) : null;

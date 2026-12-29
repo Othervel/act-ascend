@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { accuracy, currentStreak, estimateComposite, daysUntil, personalBests, stillMissed, topicAccuracy } from "@/lib/stats";
+import { accuracy, currentStreak, daysUntil, personalBests, stillMissed, topicAccuracy } from "@/lib/stats";
 import { choiceLetters } from "@/config/app";
 
 describe("stats", () => {
@@ -20,11 +20,6 @@ describe("stats", () => {
     const list = [a(6, 9, true), a(2, 9, true), a(0, 9, true), a(1, 9, false), a(1, 10, true), a(1, 11, true)];
     expect(personalBests(list)).toEqual({ streak: 3, run: 4, day: 3 });
     expect(personalBests([])).toEqual({ streak: 0, run: 0, day: 0 });
-  });
-  it("composite needs 10 attempts and stays in 1-36", () => {
-    expect(estimateComposite(Array(9).fill({ correct: true }))).toBeNull();
-    expect(estimateComposite(Array(10).fill({ correct: true }))).toBe(36);
-    expect(estimateComposite(Array(10).fill({ correct: false }))).toBe(1);
   });
   it("days until test date", () => {
     expect(daysUntil("2026-12-05", new Date(2026, 10, 28))).toBe(7);

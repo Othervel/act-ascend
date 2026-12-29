@@ -15,17 +15,22 @@ import { Route as ActGrammarRulesRouteImport } from './routes/act-grammar-rules'
 import { Route as ActMathFormulasRouteImport } from './routes/act-math-formulas'
 import { Route as ActStudyPlanRouteImport } from './routes/act-study-plan'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClassRouteImport } from './routes/class'
 import { Route as FaqRouteImport } from './routes/faq'
+import { Route as HowCloseRouteImport } from './routes/how-close'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchoolsRouteImport } from './routes/schools'
 import { Route as StopEmailsRouteImport } from './routes/stop-emails'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TrapRouteImport } from './routes/trap'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedBookmarksRouteImport } from './routes/_authenticated/bookmarks'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedMovesRouteImport } from './routes/_authenticated/moves'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
+import { Route as AuthenticatedPaperRouteImport } from './routes/_authenticated/paper'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedReviewRouteImport } from './routes/_authenticated/review'
 import { Route as AuthenticatedRoadmapRouteImport } from './routes/_authenticated/roadmap'
@@ -35,6 +40,7 @@ import { Route as AuthenticatedToolsRouteImport } from './routes/_authenticated/
 import { Route as ActPracticeQuestionsSubjectRouteImport } from './routes/act-practice-questions.$subject'
 import { Route as AuthenticatedPracticeIndexRouteImport } from './routes/_authenticated/practice/index'
 import { Route as AuthenticatedPracticeSessionRouteImport } from './routes/_authenticated/practice/session'
+import { Route as AuthenticatedReplayIdRouteImport } from './routes/_authenticated/replay.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -65,9 +71,19 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClassRoute = ClassRouteImport.update({
+  id: '/class',
+  path: '/class',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HowCloseRoute = HowCloseRouteImport.update({
+  id: '/how-close',
+  path: '/how-close',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -95,6 +111,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrapRoute = TrapRouteImport.update({
+  id: '/trap',
+  path: '/trap',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -115,9 +136,19 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedMovesRoute = AuthenticatedMovesRouteImport.update({
+  id: '/moves',
+  path: '/moves',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOnboardingRoute = AuthenticatedOnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPaperRoute = AuthenticatedPaperRouteImport.update({
+  id: '/paper',
+  path: '/paper',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
@@ -168,6 +199,11 @@ const AuthenticatedPracticeSessionRoute =
     path: '/practice/session',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedReplayIdRoute = AuthenticatedReplayIdRouteImport.update({
+  id: '/replay/$id',
+  path: '/replay/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -175,17 +211,22 @@ export interface FileRoutesByFullPath {
   '/act-math-formulas': typeof ActMathFormulasRoute
   '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
+  '/class': typeof ClassRoute
   '/faq': typeof FaqRoute
+  '/how-close': typeof HowCloseRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
   '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
+  '/trap': typeof TrapRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/bookmarks': typeof AuthenticatedBookmarksRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/moves': typeof AuthenticatedMovesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/paper': typeof AuthenticatedPaperRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/review': typeof AuthenticatedReviewRoute
   '/roadmap': typeof AuthenticatedRoadmapRoute
@@ -194,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/tools': typeof AuthenticatedToolsRoute
   '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
+  '/replay/$id': typeof AuthenticatedReplayIdRoute
   '/practice/': typeof AuthenticatedPracticeIndexRoute
 }
 export interface FileRoutesByTo {
@@ -202,17 +244,22 @@ export interface FileRoutesByTo {
   '/act-math-formulas': typeof ActMathFormulasRoute
   '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
+  '/class': typeof ClassRoute
   '/faq': typeof FaqRoute
+  '/how-close': typeof HowCloseRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
   '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
+  '/trap': typeof TrapRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/bookmarks': typeof AuthenticatedBookmarksRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/moves': typeof AuthenticatedMovesRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/paper': typeof AuthenticatedPaperRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/review': typeof AuthenticatedReviewRoute
   '/roadmap': typeof AuthenticatedRoadmapRoute
@@ -221,6 +268,7 @@ export interface FileRoutesByTo {
   '/tools': typeof AuthenticatedToolsRoute
   '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/practice/session': typeof AuthenticatedPracticeSessionRoute
+  '/replay/$id': typeof AuthenticatedReplayIdRoute
   '/practice': typeof AuthenticatedPracticeIndexRoute
 }
 export interface FileRoutesById {
@@ -231,17 +279,22 @@ export interface FileRoutesById {
   '/act-math-formulas': typeof ActMathFormulasRoute
   '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
+  '/class': typeof ClassRoute
   '/faq': typeof FaqRoute
+  '/how-close': typeof HowCloseRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
   '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
+  '/trap': typeof TrapRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
   '/_authenticated/bookmarks': typeof AuthenticatedBookmarksRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/moves': typeof AuthenticatedMovesRoute
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/paper': typeof AuthenticatedPaperRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/review': typeof AuthenticatedReviewRoute
   '/_authenticated/roadmap': typeof AuthenticatedRoadmapRoute
@@ -250,6 +303,7 @@ export interface FileRoutesById {
   '/_authenticated/tools': typeof AuthenticatedToolsRoute
   '/act-practice-questions/$subject': typeof ActPracticeQuestionsSubjectRoute
   '/_authenticated/practice/session': typeof AuthenticatedPracticeSessionRoute
+  '/_authenticated/replay/$id': typeof AuthenticatedReplayIdRoute
   '/_authenticated/practice/': typeof AuthenticatedPracticeIndexRoute
 }
 export interface FileRouteTypes {
@@ -260,17 +314,22 @@ export interface FileRouteTypes {
     | '/act-math-formulas'
     | '/act-study-plan'
     | '/auth'
+    | '/class'
     | '/faq'
+    | '/how-close'
     | '/privacy'
     | '/reset-password'
     | '/schools'
     | '/stop-emails'
     | '/terms'
+    | '/trap'
     | '/admin'
     | '/analytics'
     | '/bookmarks'
     | '/dashboard'
+    | '/moves'
     | '/onboarding'
+    | '/paper'
     | '/profile'
     | '/review'
     | '/roadmap'
@@ -279,6 +338,7 @@ export interface FileRouteTypes {
     | '/tools'
     | '/act-practice-questions/$subject'
     | '/practice/session'
+    | '/replay/$id'
     | '/practice/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -287,17 +347,22 @@ export interface FileRouteTypes {
     | '/act-math-formulas'
     | '/act-study-plan'
     | '/auth'
+    | '/class'
     | '/faq'
+    | '/how-close'
     | '/privacy'
     | '/reset-password'
     | '/schools'
     | '/stop-emails'
     | '/terms'
+    | '/trap'
     | '/admin'
     | '/analytics'
     | '/bookmarks'
     | '/dashboard'
+    | '/moves'
     | '/onboarding'
+    | '/paper'
     | '/profile'
     | '/review'
     | '/roadmap'
@@ -306,6 +371,7 @@ export interface FileRouteTypes {
     | '/tools'
     | '/act-practice-questions/$subject'
     | '/practice/session'
+    | '/replay/$id'
     | '/practice'
   id:
     | '__root__'
@@ -315,17 +381,22 @@ export interface FileRouteTypes {
     | '/act-math-formulas'
     | '/act-study-plan'
     | '/auth'
+    | '/class'
     | '/faq'
+    | '/how-close'
     | '/privacy'
     | '/reset-password'
     | '/schools'
     | '/stop-emails'
     | '/terms'
+    | '/trap'
     | '/_authenticated/admin'
     | '/_authenticated/analytics'
     | '/_authenticated/bookmarks'
     | '/_authenticated/dashboard'
+    | '/_authenticated/moves'
     | '/_authenticated/onboarding'
+    | '/_authenticated/paper'
     | '/_authenticated/profile'
     | '/_authenticated/review'
     | '/_authenticated/roadmap'
@@ -334,6 +405,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tools'
     | '/act-practice-questions/$subject'
     | '/_authenticated/practice/session'
+    | '/_authenticated/replay/$id'
     | '/_authenticated/practice/'
   fileRoutesById: FileRoutesById
 }
@@ -344,12 +416,15 @@ export interface RootRouteChildren {
   ActMathFormulasRoute: typeof ActMathFormulasRoute
   ActStudyPlanRoute: typeof ActStudyPlanRoute
   AuthRoute: typeof AuthRoute
+  ClassRoute: typeof ClassRoute
   FaqRoute: typeof FaqRoute
+  HowCloseRoute: typeof HowCloseRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolsRoute: typeof SchoolsRoute
   StopEmailsRoute: typeof StopEmailsRoute
   TermsRoute: typeof TermsRoute
+  TrapRoute: typeof TrapRoute
   ActPracticeQuestionsSubjectRoute: typeof ActPracticeQuestionsSubjectRoute
 }
 
@@ -397,11 +472,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/class': {
+      id: '/class'
+      path: '/class'
+      fullPath: '/class'
+      preLoaderRoute: typeof ClassRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/faq': {
       id: '/faq'
       path: '/faq'
       fullPath: '/faq'
       preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/how-close': {
+      id: '/how-close'
+      path: '/how-close'
+      fullPath: '/how-close'
+      preLoaderRoute: typeof HowCloseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -439,6 +528,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trap': {
+      id: '/trap'
+      path: '/trap'
+      fullPath: '/trap'
+      preLoaderRoute: typeof TrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -467,11 +563,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/moves': {
+      id: '/_authenticated/moves'
+      path: '/moves'
+      fullPath: '/moves'
+      preLoaderRoute: typeof AuthenticatedMovesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/onboarding': {
       id: '/_authenticated/onboarding'
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof AuthenticatedOnboardingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/paper': {
+      id: '/_authenticated/paper'
+      path: '/paper'
+      fullPath: '/paper'
+      preLoaderRoute: typeof AuthenticatedPaperRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/profile': {
@@ -537,6 +647,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPracticeSessionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/replay/$id': {
+      id: '/_authenticated/replay/$id'
+      path: '/replay/$id'
+      fullPath: '/replay/$id'
+      preLoaderRoute: typeof AuthenticatedReplayIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -545,7 +662,9 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute
   AuthenticatedBookmarksRoute: typeof AuthenticatedBookmarksRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedMovesRoute: typeof AuthenticatedMovesRoute
   AuthenticatedOnboardingRoute: typeof AuthenticatedOnboardingRoute
+  AuthenticatedPaperRoute: typeof AuthenticatedPaperRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReviewRoute: typeof AuthenticatedReviewRoute
   AuthenticatedRoadmapRoute: typeof AuthenticatedRoadmapRoute
@@ -553,6 +672,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTalkRoute: typeof AuthenticatedTalkRoute
   AuthenticatedToolsRoute: typeof AuthenticatedToolsRoute
   AuthenticatedPracticeSessionRoute: typeof AuthenticatedPracticeSessionRoute
+  AuthenticatedReplayIdRoute: typeof AuthenticatedReplayIdRoute
   AuthenticatedPracticeIndexRoute: typeof AuthenticatedPracticeIndexRoute
 }
 
@@ -561,7 +681,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
   AuthenticatedBookmarksRoute: AuthenticatedBookmarksRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedMovesRoute: AuthenticatedMovesRoute,
   AuthenticatedOnboardingRoute: AuthenticatedOnboardingRoute,
+  AuthenticatedPaperRoute: AuthenticatedPaperRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReviewRoute: AuthenticatedReviewRoute,
   AuthenticatedRoadmapRoute: AuthenticatedRoadmapRoute,
@@ -569,6 +691,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTalkRoute: AuthenticatedTalkRoute,
   AuthenticatedToolsRoute: AuthenticatedToolsRoute,
   AuthenticatedPracticeSessionRoute: AuthenticatedPracticeSessionRoute,
+  AuthenticatedReplayIdRoute: AuthenticatedReplayIdRoute,
   AuthenticatedPracticeIndexRoute: AuthenticatedPracticeIndexRoute,
 }
 
@@ -582,12 +705,15 @@ const rootRouteChildren: RootRouteChildren = {
   ActMathFormulasRoute: ActMathFormulasRoute,
   ActStudyPlanRoute: ActStudyPlanRoute,
   AuthRoute: AuthRoute,
+  ClassRoute: ClassRoute,
   FaqRoute: FaqRoute,
+  HowCloseRoute: HowCloseRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolsRoute: SchoolsRoute,
   StopEmailsRoute: StopEmailsRoute,
   TermsRoute: TermsRoute,
+  TrapRoute: TrapRoute,
   ActPracticeQuestionsSubjectRoute: ActPracticeQuestionsSubjectRoute,
 }
 export const routeTree = rootRouteImport

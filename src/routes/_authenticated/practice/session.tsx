@@ -13,17 +13,26 @@ import { LessonCard } from "@/components/act/LessonCard";
 import { PassageView } from "@/components/act/PassageView";
 import { DiagnosticReport } from "@/components/act/DiagnosticReport";
 import { useDesmosCalculator } from "@/components/act/DesmosCalculator";
+import { FixedLabel } from "@/components/practice/FixedLabel";
+import { NoteFromMe, NoteToMe } from "@/components/practice/FutureNote";
+import { ReadAloud } from "@/components/practice/ReadAloud";
+import { SecondPass } from "@/components/practice/SecondPass";
+import { TrapAutopsy } from "@/components/practice/TrapAutopsy";
 import { ReportDialog } from "@/components/practice/ReportDialog";
 import { TalkThread } from "@/components/practice/TalkThread";
-import { SessionResults, type PlanState, type Result } from "@/components/practice/SessionResults";
+import { UnsavedNotice } from "@/components/practice/UnsavedNotice";
+import { SessionResults, TwoScorePanel, type PlanState, type Result } from "@/components/practice/SessionResults";
+import { focusOnMount } from "@/hooks/focus";
 import { lessonFor } from "@/config/lessons";
 import { APP_NAME, choiceLetters, subjectLabel, type Subject } from "@/config/app";
+import { figureSize } from "@/config/figure-sizes";
 import { parsePracticeSearch, type PracticeSearch } from "@/lib/practice-search";
 import { formatClock, perQuestionSeconds, sectionScores, sectionSeconds } from "@/lib/sections";
 import { loadSession, type LoadedSession, type SessionQuestion } from "@/lib/session-load";
-import { CONFIDENCE_LEVELS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
-import { answerKeys, bookmarkIdsQuery, changeTestAnswer, submitAnswers, tagMistake, type Answer, type AnswerKey } from "@/lib/queries";
-import { roadmapQuery } from "@/lib/queries";
+import { CONFIDENCE_LEVELS, MAX_QUESTION_SECONDS, MISTAKE_TYPES, followUpFor, insertFollowUp, mistakeTypesFor, stepUp, suggestMistake, type Confidence, type MistakeType } from "@/lib/learning";
+import { answerKeys, bookmarkIdsQuery, roadmapQuery, type AnswerKey } from "@/lib/queries";
+import { answerId, flush, graded, saveMistake, saveRows } from "@/lib/save-queue";
+import { changesOf, twoScores } from "@/lib/insights";
 import { dropUnfinished, saveUnfinished } from "@/lib/unfinished";
 import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
@@ -50,7 +59,8 @@ function Session() {
   const { user } = Route.useRouteContext();
   const qc = useQueryClient();
   // gcTime 0: smart and review sets depend on history, so a new visit builds a fresh set unless one was left unfinished.
-  const q = useQuery({ queryKey: ["practice-set", s], queryFn: () => loadSession(s, user.id, qc), staleTime: Infinity, gcTime: 0 });
+  // retry off: each request already retries for about 7 seconds, and Query's own retries on top made the error take 36.
+  const q = useQuery({ queryKey: ["practice-set", s], queryFn: () => loadSession(s, user.id, qc), staleTime: Infinity, gcTime: 0, retry: false });
 
   if (q.isPending) return <SessionSkeleton />;
   if (q.isError)
@@ -95,18 +105,21 @@ function SessionSkeleton() {
 
 type Entry = {
   selected: number | null;
+  /** The first choice picked, to see whether changing it helped. */
+  first?: number | null;
   crossed: number[];
   flagged: boolean;
   confidence: Confidence | null;
   mistake: MistakeType | null;
+  /** The saved answer's id, once it is saved. */
   attemptId: string | null;
-  /** What is saved for this question in a test, so revisits only write when the answer changes. */
+  /** What was last sent for this question in a test, so revisits only write when the answer changes. */
   saved: number | null | undefined;
   seconds: number;
   /** Practice: answered and revealed. Test: its section is finished. */
   done: boolean;
   note: "follow-up" | "harder" | null;
-  /** The answer key, from the database once it has graded this answer (tests: at the end). */
+  /** The answer key, sent by the database once the answer is saved (tests: once the set is over). */
   key: AnswerKey | null;
 };
 const blank = (): Entry => ({ selected: null, crossed: [], flagged: false, confidence: null, mistake: null, attemptId: null, saved: undefined, seconds: 0, done: false, note: null, key: null });
@@ -129,8 +142,6 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const [hideTimer, setHideTimer] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [deadline, setDeadline] = useState<number | null>(null);
-  const [grading, setGrading] = useState(false);
-  const [scored, setScored] = useState<"pending" | "ok" | "error">("pending");
   const [now, setNow] = useState(() => Date.now());
   // Entries live in a ref so async saves always read the latest answer; `render` repaints after each change.
   const store = useRef((back?.entries ?? {}) as Record<string, Entry>);
@@ -141,11 +152,14 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const calc = useDesmosCalculator();
   const bookmarks = useQuery(bookmarkIdsQuery(userId));
   const [plan, setPlan] = useState<PlanState>("none");
+  const [scored, setScored] = useState<"pending" | "ok" | "error">("pending");
+  const grading = useRef(false);
+  /** The untimed second try at a test: picks by question, or "skipped". */
+  const [second, setSecond] = useState<Map<string, number | null> | "skipped" | null>(null);
   const start = useRef(Date.now());
-  const savedId = useRef(back?.sessionId ?? null);
-  const sessionId = useRef<PromiseLike<string | null> | null>(back?.sessionId ? Promise.resolve(back.sessionId) : null);
-  const saves = useRef(new Map<string, Promise<void>>());
-  const inflight = useRef<PromiseLike<unknown>[]>([]);
+  // Made here, not by the database, so every answer in the set has its id before anything is sent.
+  const [sessionId] = useState(() => back?.sessionId ?? crypto.randomUUID());
+  const opened = useRef(false);
   const followUps = useRef(back?.followUps ?? 0);
   const sectionDeadlines = useRef(new Map<string, number>());
   const closed = useRef(false); // Finished or restarted: nothing left to come back to.
@@ -159,14 +173,16 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const get = (id: string) => store.current[id] ?? blank();
   const patch = (id: string, p: Partial<Entry>) => { store.current = { ...store.current, [id]: { ...get(id), ...p } }; render(); save.current(); };
   const e = cur ? get(cur.id) : blank();
+  const pick = (id: string, k: number) => patch(id, { selected: k, first: get(id).first ?? k });
+  /** Seconds on a question, this visit included. */
+  const spent = (en: Entry) => Math.min(MAX_QUESTION_SECONDS, en.seconds + Math.round((Date.now() - start.current) / 1000));
   const sectionStart = (k: number) => { let a = k; while (a > 0 && list[a - 1]?.subject === list[k]?.subject) a--; return a; };
   const sectionEnd = (k: number) => { let b = k; while (b < list.length && list[b]?.subject === list[k]?.subject) b++; return b; };
   const remaining = deadline === null ? null : Math.max(0, Math.ceil((deadline - now) / 1000));
-  const collect = (): Result[] => list.flatMap((x) => {
+  const results: Result[] = list.flatMap((x) => {
     const en = store.current[x.id];
     return en?.done ? [{ id: x.id, selected: en.selected, subject: x.subject, topic: x.topic, difficulty: x.difficulty, correct: en.key !== null && en.selected === en.key.correct_index, seconds: en.seconds, confidence: en.confidence, mistake: en.mistake }] : [];
   });
-  const results = collect();
 
   // Keeps the student's place on this device. Read through a ref so late answer saves and the unmount see the latest state.
   const save = useRef(() => {});
@@ -175,14 +191,14 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     const answered = Object.values(store.current).filter((x) => x.done || x.selected !== null).length;
     if (!answered) return;
     const mine = get(cur.id);
-    const entries = mine.done ? store.current : { ...store.current, [cur.id]: { ...mine, seconds: mine.seconds + Math.round((Date.now() - start.current) / 1000) } };
+    const entries = mine.done ? store.current : { ...store.current, [cur.id]: { ...mine, seconds: spent(mine) } };
     saveUnfinished(userId, {
       s, i, floor, combo, entries, answered,
       ids: list.map((x) => x.id),
       // shortcut: 200 spare questions for follow-ups is plenty for a set of 50; raise it if sets get longer.
       pool: pool.current.slice(0, 200).map((x) => x.id),
       followUps: followUps.current,
-      sessionId: savedId.current,
+      sessionId,
       left: Object.fromEntries([...sectionDeadlines.current].map(([k, d]) => [k, Math.max(0, d - Date.now())])),
       at: Date.now(),
     });
@@ -233,36 +249,37 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire once when the clock reaches zero
   }, [remaining]);
 
-  // At the end, wait for every save, then (tests) fetch the keys the database kept back, and score from them.
-  async function scoreSet() {
-    setScored("pending");
+  useEffect(() => {
+    if (!over) return;
     closed.current = true;
     dropUnfinished(userId, s);
     if (quickCheck) setPlan("building");
-    await Promise.allSettled(inflight.current);
-    try {
-      if (test) for (const [id, key] of await answerKeys(list.map((x) => x.id))) patch(id, { key });
-    } catch {
-      setScored("error");
-      if (quickCheck) setPlan("none");
-      return;
-    }
-    setScored("ok");
-    await qc.invalidateQueries({ queryKey: ["attempts", userId] });
-    if (quickCheck) {
-      try {
-        // A first check builds the first plan. An existing plan is left alone: rebuilding clears ticked-off tasks.
-        if ((await qc.fetchQuery({ ...roadmapQuery(userId), staleTime: 0 })).length === 0) await buildPlan(qc, userId);
-        setPlan("ready");
-      } catch { setPlan("none"); }
-    }
-    const id = await sessionId.current;
-    if (id) await supabase.from("sessions").update({ finished_at: new Date().toISOString(), score_json: sectionScores(collect()) }).eq("id", id);
-  }
-  useEffect(() => {
-    if (over) void scoreSet();
+    void scoreSet();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the set ends
   }, [over]);
+
+  /** Test keys come only once every answer is saved: the database grades them, and the score is built from that. */
+  async function scoreSet() {
+    setScored("pending");
+    await flush(userId);
+    try {
+      for (const [id, key] of await answerKeys(list.map((x) => x.id))) patch(id, { key });
+      if (test && list.some((x) => get(x.id).done && !get(x.id).key)) throw new Error("Answers not saved yet");
+    } catch {
+      if (test) { setScored("error"); return; }
+    }
+    setScored("ok");
+    void saveRows(userId, [{ id: sessionId, overwrite: true, session: { ...sessionRow, finished_at: new Date().toISOString(), score_json: scoreJson() } }]).then(async () => {
+      await qc.invalidateQueries({ queryKey: ["attempts", userId] });
+      if (quickCheck) {
+        try {
+          // A first check builds the first plan. An existing plan is left alone: rebuilding clears ticked-off tasks.
+          if ((await qc.fetchQuery({ ...roadmapQuery(userId), staleTime: 0 })).length === 0) await buildPlan(qc, userId);
+          setPlan("ready");
+        } catch { setPlan("none"); }
+      }
+    });
+  }
 
   useEffect(() => {
     if (!focus || over) return; // The menu comes back with the results.
@@ -280,10 +297,10 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     const key = ev.key.toUpperCase();
     if (test && key === "M") { patch(cur.id, { flagged: !e.flagged }); return; }
     const k = /^[1-9]$/.test(key) ? Number(key) - 1 : letters.indexOf(key);
-    if (!e.done && !covered && k >= 0 && k < choices.length) { ev.preventDefault(); patch(cur.id, { selected: k }); return; }
+    if (!e.done && !covered && k >= 0 && k < choices.length) { ev.preventDefault(); pick(cur.id, k); return; }
     if (key === "X" && !e.done && e.selected !== null) { cross(e.selected); return; }
-    // Enter on a focused button already clicks it.
-    if (ev.key === "Enter" && !t?.closest("button, a")) {
+    // Enter on a focused button already clicks it, but on the choice just picked it submits.
+    if (ev.key === "Enter" && (!t?.closest("button, a") || t.closest("[data-choice][aria-pressed=true]"))) {
       ev.preventDefault();
       if (test) forward();
       else if (e.done) next();
@@ -296,46 +313,47 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     return () => window.removeEventListener("keydown", f);
   }, []);
 
-  const getSessionId = () =>
-    (sessionId.current ??= supabase
-      .from("sessions")
-      .insert({ user_id: userId, type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject })
-      .select("id")
-      .single()
-      .then((r) => (savedId.current = r.data?.id ?? null)));
-
-  function track<T>(p: Promise<T>) {
-    inflight.current.push(p);
-    return p;
+  /** What a finished set keeps: its scores, whether changed answers helped, and for tests the order asked and the untimed score. */
+  function scoreJson(untimed?: { right: number; composite: number | null; tried: number }) {
+    const changes = changesOf(list.flatMap((x) => { const en = store.current[x.id]; return en?.done ? [{ first: en.first ?? null, selected: en.selected, correct_index: en.key?.correct_index ?? -1 }] : []; }));
+    return { ...sectionScores(results), ...(changes && { changes }), ...(test && { order: list.map((x) => x.id) }), ...(untimed && { untimed }) };
+  }
+  const key = new Map(list.map((x) => [x.id, get(x.id).key?.correct_index ?? -1]));
+  function finishSecond(picks: Map<string, number | null> | null) {
+    setSecond(picks ?? "skipped");
+    if (!picks) return;
+    const both = twoScores(results, picks, key);
+    void saveRows(userId, [{ id: sessionId, overwrite: true, session: { ...sessionRow, finished_at: new Date().toISOString(), score_json: scoreJson({ right: both.untimed.right, composite: both.untimed.composite, tried: both.tried }) } }]);
   }
 
-  /** Saves answers; the database grades them. Resolves to the graded rows, or null if saving failed. */
-  async function send(rows: Answer[]) {
-    try {
-      const session = await getSessionId();
-      return await submitAnswers(rows, { mode: s.mode, session });
-    } catch (err) {
-      toast.error(err instanceof Error && err.message.startsWith("Too many") ? err.message : "Couldn't save your answer.");
-      return null;
-    }
+  const sessionRow = { type: SESSION_TYPE[s.mode] ?? "practice", subject: s.subject === "all" ? null : s.subject };
+  const idOf = (questionId: string) => get(questionId).attemptId ?? answerId(sessionId, questionId);
+
+  /** Keeps answers on this device until they're saved. `overwrite` is for tests, where an answer can change until its section ends. */
+  function saveAnswers(rows: { question_id: string; selected_index: number | null; time_spent_sec: number; confidence: Confidence | null }[], overwrite: boolean) {
+    const set = opened.current ? [] : [{ id: sessionId, overwrite: false, session: sessionRow }];
+    opened.current = true;
+    return saveRows(userId, [...set, ...rows.map((r) => ({ id: idOf(r.question_id), overwrite, answer: { ...r, mode: s.mode, session_id: sessionId } }))]);
   }
 
   // ---- practice
 
   async function submit(selected: number | null, confidence: Confidence | null) {
-    if (!cur || e.done || grading) return;
+    if (!cur || e.done || grading.current) return;
     const item = cur;
-    const seconds = e.seconds + Math.round((Date.now() - start.current) / 1000);
-    // The database grades the answer and only then sends back the key.
-    setGrading(true);
-    const row = (await track(send([{ question_id: item.id, selected, seconds, confidence }])))?.[0];
-    setGrading(false);
-    if (!row || row.correct_index === null) return;
-    const correct = row.correct === true;
+    const seconds = spent(e);
+    // The database grades the answer and only then sends back the key. Offline, it waits on this device ungraded.
+    grading.current = true;
+    const saved = await saveAnswers([{ question_id: item.id, selected_index: selected, time_spent_sec: seconds, confidence }], false);
+    grading.current = false;
+    const g = graded(idOf(item.id));
+    const key = g?.correct_index == null ? null : { correct_index: g.correct_index, explanation: g.explanation };
+    if (!key) toast.info("Your answer is kept on this device. We'll check it when you're back online.");
+    const correct = key !== null && selected === key.correct_index;
     let note: Entry["note"] = null;
     let nextList = list;
     const used = new Set(list.map((x) => x.id));
-    if (!correct && (s.mode === "untimed" || s.mode === "smart") && followUps.current < MAX_FOLLOW_UPS) {
+    if (key && !correct && (s.mode === "untimed" || s.mode === "smart") && followUps.current < MAX_FOLLOW_UPS) {
       const f = followUpFor(item, pool.current, used);
       if (f) {
         nextList = insertFollowUp(nextList, i, f);
@@ -357,17 +375,18 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
       }
     }
     if (nextList !== list) setList(nextList);
-    patch(item.id, { selected, confidence, done: true, seconds, note, attemptId: row.attempt_id, key: { correct_index: row.correct_index, explanation: row.explanation } });
+    // The first answer stands, even if another tab has the same set open.
+    patch(item.id, { selected, confidence, done: true, seconds, note, key, ...(saved && { attemptId: idOf(item.id) }) });
+    if (!key) return;
     if (!correct) { play("wrong"); setCombo(0); }
     else { const n = combo + 1; setCombo(n); play(n >= 3 && (n === 3 || n % 5 === 0) ? "combo" : "correct"); }
   }
 
-  async function tag(kind: MistakeType) {
+  function tag(kind: MistakeType) {
     if (!cur) return;
     const next = e.mistake === kind ? null : kind;
     patch(cur.id, { mistake: next });
-    if (!e.attemptId) return;
-    try { await tagMistake(e.attemptId, next); } catch { toast.error("Couldn't save that tag."); }
+    saveMistake(userId, idOf(cur.id), next);
   }
 
   function next() {
@@ -377,27 +396,17 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
 
   // ---- tests
 
-  /** Saves a test answer if it changed, one save at a time per question so a quick revisit never inserts twice. */
+  /** Saves a test answer if it changed. */
   function persist(item: SessionQuestion) {
-    const run = async () => {
-      const en = get(item.id);
-      if (en.selected === null || en.selected === en.saved) return;
-      patch(item.id, { saved: en.selected });
-      if (en.attemptId) {
-        try { await changeTestAnswer(en.attemptId, en.selected, en.seconds); } catch { toast.error("Couldn't save your answer."); }
-      } else {
-        const row = (await send([{ question_id: item.id, selected: en.selected, seconds: en.seconds }]))?.[0];
-        if (row) patch(item.id, { attemptId: row.attempt_id });
-      }
-    };
-    const p = (saves.current.get(item.id) ?? Promise.resolve()).then(run);
-    saves.current.set(item.id, p);
-    track(p);
+    const en = get(item.id);
+    if (en.selected === null || en.selected === en.saved) return;
+    patch(item.id, { saved: en.selected });
+    void saveAnswers([{ question_id: item.id, selected_index: en.selected, time_spent_sec: en.seconds, confidence: null }], true);
   }
 
   function leave() {
     if (!cur) return;
-    patch(cur.id, { seconds: get(cur.id).seconds + Math.round((Date.now() - start.current) / 1000) });
+    patch(cur.id, { seconds: spent(get(cur.id)) });
     start.current = Date.now();
     if (test) persist(cur);
   }
@@ -426,7 +435,8 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     setShowNav(false);
     if (b >= list.length) setOver(true);
     else { setFloor(b); setI(b); }
-    if (unanswered.length) void track(send(unanswered.map((x) => ({ question_id: x.id, selected: null, seconds: get(x.id).seconds }))));
+    // A blank never replaces an answer given in another tab.
+    if (unanswered.length) void saveAnswers(unanswered.map((x) => ({ question_id: x.id, selected_index: null, time_spent_sec: get(x.id).seconds, confidence: null })), false);
   }
 
   // ---- shared
@@ -458,22 +468,34 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     if (scored === "error")
       return (
         <Panel className="grid justify-items-start gap-3">
-          <p className="text-destructive">Couldn't load your results.</p>
+          <UnsavedNotice userId={userId} />
+          <p className="text-destructive">Couldn't score your answers yet. They're kept on this device until they're saved.</p>
           <Button className="rounded-full" onClick={() => void scoreSet()}>Try again</Button>
         </Panel>
       );
     if (scored === "pending") return <Panel aria-busy="true"><p className="font-medium">Scoring your answers…</p><Skeleton className="mt-4 h-40 rounded-3xl" /></Panel>;
+    const keyed = list.map((x) => ({ ...x, key: get(x.id).key }));
+    const again = test && !quickCheck && second === null ? list.flatMap((q, k) => { const en = get(q.id); return en.done && (en.selected === null || en.flagged) ? [{ q: { ...q, key: en.key }, number: k - sectionStart(k) + 1, first: en.selected }] : []; }) : [];
+    if (again.length > 0) return <div className="grid gap-4"><UnsavedNotice userId={userId} /><SecondPass items={again} onDone={finishSecond} /></div>;
+    const both = second instanceof Map ? twoScores(results, second, key) : null;
     if (sectionDiag)
       return (
         <div className="grid gap-4">
-          <DiagnosticReport subject={s.subject as Subject} questions={list.map((x) => ({ ...x, correct_index: get(x.id).key?.correct_index ?? -1, explanation: get(x.id).key?.explanation ?? null }))} answers={results} />
+          <UnsavedNotice userId={userId} />
+          {both && <TwoScorePanel both={both} />}
+          <DiagnosticReport subject={s.subject as Subject} questions={keyed.map((x) => ({ ...x, correct_index: x.key?.correct_index ?? -1, explanation: x.key?.explanation ?? null }))} answers={results} />
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild className="rounded-full"><Link to="/roadmap"><MapIcon />Build my roadmap</Link></Button>
             <Button asChild variant="outline" className="rounded-full"><Link to="/practice">Back to Practice</Link></Button>
           </div>
         </div>
       );
-    return <SessionResults userId={userId} search={s} results={results} plan={plan} onRestart={onRestart} />;
+    return (
+      <div className="grid gap-4">
+        <UnsavedNotice userId={userId} />
+        <SessionResults userId={userId} search={s} results={results} questions={keyed} plan={plan} both={both} onRestart={onRestart} />
+      </div>
+    );
   }
 
   const choices = Array.isArray(cur.choices) ? (cur.choices as unknown[]).map(String) : [];
@@ -593,19 +615,22 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
             <Button variant="secondary" className="mt-3 w-full rounded-full lg:hidden" onClick={() => setPane("question")}>Go to question {number}</Button>
           </div>
         )}
-        <Panel key={cur.id} className={cn("min-w-0", cur.passages && pane !== "question" && "max-lg:hidden")}>
+        <Panel key={cur.id} ref={focusOnMount} tabIndex={-1} aria-label={`Question ${number}`} className={cn("min-w-0 outline-none", cur.passages && pane !== "question" && "max-lg:hidden")}>
           <div className="mb-4 flex items-center justify-end gap-1">
             {test && (
               <Button variant="ghost" size="sm" aria-pressed={e.flagged} onClick={() => patch(cur.id, { flagged: !e.flagged })} className={cn("rounded-full", e.flagged && "bg-secondary")}>
                 <Flag className={cn(e.flagged && "fill-current")} />{e.flagged ? "Flagged" : "Flag"}
               </Button>
             )}
+            <ReadAloud key={`${cur.id}${covered}`} label="Read the question aloud" text={[cur.question_text, ...(covered ? [] : choices.map((c, k) => `${letters[k]}. ${c}`))].join(". ")} />
             <Button variant="ghost" size="icon" aria-pressed={bookmarked} aria-label={bookmarked ? "Remove bookmark" : "Bookmark this question"} onClick={toggleBookmark} className="rounded-full">
               <Bookmark className={cn(bookmarked && "animate-pop fill-current")} />
             </Button>
             <Button variant="ghost" size="icon" aria-label="Report a problem with this question" onClick={() => setReportOpen(true)} className="rounded-full"><MessageSquareWarning /></Button>
           </div>
-          {cur.figure && <img src={cur.figure} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
+          <FixedLabel on={cur.fixed_on} />
+          {!test && !e.done && <NoteFromMe userId={userId} questionId={cur.id} />}
+          {cur.figure && <img src={cur.figure} {...figureSize(cur.figure)} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
           <MathText text={cur.question_text} className="text-lg font-medium" />
 
           {covered ? (
@@ -624,7 +649,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
                   : e.selected === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border";
                 return (
                   <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                    <button type="button" disabled={e.done} aria-pressed={e.selected === k} onClick={() => patch(cur.id, { selected: k })} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
+                    <button type="button" data-choice disabled={e.done} aria-pressed={e.selected === k} onClick={() => pick(cur.id, k)} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
                       <span className="font-bold">{letters[k]}</span><MathText text={c} />
                       {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
                       {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
@@ -638,11 +663,12 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
 
           {!test && e.done && (
             <div className="animate-rise mt-5 grid gap-2 rounded-2xl bg-secondary p-4">
-              <p className="font-semibold">{e.selected === null ? "Time's up." : correct ? "Correct." : "Not quite."} <span className="font-normal text-muted-foreground">{cur.topic}</span></p>
+              <p ref={focusOnMount} tabIndex={-1} className="font-semibold outline-none">{!e.key ? "Your answer is kept on this device. We'll check it when you're back online." : e.selected === null ? "Time's up." : correct ? "Correct." : "Not quite."} {!correct && e.key && <span className="sr-only">The answer is {letters[e.key?.correct_index ?? -1]}. </span>}<span className="font-normal text-muted-foreground">{cur.topic}</span></p>
               {correct && e.confidence === 1 && <p className="text-sm">Right, but you were guessing. It will come back for review so it sticks.</p>}
               {!correct && e.confidence === 3 && <p className="text-sm">You were sure, so this is worth a close look. It goes to the front of your review queue.</p>}
               {e.note === "follow-up" && <p className="text-sm">Another {cur.topic} question is coming up in this set.</p>}
               {e.note === "harder" && <p className="text-sm">Three in a row on {cur.topic}. The next one is a step harder.</p>}
+              {e.key?.explanation && <div className="-my-2 -ml-2"><ReadAloud label="Read the explanation aloud" text={withLetters(e.key.explanation, letters)} /></div>}
               {e.key?.explanation && <Explanation text={withLetters(e.key.explanation, letters)} />}
             </div>
           )}
@@ -652,7 +678,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               <legend className="text-sm font-semibold">What went wrong?</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {mistakeTypesFor(cur.subject).map((m) => (
-                  <button key={m.id} type="button" aria-pressed={e.mistake === m.id} onClick={() => void tag(m.id)} className={cn("min-h-10 rounded-full px-3.5 text-sm transition-colors", e.mistake === m.id ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
+                  <button key={m.id} type="button" aria-pressed={e.mistake === m.id} onClick={() => tag(m.id)} className={cn("min-h-10 rounded-full px-3.5 text-sm transition-colors", e.mistake === m.id ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
                     {m.label}{suggestion === m.id && e.mistake !== m.id && <span className="text-muted-foreground"> (likely)</span>}
                   </button>
                 ))}
@@ -660,6 +686,9 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               {fix && <p className="mt-2 text-sm text-muted-foreground">{fix}</p>}
             </fieldset>
           )}
+
+          {!test && e.done && !correct && <NoteToMe key={cur.id} userId={userId} questionId={cur.id} />}
+          {!test && e.done && correct && <TrapAutopsy key={cur.id} choices={choices} letters={letters} explanation={e.key?.explanation ?? null} />}
 
           {!test && e.attemptId && <TalkThread questionId={cur.id} />}
 
@@ -677,12 +706,12 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
               <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
               <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0">
                 {CONFIDENCE_LEVELS.map((l) => (
-                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null || grading} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
+                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="mt-5 flex justify-end"><Button className="rounded-full" disabled={e.selected === null || grading} onClick={() => void submit(e.selected, null)}>{grading ? "Checking…" : "Submit"}</Button></div>
+            <div className="mt-5 flex justify-end"><Button className="rounded-full" disabled={e.selected === null} onClick={() => void submit(e.selected, null)}>Submit</Button></div>
           )}
         </Panel>
         {cur.subject === "math" && calc.panel}

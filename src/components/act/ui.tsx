@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ComponentProps, type PointerEvent, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type ComponentProps, type KeyboardEvent, type PointerEvent, type CSSProperties, type ReactNode } from "react";
 import { animate, motion, useMotionTemplate, useReducedMotion, useSpring, type MotionValue } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -36,13 +36,24 @@ export function SlideMark({ group, className }: { group: string; className?: str
 
 export function PillTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string }) {
   const group = useId();
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const at = options.findIndex((o) => o.value === value), last = options.length - 1;
+    const to = e.key === "ArrowRight" ? (at === last ? 0 : at + 1) : e.key === "ArrowLeft" ? (at <= 0 ? last : at - 1) : e.key === "Home" ? 0 : e.key === "End" ? last : -1;
+    const next = options[to];
+    if (!next) return;
+    e.preventDefault();
+    e.stopPropagation(); // Practice tests also listen for the arrows, to change question.
+    onChange(next.value);
+    e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[to]?.focus();
+  };
   return (
-    <div role="tablist" aria-label={label} className="flex gap-2 overflow-x-auto pb-1">
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className="flex gap-2 overflow-x-auto pb-1">
       {options.map((o) => (
         <button
           key={o.value}
           role="tab"
           aria-selected={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
           onClick={() => onChange(o.value)}
           className={cn(
             "relative isolate h-10 shrink-0 rounded-full px-5 pointer-coarse:h-11 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",

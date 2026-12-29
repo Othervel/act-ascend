@@ -85,7 +85,7 @@ function Feed({ helped, nickname }: { helped: number; nickname: string | null })
             <ul className="mt-3 grid gap-2 text-sm text-muted-foreground">
               <li>Be kind. Everyone here is studying for the same test.</li>
               <li>Leave out names, schools, phone numbers and social accounts.</li>
-              <li>We read your first post before others see it. One report hides a post until we check it.</li>
+              <li>We read your first 3 posts before others see them, and any post that looks off. One report hides a post until we check it.</li>
             </ul>
             <Link to="/terms" className="mt-3 inline-block py-1 text-sm font-medium underline underline-offset-4">Full rules</Link>
           </Panel>
@@ -110,6 +110,7 @@ function OneQuestion({ id }: { id: string }) {
       return { q: q.data ? { ...q.data, key } : null, tried: (tried.count ?? 0) > 0 };
     },
     staleTime: Infinity, // Answering it here must not restart the card.
+    gcTime: 0, // Coming back later must notice the answer.
   });
   return (
     <div className="mx-auto max-w-3xl">

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutGrid, Target, History, Map, BarChart3, BookOpen, Settings, Shield, Heart, MessageSquare, MessagesSquare, Sun, Moon, Monitor, Search, Timer, Volume2, VolumeX, Menu, UserRound } from "lucide-react";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { preview, useMuted } from "@/lib/sfx";
 import { QuickSearch } from "./QuickSearch";
 import { StudyTimer } from "./StudyTimer";
@@ -112,37 +112,39 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
         <div className="mx-auto max-w-7xl">{children}</div>
       </main>
 
-      <nav aria-label="Main" className="app-nav fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 gap-0.5 rounded-3xl bg-sidebar p-1 md:hidden">
-        {nav.filter((n) => BAR.includes(n.to)).map((n) => (
-          <Link key={n.to} to={n.to} className={cn(BAR_ITEM, active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
-            <n.icon className="h-5 w-5" aria-hidden="true" />
-            <span className="max-w-full truncate px-0.5">{n.label}</span>
-          </Link>
-        ))}
-        <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} className={cn(BAR_ITEM, extra.some((n) => active(n.to)) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
-          <Menu className="h-5 w-5" aria-hidden="true" />More
-        </button>
-      </nav>
       <Drawer open={more} onOpenChange={setMore}>
-        <DrawerContent className="rounded-t-3xl px-4 pb-6 md:hidden">
+        <nav aria-label="Main" className="app-nav fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 gap-0.5 rounded-3xl bg-sidebar p-1 md:hidden">
+          {nav.filter((n) => BAR.includes(n.to)).map((n) => (
+            <Link key={n.to} to={n.to} className={cn(BAR_ITEM, active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+              <n.icon className="h-5 w-5" aria-hidden="true" />
+              <span className="max-w-full truncate px-0.5">{n.label}</span>
+            </Link>
+          ))}
+          <DrawerTrigger className={cn(BAR_ITEM, extra.some((n) => active(n.to)) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+            <Menu className="h-5 w-5" aria-hidden="true" />More
+          </DrawerTrigger>
+        </nav>
+        <DrawerContent className="max-h-[calc(100dvh-1rem)] rounded-t-3xl md:hidden">
           <DrawerTitle className="sr-only">More</DrawerTitle>
           <DrawerDescription className="sr-only">Other pages, search, the study timer and display settings.</DrawerDescription>
-          <nav aria-label="More pages" className="mt-4 grid gap-1">
-            {extra.map((n) => (
-              <DrawerClose asChild key={n.to}>
-                <Link to={n.to} className={cn("flex h-12 items-center gap-3 rounded-2xl px-4 font-medium transition-colors hover:bg-secondary", active(n.to) && "bg-secondary")}>
-                  <n.icon className="h-5 w-5" aria-hidden="true" />{n.label}
-                </Link>
-              </DrawerClose>
-            ))}
-          </nav>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-4">
-            <button type="button" onClick={() => { setMore(false); setSearch(true); }} className={PILL}><Search className="h-4 w-4" />Search</button>
-            <button type="button" aria-pressed={timer} onClick={() => { setMore(false); setTimer(!timer); }} className={PILL}><Timer className="h-4 w-4" />Study timer</button>
-            <SoundButton className={PILL} label />
-            <ThemeButton className={PILL} label />
-            <FeedbackDialog><button type="button" className={PILL}><MessageSquare className="h-4 w-4" />Feedback</button></FeedbackDialog>
-            <DonateDialog><button type="button" className={PILL}><Heart className="h-4 w-4" />Donate</button></DonateDialog>
+          <div className="mt-4 min-h-0 overflow-y-auto px-4 pb-6">
+            <nav aria-label="More pages" className="grid gap-1">
+              {extra.map((n) => (
+                <DrawerClose asChild key={n.to}>
+                  <Link to={n.to} className={cn("flex h-12 items-center gap-3 rounded-2xl px-4 font-medium transition-colors hover:bg-secondary", active(n.to) && "bg-secondary")}>
+                    <n.icon className="h-5 w-5" aria-hidden="true" />{n.label}
+                  </Link>
+                </DrawerClose>
+              ))}
+            </nav>
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-4">
+              <button type="button" onClick={() => { setMore(false); setSearch(true); }} className={PILL}><Search className="h-4 w-4" />Search</button>
+              <button type="button" aria-pressed={timer} onClick={() => { setMore(false); setTimer(!timer); }} className={PILL}><Timer className="h-4 w-4" />Study timer</button>
+              <SoundButton className={PILL} label />
+              <ThemeButton className={PILL} label />
+              <FeedbackDialog><button type="button" className={PILL}><MessageSquare className="h-4 w-4" />Feedback</button></FeedbackDialog>
+              <DonateDialog><button type="button" className={PILL}><Heart className="h-4 w-4" />Donate</button></DonateDialog>
+            </div>
           </div>
         </DrawerContent>
       </Drawer>

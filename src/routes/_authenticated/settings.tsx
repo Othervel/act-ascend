@@ -12,6 +12,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { PageTitle, Panel, PillTabs } from "@/components/act/ui";
 import { useTheme } from "@/lib/theme";
 import { ProfileForm } from "@/components/act/ProfileForm";
+import { profileDefaults } from "@/lib/profile-form";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery } from "@/lib/queries";
 import { deleteAccount, exportMyData, remindersReady } from "@/lib/account";
@@ -42,11 +43,17 @@ function SettingsPage() {
     setBusy(null);
   }
 
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    // Signing out everywhere needs the internet. Without it, still sign out of this device, which may be shared.
+    if (error) await supabase.auth.signOut({ scope: "local" });
+  }
+
   async function remove() {
     setBusy("delete");
     try {
       await deleteAccount();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     } catch {
       toast.error("Couldn't delete your account. Please try again.");
       setBusy(null);
@@ -54,7 +61,7 @@ function SettingsPage() {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <PageTitle title="Settings" icon={Settings} />
       <Panel>
         <h2 className="mb-5 text-lg font-semibold">Your goals</h2>
@@ -62,7 +69,7 @@ function SettingsPage() {
           <ProfileForm
             key={p.created_at}
             userId={user.id}
-            defaults={{ name: p.name ?? "", test_date: p.test_date ?? "", target_score: String(p.target_score ?? 30), daily_goal: String(p.daily_goal), weak_sections: p.weak_sections }}
+            defaults={profileDefaults(p)}
             submitLabel="Save changes"
             onSaved={() => toast.success("Saved")}
           />
@@ -75,10 +82,10 @@ function SettingsPage() {
       <SoundPanel />
       <Panel className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Signed in</p><p className="text-sm text-muted-foreground">{user.email}</p></div>
-        <Button className="rounded-full" onClick={() => supabase.auth.signOut()}>Sign out</Button>
+        <Button className="rounded-full" onClick={() => void signOut()}>Sign out</Button>
       </Panel>
       <Panel className="flex flex-wrap items-center justify-between gap-4">
-        <div><p className="font-semibold">Download your data</p><p className="text-sm text-muted-foreground">Your profile, answers, bookmarks and plan as a JSON file.</p></div>
+        <div><p className="font-semibold">Download your data</p><p className="text-sm text-muted-foreground">Your profile, answers, bookmarks, plan and feedback as a JSON file.</p></div>
         <Button variant="outline" className="rounded-full" disabled={busy !== null} onClick={download}><Download />{busy === "export" ? "Preparing…" : "Download"}</Button>
       </Panel>
       <Panel className="flex flex-wrap items-center justify-between gap-4">
@@ -88,11 +95,11 @@ function SettingsPage() {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Delete your account?</AlertDialogTitle>
-              <AlertDialogDescription>This permanently deletes your profile, answers, bookmarks and study plan. It can't be undone.</AlertDialogDescription>
+              <AlertDialogDescription>This permanently deletes your profile, answers, bookmarks, study plan, ACT Talk posts and feedback. It can't be undone.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={remove} className="bg-destructive text-white hover:bg-destructive/90">Delete forever</AlertDialogAction>
+              <AlertDialogAction onClick={remove} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete forever</AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
@@ -124,7 +131,7 @@ function ComfortPanel() {
   const size = useTextSize();
   const focus = useFocusPractice();
   return (
-    <Panel className="grid gap-5">
+    <Panel className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div><p className="font-semibold">Text size</p><p className="text-sm text-muted-foreground">Bigger text everywhere, on this device.</p></div>
         <PillTabs label="Text size" value={size} onChange={setTextSize} options={TEXT_SIZES} />
@@ -136,7 +143,7 @@ function ComfortPanel() {
 
 function PracticePanel() {
   return (
-    <Panel className="grid gap-5" aria-labelledby="practice-prefs">
+    <Panel className="grid grid-cols-1 gap-5" aria-labelledby="practice-prefs">
       <div><h2 id="practice-prefs" className="font-semibold">While you practice</h2><p className="text-sm text-muted-foreground">Saved on this device.</p></div>
       <SwitchRow id="ask-confidence" title="Ask how sure I am" body="Answer with Sure, Think so or Guessing. Lucky guesses come back for review, and Analytics shows how well your confidence matches your results." checked={useAskConfidence()} onChange={setAskConfidence} />
       <SwitchRow id="predict-first" title="Predict first" body="Cover the answer choices until you've thought of an answer." checked={usePredictFirst()} onChange={setPredictFirst} />
@@ -148,7 +155,7 @@ function SoundPanel() {
   const [muted, setMuted] = useMuted();
   const prefs = useSoundPrefs();
   return (
-    <Panel className="grid gap-5" aria-labelledby="sound-prefs">
+    <Panel className="grid grid-cols-1 gap-5" aria-labelledby="sound-prefs">
       <div><h2 id="sound-prefs" className="font-semibold">Sound and vibration</h2><p className="text-sm text-muted-foreground">Both start off. Saved on this device.</p></div>
       <SwitchRow id="sounds" title="Sounds" body="Short tones made in your browser." checked={!muted} onChange={(on) => { setMuted(!on); if (on) preview("chime"); }} />
       <SwitchRow id="vibration" title="Vibration" body="On phones that support it." checked={prefs.vibration} onChange={(on) => { setSoundPref("vibration", on); if (on) navigator.vibrate?.(20); }} />

@@ -1,7 +1,6 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { Check, Flame, Lightbulb, X } from "lucide-react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,11 +11,13 @@ import { PassageView } from "@/components/act/PassageView";
 import { CountUp, SlideMark } from "@/components/act/ui";
 import { ICON as BADGE_ICON } from "@/components/act/Badges";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
+import { figureSize } from "@/config/figure-sizes";
 import { badges, closestBadge } from "@/lib/badges";
-import { QUESTION_COLUMNS, allRows, attemptsQuery, profileQuery, submitAnswers, type AnswerKey } from "@/lib/queries";
+import { QUESTION_COLUMNS, allRows, attemptsQuery, profileQuery, type AnswerKey } from "@/lib/queries";
 import { dailyProgress, localDay, pickDaily } from "@/lib/daily";
 import { learnAttempts, type LearnAttempt } from "@/lib/learning";
 import { parsePassage, sentenceAround } from "@/lib/passage";
+import { answerId, graded, saveRows, useUnsaved } from "@/lib/save-queue";
 import { dayIndex } from "@/lib/stats";
 import { DAILY_TIPS } from "@/config/daily-tips";
 import { SUBJECTS, choiceLetters, subjectLabel, type Subject } from "@/config/app";
@@ -32,12 +33,24 @@ const SHORT_PASSAGE = 900;
 
 const isSubject = (s: string | null | undefined): s is Subject => SUBJECTS.some((x) => x.id === s);
 
+/** Today's date, kept right while the page stays open past midnight. */
+function useToday() {
+  const [today, setToday] = useState(() => localDay());
+  useEffect(() => {
+    const check = () => setToday(localDay());
+    const timer = window.setInterval(check, 30_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, []);
+  return today;
+}
+
 /** One question a day in the section the student picks, with the run of days, the week and a tip beside it. */
 export function DailyQuestion({ userId }: { userId: string }) {
   const attempts = useQuery(attemptsQuery(userId));
   const profile = useQuery(profileQuery(userId));
   const [picked, setPicked] = useState(() => readWelcomePreference(SUBJECT_KEY));
-  const today = localDay();
+  const today = useToday();
   const learn = learnAttempts(attempts.data ?? []);
   const progress = dailyProgress(learn);
   const weak = profile.data?.weak_sections?.[0];
@@ -115,12 +128,11 @@ export function DailyQuestion({ userId }: { userId: string }) {
 }
 
 function Today({ userId, subject, today, learn, done, left, onPick }: { userId: string; subject: Subject; today: string; learn: LearnAttempt[]; done: LearnAttempt | undefined; left: Subject[]; onPick: (s: Subject) => void }) {
-  const qc = useQueryClient();
+  const waiting = useUnsaved(userId) > 0;
   const [sel, setSel] = useState<number | null>(null);
+  const [answered, setAnswered] = useState(false);
   const [key, setKey] = useState<AnswerKey | null>(null);
-  const [correct, setCorrect] = useState(false);
   const [busy, setBusy] = useState(false);
-  const answered = key !== null;
   const [showPassage, setShowPassage] = useState(false);
   const q = useQuery({
     queryKey: ["daily-question", userId, subject, today],
@@ -145,7 +157,7 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
   const d = q.data;
   const choices = Array.isArray(d.choices) ? (d.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(d.subject, 1, choices.length);
-  const right = correct;
+  const right = key !== null && sel === key.correct_index;
   const passage = d.passages;
   const short = passage !== null && passage.body.length <= SHORT_PASSAGE && !passage.figure_url;
   const box = Number(/^\[(\d+)\]/.exec(d.question_text)?.[1] ?? NaN);
@@ -155,19 +167,16 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
   async function submit() {
     if (sel === null || busy) return;
     setBusy(true);
-    try {
-      // The database grades the answer and only then reveals the key.
-      const [row] = await submitAnswers([{ question_id: d.id, selected: sel }], { mode: "daily" });
-      if (!row || row.correct_index === null) throw new Error("No result");
-      setCorrect(!!row.correct);
-      setKey({ correct_index: row.correct_index, explanation: row.explanation });
-      if (row.correct) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
-      void qc.invalidateQueries({ queryKey: attemptsQuery(userId).queryKey });
-    } catch {
-      toast.error("Couldn't save your answer.");
-    } finally {
-      setBusy(false);
-    }
+    // One id per student, question and day, so a second tab or a reload can't count it twice.
+    const id = answerId(answerId(userId, d.id), `${today.replaceAll("-", "")}-0000-0000-0000-000000000000`);
+    // The database grades the answer and only then sends back the key. Offline, it waits on this device ungraded.
+    await saveRows(userId, [{ id, overwrite: false, answer: { question_id: d.id, selected_index: sel, time_spent_sec: 0, mode: "daily", confidence: null, session_id: null } }]);
+    const g = graded(id);
+    setBusy(false);
+    setAnswered(true);
+    if (g?.correct_index == null) return;
+    setKey({ correct_index: g.correct_index, explanation: g.explanation });
+    if (sel === g.correct_index) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
   }
 
   return (
@@ -188,7 +197,7 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       )}
       <p className="mb-1 text-xs font-semibold text-muted-foreground">{d.topic}</p>
       <MathText text={d.question_text.replace(/^\[\d+\]\s*/, "")} className="text-lg font-medium leading-snug" />
-      {d.figure && <img src={d.figure} alt="Figure for this question" className="mx-auto mt-4 max-h-64 w-full max-w-sm object-contain dark:invert" />}
+      {d.figure && <img src={d.figure} {...figureSize(d.figure)} alt="Figure for this question" className="mx-auto mt-4 max-h-64 w-full max-w-sm object-contain dark:invert" />}
       <ul className="mt-4 grid gap-2">
         {choices.map((c, k) => {
           const isRight = answered && k === key?.correct_index;
@@ -206,9 +215,9 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       {answered ? (
         <div className="animate-rise mt-4 grid gap-4">
           <div className="rounded-2xl bg-secondary p-4 text-sm">
-            <p className="text-base font-semibold">{right ? "Correct! It counts toward your streak." : "Not quite. It still counts toward your streak."}</p>
+            <p className="text-base font-semibold">{!key ? "Your answer is kept on this device. We'll check it and count it toward your streak when you're back online." : <>{right ? "Correct!" : "Not quite."} {waiting ? "Your answer isn't saved yet, so it doesn't count toward your streak. It's kept on this device and will save when you're back online." : right ? "It counts toward your streak." : "It still counts toward your streak."}</>}</p>
             {key?.explanation && <Explanation text={withLetters(key.explanation, letters)} className="mt-2" />}
-            {answered && <TalkThread questionId={d.id} />}
+            {done && <TalkThread questionId={d.id} />}
           </div>
           <More left={left} onPick={onPick} />
         </div>

@@ -245,7 +245,7 @@ const figures = {
   "pm-elevation.svg": () => {
     const eye = [40, 230], tx = 320, tan = Math.tan((35 * Math.PI) / 180), topY = r1(230 - 280 * tan);
     const b = line(20, 230, 360, 230, 2) + line(tx, 230, tx, topY, 4, "#6b7280") +
-      `<circle cx="${tx}" cy="${topY - 4}" r="26" fill="#d1d5db" stroke="#111" stroke-width="1.5"/>` +
+      `<polygon points="${tx},${topY} ${tx + 18},${topY + 75} ${tx - 18},${topY + 75}" fill="#d1d5db" stroke="#111" stroke-width="1.5"/>` +
       `<line x1="${eye[0]}" y1="${eye[1]}" x2="${tx}" y2="${topY}" stroke="#111" stroke-width="1.6" stroke-dasharray="6 5"/>` +
       arc(eye, 42, 0, 35) + text(eye[0] + 48, 222, "35°", "start", `font-size="14"`) + text((eye[0] + tx) / 2, 252, "40 ft") +
       italic(tx + 12, (230 + topY) / 2 + 10, "h", "start") +
@@ -310,10 +310,10 @@ const figures = {
     // Drawn to scale (8 px per foot) so the sun's rays are parallel: 6 ft casts 4 ft, 27 ft casts 18 ft.
     const g = 250, k = 8, px = 50, tx = 180;
     const b = line(10, g, 350, g, 2) +
-      line(px, g, px, g - 6 * k, 4, "#6b7280") + `<circle cx="${px}" cy="${g - 6 * k - 6}" r="6" fill="#6b7280"/>` +
+      line(px, g, px, g - 6 * k, 4, "#6b7280") + `<circle cx="${px}" cy="${g - 6 * k + 6}" r="6" fill="#6b7280"/>` +
       `<line x1="${px}" y1="${g - 6 * k}" x2="${px + 4 * k}" y2="${g}" stroke="#111" stroke-width="1.4" stroke-dasharray="5 4"/>` +
       text(px - 10, g - 20, "6 ft", "end") + text(px + 2 * k, g + 20, "4 ft") +
-      line(tx, g, tx, g - 27 * k, 6, "#6b7280") + `<circle cx="${tx}" cy="${g - 27 * k}" r="18" fill="#d1d5db" stroke="#111" stroke-width="1.5"/>` +
+      line(tx, g, tx, g - 27 * k, 6, "#6b7280") + `<polygon points="${tx},${g - 27 * k} ${tx + 18},${g - 18 * k} ${tx - 18},${g - 18 * k}" fill="#d1d5db" stroke="#111" stroke-width="1.5"/>` +
       `<line x1="${tx}" y1="${g - 27 * k}" x2="${tx + 18 * k}" y2="${g}" stroke="#111" stroke-width="1.4" stroke-dasharray="5 4"/>` +
       italic(tx - 14, g - 13.5 * k, "h", "end") + text(tx + 9 * k, g + 20, "18 ft");
     return svg(360, 275, b);

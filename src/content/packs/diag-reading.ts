@@ -178,7 +178,7 @@ Of course, not every desire path should become a sidewalk. Some cut through frag
           key: "r12", topic: "Vocabulary in Context", skill: "Word Meaning", category: CS, difficulty: "easy",
           question: "As it is used in paragraph 3, the word *stubborn* most nearly means:",
           choices: ["rude.", "foolish.", "quiet.", "persistent."], answer: "D",
-          explanation: "1. Reread the sentence: \"The shortcut, it turned out, was more stubborn than the landscaping.\"\n2. The context: the path kept coming back despite fences and shrubs.\n3. Something that keeps coming back is persistent.\nAnswer: {D}, persistent.\nWhy the others are wrong:\n{A}: \"Rude\" is a meaning of stubborn for people, but a path can't be rude.\n{B}: \"Foolish\" doesn't fit a path that wins out in the end.\n{C}: \"Quiet\" has nothing to do with the context.\nTip: In word-meaning questions, the most common meaning of a word is often a trap. Use the sentence's context instead.",
+          explanation: "1. Reread the sentence: \"The shortcut, it turned out, was more stubborn than the landscaping.\"\n2. The context: the path kept coming back despite fences and shrubs.\n3. Something that keeps coming back is persistent.\nAnswer: {D}, persistent.\nWhy the others are wrong:\n{A}: \"Rude\" isn't what \"stubborn\" means, and a path can't be rude.\n{B}: \"Foolish\" doesn't fit a path that wins out in the end.\n{C}: \"Quiet\" has nothing to do with the context.\nTip: In word-meaning questions, the most common meaning of a word is often a trap. Use the sentence's context instead.",
         },
         {
           key: "r13", topic: "Author's Purpose", skill: "Paragraph Structure", category: CS, difficulty: "medium",

@@ -23,7 +23,7 @@ insert into public.user_roles (user_id, role) values ('00000000-0000-0000-0000-0
 insert into public.questions (id, subject, topic, difficulty, question_text, choices, correct_index, explanation) values
   ('10000000-0000-0000-0000-000000000001', 'math', 'Algebra', 'easy', '1+1?', '["1","2","3","4"]', 1, 'Two.'),
   ('10000000-0000-0000-0000-000000000002', 'math', 'Algebra', 'easy', '2+2?', '["4","5","6","7"]', 0, 'Four.');
-select pg_temp.check((select char_length(name) from public.profiles where id = '00000000-0000-0000-0000-00000000000b') = 60, 'sign-up name is capped');
+select pg_temp.check((select char_length(name) from public.profiles where id = '00000000-0000-0000-0000-00000000000b') = 80, 'sign-up name is capped');
 
 -- Student
 set role authenticated;
@@ -52,22 +52,36 @@ select pg_temp.check((select mistake from public.attempts where selected_index =
 select pg_temp.denied($q$select public.tag_mistake((select id from public.attempts where selected_index = 3), 'hacked')$q$);
 select pg_temp.denied($q$update public.attempts set mistake = 'concept'$q$);
 select pg_temp.check((select count(*) from public.question_keys(array['10000000-0000-0000-0000-000000000001'::uuid])) = 1, 'key after answering');
+-- Answers saved from the device's queue: the app's own ids, so a resend saves once and the first answer stands.
+select pg_temp.check((select correct from public.submit_answers('[{"id":"20000000-0000-0000-0000-000000000001","question_id":"10000000-0000-0000-0000-000000000002","selected":0,"mode":"daily"}]')), 'queued answer graded');
+select pg_temp.check((select correct from public.submit_answers('[{"id":"20000000-0000-0000-0000-000000000001","question_id":"10000000-0000-0000-0000-000000000002","selected":1,"mode":"daily"}]', null, 'untimed', true)), 'a resend keeps the first practice answer');
+select pg_temp.check((select mode from public.attempts where id = '20000000-0000-0000-0000-000000000001') = 'daily', 'each answer keeps its own mode');
+select pg_temp.check((select correct from public.submit_answers('[{"id":"20000000-0000-0000-0000-000000000002","question_id":"10000000-0000-0000-0000-000000000002","selected":1,"mode":"full_test"}]')) is null, 'queued test answer hides the key');
+select public.submit_answers('[{"id":"20000000-0000-0000-0000-000000000002","question_id":"10000000-0000-0000-0000-000000000002","selected":0,"mode":"full_test"}]', null, 'untimed', true);
+select pg_temp.check((select correct from public.attempts where id = '20000000-0000-0000-0000-000000000002'), 'a test answer can change');
+select public.submit_answers('[{"id":"20000000-0000-0000-0000-000000000003","question_id":"10000000-0000-0000-0000-000000000001","selected":1,"at":"2001-01-01"}]');
+select pg_temp.check((select created_at > now() - interval '1 minute' from public.attempts where id = '20000000-0000-0000-0000-000000000003'), 'answers cannot be dated far back');
+select pg_temp.denied($q$select public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000001","selected":1,"session_id":"30000000-0000-0000-0000-000000000009"}]')$q$);
 select pg_temp.denied($q$select public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000002","selected":0}]', null, 'hacker')$q$);
 select pg_temp.denied($q$select public.submit_answers('[]')$q$);
 select pg_temp.denied($q$select public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000002","selected":0}]', gen_random_uuid())$q$);
 select pg_temp.denied('update public.profiles set daily_goal = 2000000000 where id = auth.uid()');
-select pg_temp.denied($q$update public.profiles set name = repeat('A', 61) where id = auth.uid()$q$);
+select pg_temp.denied($q$update public.profiles set name = repeat('A', 81) where id = auth.uid()$q$);
 select pg_temp.denied($q$update public.profiles set test_date = '1900-01-01' where id = auth.uid()$q$);
 select pg_temp.denied($q$update public.profiles set weak_sections = '{math,nonsense}' where id = auth.uid()$q$);
-select pg_temp.denied($q$insert into public.question_reports (question_id, message) select '10000000-0000-0000-0000-000000000001', 'r' from generate_series(1, 21)$q$);
-select pg_temp.denied($q$insert into public.feedback (message) select 'f' from generate_series(1, 6)$q$);
+select pg_temp.denied($q$insert into public.question_reports (question_id, message) select '10000000-0000-0000-0000-000000000001', 'r' from generate_series(1, 31)$q$);
+select pg_temp.denied($q$insert into public.feedback (message) select 'f' from generate_series(1, 11)$q$);
 reset role;
 insert into public.attempts (user_id, question_id, correct) select '00000000-0000-0000-0000-00000000000b', '10000000-0000-0000-0000-000000000001', false from generate_series(1, 1000);
 set role authenticated;
 select pg_temp.denied($q$select public.submit_answers('[{"question_id":"10000000-0000-0000-0000-000000000002","selected":0}]')$q$);
 
--- Admin
+-- Admin (here, another student)
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select pg_temp.check((select count(*) from public.submit_answers('[{"id":"20000000-0000-0000-0000-000000000002","question_id":"10000000-0000-0000-0000-000000000002","selected":1,"mode":"full_test"}]', null, 'untimed', true)) = 0, 'someone else''s answer id saves nothing');
+reset role;
+select pg_temp.check((select correct from public.attempts where id = '20000000-0000-0000-0000-000000000002'), 'someone else''s answer is unchanged');
+set role authenticated;
 select pg_temp.denied($q$select public.tag_mistake((select id from public.attempts where selected_index = 3), 'concept')$q$);
 select pg_temp.denied($q$select public.change_test_answer((select id from public.attempts where mode = 'full_test'), 1)$q$);
 select pg_temp.check((select count(*) from public.question_keys(array['10000000-0000-0000-0000-000000000001'::uuid, '10000000-0000-0000-0000-000000000002'])) = 2, 'admins read every key');
@@ -80,6 +94,6 @@ select set_config('request.jwt.claim.sub', '', false);
 select pg_temp.denied($q$select public.has_role('00000000-0000-0000-0000-00000000000a', 'admin')$q$);
 select pg_temp.denied($q$select public.submit_answers('[]')$q$);
 select pg_temp.denied('select * from public.feedback');
-select pg_temp.denied($q$insert into public.feedback (message) select 'anon' from generate_series(1, 21)$q$);
+select pg_temp.denied($q$insert into public.feedback (message) select 'anon' from generate_series(1, 61)$q$);
 reset role;
 select 'security checks passed';

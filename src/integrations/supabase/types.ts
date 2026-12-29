@@ -252,10 +252,23 @@ export type Database = {
           },
         ]
       }
+      question_notes: {
+        Row: { note: string; question_id: string; updated_at: string; user_id: string }
+        Insert: { note: string; question_id: string; updated_at?: string; user_id?: string }
+        Update: { note?: string; question_id?: string; updated_at?: string; user_id?: string }
+        Relationships: []
+      }
+      score_guesses: {
+        Row: { estimate: number; guessed_at: string; high: number; low: number; real_at: string | null; real_score: number | null; test_date: string; user_id: string }
+        Insert: { estimate: number; guessed_at?: string; high: number; low: number; real_at?: string | null; real_score?: number | null; test_date: string; user_id: string }
+        Update: { estimate?: number; guessed_at?: string; high?: number; low?: number; real_at?: string | null; real_score?: number | null; test_date?: string; user_id?: string }
+        Relationships: []
+      }
       questions: {
         Row: {
           category: string | null
           figure: string | null
+          fixed_on: string | null
           position: number | null
           qtype: string | null
           skill: string | null
@@ -274,6 +287,7 @@ export type Database = {
         Insert: {
           category?: string | null
           figure?: string | null
+          fixed_on?: string | null
           position?: number | null
           qtype?: string | null
           skill?: string | null
@@ -292,6 +306,7 @@ export type Database = {
         Update: {
           category?: string | null
           figure?: string | null
+          fixed_on?: string | null
           position?: number | null
           qtype?: string | null
           skill?: string | null
@@ -526,6 +541,7 @@ export type Database = {
         Returns: { day: string; answers: number; visitors: number }[]
       }
       admin_stats: { Args: never; Returns: Json }
+      delete_account: { Args: { uid: string }; Returns: undefined }
       admin_users: {
         Args: never
         Returns: { id: string; email: string; name: string | null; created_at: string; last_seen_at: string | null; answers: number }[]
@@ -543,7 +559,7 @@ export type Database = {
       talk_post: { Args: { body: string; kind: string; parent?: string; q: string }; Returns: string }
       talk_queue: {
         Args: never
-        Returns: { id: string; question_id: string; question_text: string; kind: string; body: string; status: string; nickname: string; first_post: boolean; reports: number; created_at: string }[]
+        Returns: { id: string; question_id: string; question_text: string; kind: string; body: string; status: string; nickname: string; first_post: boolean; reports: number; created_at: string; deleted: boolean }[]
       }
       talk_report: { Args: { post: string }; Returns: undefined }
       talk_thank: { Args: { post: string }; Returns: undefined }
@@ -551,13 +567,20 @@ export type Database = {
         Args: { q: string }
         Returns: { id: string; parent_id: string | null; kind: string; body: string; status: string; nickname: string; helper: boolean; mine: boolean; helped: number; i_helped: boolean; created_at: string }[]
       }
+      trap_answer: { Args: { d: string; pick: number; device: string }; Returns: Json }
+      trap_event: { Args: { kind: string; device: string }; Returns: undefined }
+      trap_report: { Args: never; Returns: { day: string; plays: number; shares: number; visits: number; starts: number }[] }
+      trap_result: { Args: { d: string }; Returns: Json }
+      save_guess: { Args: { estimate: number; low: number; high: number }; Returns: undefined }
+      save_real_score: { Args: { t: string; score: number }; Returns: undefined }
+      guess_report: { Args: never; Returns: Json }
       touch_presence: { Args: never; Returns: undefined }
       question_keys: {
         Args: { ids: string[] }
         Returns: { id: string; correct_index: number; explanation: string | null }[]
       }
       submit_answers: {
-        Args: { answers: Json; p_session?: string; p_mode?: string }
+        Args: { answers: Json; p_session?: string; p_mode?: string; p_overwrite?: boolean }
         Returns: { attempt_id: string; question_id: string; correct: boolean | null; correct_index: number | null; explanation: string | null }[]
       }
       change_test_answer: {

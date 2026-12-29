@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { ClipboardCheck, Database, Target, Timer } from "lucide-react";
+import { ClipboardCheck, Printer, Shapes, Database, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, PageTitle, Panel, PillTabs, SlideMark } from "@/components/act/ui";
@@ -141,6 +141,14 @@ function Practice() {
           </Link>
         ))}
       </div>
+      <div className="mb-6 grid gap-4 md:grid-cols-2">
+        {([{ to: "/moves", icon: Shapes, title: "Name That Move", body: "Don't solve it. Just say what kind of problem it is. About 2 minutes." }, { to: "/paper", icon: Printer, title: "Paper pack", body: "Print your reviews and enter the answers later." }] as const).map((t) => (
+          <Link key={t.to} to={t.to} className="lift flex items-center gap-4 rounded-3xl bg-card p-5 hover:bg-secondary">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime text-accent-foreground"><t.icon className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1"><p className="font-semibold">{t.title}</p><p className="text-sm text-muted-foreground">{t.body}</p></div>
+          </Link>
+        ))}
+      </div>
       <section aria-labelledby="diag-title" className="mb-6 rounded-3xl bg-card p-5">
         <h2 id="diag-title" className="flex items-center gap-2 font-semibold"><ClipboardCheck className="h-5 w-5" />Section diagnostics</h2>
         <p className="mt-1 text-sm text-muted-foreground">A fixed, timed test for one section with a full score report: difficulty, problem types, ACT categories and every skill.</p>
@@ -164,8 +172,8 @@ function Practice() {
       {counts.isPending ? (
         <Skeleton className="h-96 rounded-3xl" />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-          <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
+          <div className="grid grid-cols-1 gap-4">
             <Step n={1} title="Topic">
               <ul className="grid gap-2 sm:grid-cols-2">
                 {["all", ...TOPICS[subject]].map((t) => {

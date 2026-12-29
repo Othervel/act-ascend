@@ -1,3 +1,5 @@
+import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
+
 export type AttemptLite = { correct: boolean; created_at: string; subject?: string | null; topic?: string | null };
 
 export function accuracy(list: { correct: boolean }[]) {
@@ -5,34 +7,64 @@ export function accuracy(list: { correct: boolean }[]) {
   return Math.round((list.filter((a) => a.correct).length / list.length) * 100);
 }
 
-const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+const DAY = 86_400_000;
+
+type Stay = { zone: string; from: number };
+const ZONES_KEY = "act-ascend:zones:v1";
+let stays: Stay[] | null = null;
+
+/**
+ * Time zones this device has been in, oldest first, so past answers keep the day they were given on after a trip.
+ * shortcut: kept per device, so a new device counts every day in its own zone; save the zone with each answer if that matters.
+ */
+function zoneStays(): Stay[] {
+  if (stays) return stays;
+  let log: Stay[] = [];
+  try { log = JSON.parse(readWelcomePreference(ZONES_KEY) ?? "[]") as Stay[]; } catch { /* Start a new log. */ }
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (log.at(-1)?.zone !== zone) {
+    log = [...log, { zone, from: log.length ? Date.now() : 0 }].slice(-20);
+    writeWelcomePreference(ZONES_KEY, JSON.stringify(log));
+  }
+  return (stays = log);
+}
+
+const formats = new Map<string, Intl.DateTimeFormat>();
+
+/** The local calendar day of a moment, as whole days since 1970, in the zone the student was in at the time. */
+export function dayNumber(when: string | number | Date) {
+  const d = new Date(when);
+  const log = zoneStays();
+  const stay = log.filter((s) => s.from <= d.getTime()).at(-1) ?? log[0];
+  if (!stay || stay.zone === log.at(-1)?.zone) return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY;
+  let f = formats.get(stay.zone);
+  if (!f) formats.set(stay.zone, (f = new Intl.DateTimeFormat("en-CA", { timeZone: stay.zone, year: "numeric", month: "2-digit", day: "2-digit" })));
+  return Date.parse(f.format(d)) / DAY;
+}
+/** Reads a day number back as a date label. */
+export const dayLabel = (day: number, format: Intl.DateTimeFormatOptions) => new Date(day * DAY).toLocaleDateString("en-US", { ...format, timeZone: "UTC" });
 
 /** Consecutive days with at least one attempt, ending today or yesterday. */
 export function currentStreak(dates: string[], now = new Date()) {
-  const days = new Set(dates.map((d) => dayKey(new Date(d))));
-  const cursor = new Date(now);
-  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+  const days = new Set(dates.map(dayNumber));
+  let day = dayNumber(now);
+  if (!days.has(day)) day--;
   let streak = 0;
-  while (days.has(dayKey(cursor))) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
+  while (days.has(day--)) streak++;
   return streak;
 }
 
 /** Longest streak of days, longest run of right answers and most questions in one day. */
 export function personalBests(list: readonly { correct: boolean; created_at: string }[]) {
   const chrono = [...list].sort((a, b) => a.created_at.localeCompare(b.created_at));
-  const perDay = new Map<string, number>();
+  const perDay = new Map<number, number>();
   let run = 0, bestRun = 0, streak = 0, bestStreak = 0;
   for (const a of chrono) {
     run = a.correct ? run + 1 : 0;
     bestRun = Math.max(bestRun, run);
-    const d = new Date(a.created_at);
-    const k = dayKey(d);
+    const k = dayNumber(a.created_at);
     if (!perDay.has(k)) {
-      const before = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
-      streak = perDay.has(dayKey(before)) ? streak + 1 : 1;
+      streak = perDay.has(k - 1) ? streak + 1 : 1;
       bestStreak = Math.max(bestStreak, streak);
     }
     perDay.set(k, (perDay.get(k) ?? 0) + 1);
@@ -40,22 +72,12 @@ export function personalBests(list: readonly { correct: boolean; created_at: str
   return { streak: bestStreak, run: bestRun, day: Math.max(0, ...perDay.values()) };
 }
 
-/** Rough composite estimate from accuracy: 1 + 35 * accuracy. Null with too little data. */
-export function estimateComposite(list: { correct: boolean }[]) {
-  if (list.length < 10) return null;
-  return Math.max(1, Math.min(36, Math.round(1 + 35 * (accuracy(list) / 100))));
-}
-
 export function lastSevenDays(list: AttemptLite[], now = new Date()) {
-  const out: { label: string; count: number; accuracy: number }[] = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const k = dayKey(d);
-    const items = list.filter((a) => dayKey(new Date(a.created_at)) === k);
-    out.push({ label: d.toLocaleDateString("en-US", { weekday: "short" }), count: items.length, accuracy: accuracy(items) });
-  }
-  return out;
+  return Array.from({ length: 7 }, (_, k) => {
+    const day = dayNumber(now) - 6 + k;
+    const items = list.filter((a) => dayNumber(a.created_at) === day);
+    return { label: dayLabel(day, { weekday: "short" }), count: items.length, accuracy: accuracy(items) };
+  });
 }
 
 export function daysUntil(date: string | null | undefined, now = new Date()) {
@@ -67,11 +89,12 @@ export function daysUntil(date: string | null | undefined, now = new Date()) {
 
 /** The last `weeks` 7-day buckets ending today, oldest first. */
 export function lastWeeks(list: AttemptLite[], weeks: number, now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  // Counted on the calendar, not in hours, so a clock change doesn't move a week's edge.
+  const midnight = (days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1 - days).getTime();
   const out: { label: string; count: number; accuracy: number }[] = [];
   for (let w = weeks - 1; w >= 0; w--) {
-    const end = today - w * 7 * 86400000;
-    const startMs = end - 7 * 86400000;
+    const end = midnight(w * 7);
+    const startMs = midnight((w + 1) * 7);
     const items = list.filter((a) => {
       const t = new Date(a.created_at).getTime();
       return t >= startMs && t < end;

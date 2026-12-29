@@ -1,5 +1,6 @@
 import { SUBJECTS, TOPICS, type Subject } from "@/config/app";
 import { COMPOSITE_SECTIONS, DIAGNOSTIC_PER_SECTION, perQuestionSeconds, rawToScale } from "@/lib/sections";
+import { dayNumber } from "@/lib/stats";
 
 /**
  * The learning model behind practice, review and the dashboard. Everything here is
@@ -36,6 +37,9 @@ type AttemptRow = {
   questions?: { subject?: string | null; topic?: string | null; difficulty?: string | null } | null;
 };
 
+/** The most time one question can count for. A question left open while the student is away isn't study time. */
+export const MAX_QUESTION_SECONDS = 600;
+
 /** Flattens rows from attemptsQuery. */
 export function learnAttempts(rows: readonly AttemptRow[]): LearnAttempt[] {
   return rows.flatMap((r) =>
@@ -44,7 +48,7 @@ export function learnAttempts(rows: readonly AttemptRow[]): LearnAttempt[] {
           question_id: r.question_id,
           correct: r.correct,
           created_at: r.created_at,
-          time: r.time_spent_sec ?? 0,
+          time: Math.min(r.time_spent_sec ?? 0, MAX_QUESTION_SECONDS),
           selected: r.selected_index,
           mode: r.mode,
           confidence: r.confidence,
@@ -59,6 +63,23 @@ export function learnAttempts(rows: readonly AttemptRow[]): LearnAttempt[] {
 
 const at = (a: { created_at: string }) => new Date(a.created_at).getTime();
 const newestFirst = <T extends { created_at: string }>(list: readonly T[]) => [...list].sort((a, b) => at(b) - at(a));
+
+/**
+ * The answers that say something new about a student: the first try at each question, then a repeat only once a
+ * review gap has passed. The gaps grow like the review schedule's and start over after a miss. Oldest first.
+ */
+export function freshTries(list: readonly LearnAttempt[]): LearnAttempt[] {
+  const next = new Map<string, { step: number; due: number }>();
+  return [...list].sort((a, b) => at(a) - at(b)).filter((a) => {
+    const t = at(a);
+    const { step, due } = next.get(a.question_id) ?? { step: 0, due: -Infinity };
+    const counts = t >= due;
+    const wait = (k: number) => next.set(a.question_id, { step: k, due: addDays(t, REVIEW_INTERVALS[k] ?? 1) });
+    if (!a.correct) wait(0);
+    else if (counts) wait(a.confidence === 1 ? step : Math.min(step + 1, REVIEW_INTERVALS.length - 1));
+    return counts;
+  });
+}
 
 // ---------------------------------------------------------------- confidence and mistakes
 
@@ -158,6 +179,7 @@ export type TopicMastery = {
   level: MasteryLevel;
   /** 0–100: recent answers count most, hard ones more than easy ones, and thin data is pulled toward 50. */
   score: number;
+  /** Fresh tries only (see freshTries), like the score. */
   answered: number;
   right: number;
   lastAt: number | null;
@@ -181,12 +203,13 @@ function masteryScore(items: readonly LearnAttempt[]) {
 export const RATED_AT = 5;
 export const MASTERED_ANSWERS = 10;
 
+/** `score` is the rounded one students see, so the level always matches the number beside it. */
 function levelFor(score: number, items: readonly LearnAttempt[]): MasteryLevel {
   if (items.length === 0) return "new";
   if (items.length < RATED_AT) return "started";
   const recentRight = items.slice(0, 5).filter((a) => a.correct).length;
-  if (items.length >= MASTERED_ANSWERS && score >= 0.8 && recentRight >= 4) return "mastered";
-  if (score >= 0.6) return "proficient";
+  if (items.length >= MASTERED_ANSWERS && score >= 80 && recentRight >= 4) return "mastered";
+  if (score >= 60) return "proficient";
   return "learning";
 }
 
@@ -202,6 +225,7 @@ const topicKey = (subject: string, topic: string) => `${subject}|${topic}`;
 /** Every topic in TOPICS (plus any other topic a student has answered), in subject order. */
 export function topicMastery(list: readonly LearnAttempt[]): TopicMastery[] {
   const groups = new Map<string, LearnAttempt[]>();
+  const fresh = new Set(freshTries(list));
   for (const a of newestFirst(list)) {
     if (!a.subject || !a.topic) continue;
     const k = topicKey(a.subject, a.topic);
@@ -214,10 +238,11 @@ export function topicMastery(list: readonly LearnAttempt[]): TopicMastery[] {
     return SUBJECTS.some((s) => s.id === subject) ? [{ subject: subject as Subject, topic }] : [];
   });
   return [...known, ...extra].map(({ subject, topic }) => {
-    const items = groups.get(topicKey(subject, topic)) ?? [];
-    const score = masteryScore(items);
-    const first = items[0];
-    return { subject, topic, level: levelFor(score, items), score: Math.round(score * 100), answered: items.length, right: items.filter((a) => a.correct).length, lastAt: first ? at(first) : null };
+    const all = groups.get(topicKey(subject, topic)) ?? [];
+    const items = all.filter((a) => fresh.has(a));
+    const score = Math.round(masteryScore(items) * 100);
+    const first = all[0];
+    return { subject, topic, level: levelFor(score, items), score, answered: items.length, right: items.filter((a) => a.correct).length, lastAt: first ? at(first) : null };
   });
 }
 
@@ -271,12 +296,14 @@ const ESTIMATE_WINDOW = 80;
 export type SectionEstimate = { subject: Subject; label: string; score: number; low: number; high: number; answered: number };
 
 /**
- * A practice-based estimate per section from the latest answers, weighing how hard each
+ * A practice-based estimate per section from the latest fresh tries, weighing how hard each
  * question was, with a range that narrows as answers pile up. Not an official ACT score.
  */
-export function sectionEstimates(list: readonly LearnAttempt[]): SectionEstimate[] {
+export const sectionEstimates = (list: readonly LearnAttempt[]) => estimatesFrom(freshTries(list));
+
+function estimatesFrom(fresh: readonly LearnAttempt[]): SectionEstimate[] {
   return SUBJECTS.flatMap((s) => {
-    const items = newestFirst(list.filter((a) => a.subject === s.id)).slice(0, ESTIMATE_WINDOW);
+    const items = newestFirst(fresh.filter((a) => a.subject === s.id)).slice(0, ESTIMATE_WINDOW);
     if (items.length < MIN_FOR_ESTIMATE) return [];
     const { theta, se } = ability(items.map((a, k) => ({ correct: a.correct, difficulty: a.difficulty, w: 0.98 ** k })));
     return [{ subject: s.id, label: s.label, score: abilityToScale(theta), low: abilityToScale(theta - se), high: abilityToScale(theta + se), answered: items.length }];
@@ -292,21 +319,36 @@ export function compositeEstimate(sections: readonly SectionEstimate[]) {
 }
 
 /**
+ * The number a finished test ended with. A quick check's is the estimate as it stood after its last answer,
+ * so every page shows the same one. Longer tests and one-section diagnostics keep their own score.
+ */
+export function testScore(t: { id: string; type: string; subject: string | null; finished_at: string | null; score_json: unknown }, rows: readonly (AttemptRow & { session_id?: string | null })[]) {
+  const saved = t.score_json as { composite?: number | null; sections?: { score: number }[] } | null;
+  if (t.subject) return saved?.sections?.[0]?.score ?? null;
+  if (t.type !== "diagnostic") return saved?.composite ?? null;
+  const own = rows.filter((r) => r.session_id === t.id).map((r) => Date.parse(r.created_at));
+  const end = own.length ? Math.max(...own) : Date.parse(t.finished_at ?? "");
+  return compositeEstimate(sectionEstimates(learnAttempts(rows.filter((r) => Date.parse(r.created_at) <= end))))?.score ?? null;
+}
+
+/**
  * How many questions the quick check asks per section. A student who has started but has no composite yet
  * gets only what's missing for one; everyone else gets the full check.
  */
 export function quickCheckNeeds(list: readonly LearnAttempt[], science: boolean): Record<Subject, number> {
-  const missing = (id: string) => Math.max(0, MIN_FOR_ESTIMATE - list.filter((a) => a.subject === id).length);
+  const fresh = freshTries(list);
+  const missing = (id: string) => Math.max(0, MIN_FOR_ESTIMATE - fresh.filter((a) => a.subject === id).length);
   const topUp = list.length > 0 && COMPOSITE_SECTIONS.some((id) => missing(id) > 0);
   return Object.fromEntries(SUBJECTS.map((s) => [s.id, !topUp ? MIN_FOR_ESTIMATE : COMPOSITE_SECTIONS.includes(s.id) || science ? missing(s.id) : 0])) as Record<Subject, number>;
 }
 
 /** Estimates as they stood at the end of each of the last `weeks` weeks, oldest first. */
 export function estimateHistory(list: readonly LearnAttempt[], weeks = 8, now = Date.now()) {
-  const end = startOfDay(now) + DAY;
+  const end = addDays(now, 1);
+  const fresh = freshTries(list);
   return Array.from({ length: weeks }, (_, k) => {
-    const cutoff = end - (weeks - 1 - k) * 7 * DAY;
-    const sections = sectionEstimates(list.filter((a) => at(a) < cutoff));
+    const cutoff = addDays(end, -(weeks - 1 - k) * 7);
+    const sections = estimatesFrom(fresh.filter((a) => at(a) < cutoff));
     return { end: cutoff - 1, sections, composite: compositeEstimate(sections) };
   });
 }
@@ -576,7 +618,7 @@ export function stepUp<Q extends PlanQuestion>(list: readonly Q[], i: number, po
 /** Distinct local days with practice among the last `days`, today included. */
 export function activeDays(list: readonly { created_at: string }[], days = 7, now = Date.now()) {
   const from = addDays(now, -(days - 1));
-  return new Set(list.filter((a) => at(a) >= from).map((a) => startOfDay(at(a)))).size;
+  return new Set(list.filter((a) => at(a) >= from).map((a) => dayNumber(a.created_at))).size;
 }
 
 /** Minutes spent on questions over the last `days` days, from recorded time per question. */

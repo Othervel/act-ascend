@@ -25,7 +25,7 @@ export function EstimateTrend({ history, goal }: { history: ReturnType<typeof es
       <PillTabs label="Score to show" value={series} onChange={setSeries} options={[{ value: "composite", label: "Composite" }, ...SUBJECTS.map((s) => ({ value: s.id, label: s.label }))]} />
       {have.length === 0 ? (
         <p className="py-6 text-sm text-muted-foreground">
-          {series === "composite" ? `No composite estimate yet. It needs ${MIN_FOR_ESTIMATE} answers each in English, Math and Reading.` : `No ${name} estimate yet. It needs ${MIN_FOR_ESTIMATE} ${name} answers.`}
+          {series === "composite" ? `No composite estimate yet. It needs ${MIN_FOR_ESTIMATE} different questions each in English, Math and Reading.` : `No ${name} estimate yet. It needs ${MIN_FOR_ESTIMATE} different ${name} questions.`}
         </p>
       ) : (
         <figure>
