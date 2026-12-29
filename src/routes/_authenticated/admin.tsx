@@ -19,6 +19,7 @@ import { periodTrend } from "@/lib/trend";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { APP_NAME, SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
+import { LEDGES } from "@/content/climb";
 import { allRows, isAdminQuery, questionCountsQuery } from "@/lib/queries";
 import { IMPORT_COLUMNS, QuestionDraft, firstIssue, parseImport } from "@/lib/question-import";
 import { cn } from "@/lib/utils";
@@ -92,6 +93,7 @@ function Stats() {
         </div>
       )}
       <TrapStats />
+      <GameStats />
       {!site.isError && <DailyActive />}
       {!site.isError && <DailyTrends />}
       <Panel>
@@ -613,6 +615,30 @@ function TrapStats() {
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[["Played", plays, `${q.data[0]?.plays ?? 0} today`], ["Shared", shares, plays ? `1 in ${shares ? Math.round(plays / shares) : "–"} players. Aim for 1 in 20` : ""], ["Came from a share", visits, shares ? `${(visits / shares).toFixed(1)} per share` : ""], ["Tapped the quick check", starts, plays ? `${Math.round((starts / plays) * 100)}% of players` : ""]].map(([t, n, note]) => <li key={t} className="rounded-2xl bg-secondary p-4"><p className="text-sm text-muted-foreground">{t}</p><p className="text-3xl font-bold tabular-nums">{n}</p><p className="text-xs text-muted-foreground">{note}</p></li>)}
       </ul>
+    </Panel>
+  );
+}
+
+type GameReport = { games: { game: string; plays: number; shares: number; visits: number; starts: number }[]; ledges: { ledge: number; passed: number; fell: number }[]; types: { type: string; n: number }[] };
+const GAME_NAMES: Record<string, string> = { climb: "The Climb", bait: "Set a Trap", type: "ACT types", unofficial: "Unofficial ACT" };
+
+/** The other games over the last 30 days, and the ledges that get the most people: those make the next videos. */
+function GameStats() {
+  const q = useQuery({ queryKey: ["game-report"], retry: false, queryFn: async () => { const { data, error } = await supabase.rpc("game_report"); if (error) throw error; return data as GameReport; } });
+  if (!q.data) return null;
+  const { games, ledges, types } = q.data;
+  const worst = ledges.filter((l) => l.passed + l.fell >= 20).map((l) => ({ ...l, pct: Math.round((l.fell / (l.passed + l.fell)) * 100) })).sort((a, b) => b.pct - a.pct).slice(0, 5);
+  return (
+    <Panel>
+      <h2 className="text-lg font-semibold">Games, last 30 days</h2>
+      {games.length === 0 ? <p className="mt-2 text-muted-foreground">Nobody has played yet.</p> : (
+        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[34rem] text-left tabular-nums [&_td]:pr-4">
+          <thead className="text-sm text-muted-foreground"><tr>{["Game", "Played", "Shared", "Friends who came", "Tapped sign up"].map((h) => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}</tr></thead>
+          <tbody>{games.map((g) => <tr key={g.game} className="border-t border-border"><th className="py-2 pr-4 font-semibold">{GAME_NAMES[g.game] ?? g.game}</th><td>{g.plays}</td><td>{g.shares}{g.plays > 0 && <span className="text-sm text-muted-foreground"> · {Math.round((g.shares / g.plays) * 100)}%</span>}</td><td>{g.visits}</td><td>{g.starts}</td></tr>)}</tbody>
+        </table></div>
+      )}
+      {worst.length > 0 && <><h3 className="mt-5 font-semibold">Ledges that get the most people</h3><ul className="mt-2 grid gap-1">{worst.map((l) => <li key={l.ledge}><span className="font-semibold tabular-nums">{l.pct}%</span> <span className="text-muted-foreground">Ledge {l.ledge}: {LEDGES[l.ledge - 1]?.question}</span></li>)}</ul></>}
+      {types.length > 0 && <p className="mt-5 text-muted-foreground"><span className="font-semibold text-foreground">Types so far:</span> {types.map((t) => `${t.type} ${t.n}`).join(", ")}</p>}
     </Panel>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { BarChart3, Printer, Shapes, Skull, BookOpen, Bookmark, ClipboardCheck, History, Layers, LayoutGrid, Map, MessagesSquare, Moon, PenLine, PlayCircle, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2, UserRound } from "lucide-react";
+import { BarChart3, Gamepad2, Printer, Shapes, Skull, BookOpen, Bookmark, ClipboardCheck, History, Layers, LayoutGrid, Map, MessagesSquare, Moon, PenLine, PlayCircle, RotateCcw, Settings, Shield, Sigma, Target, Timer, Volume2, UserRound } from "lucide-react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SUBJECTS, TOPICS, subjectLabel } from "@/config/app";
@@ -63,6 +63,7 @@ export function QuickSearch({ open, onOpenChange, isAdmin, onTimer }: { open: bo
               <CommandItem value="page lessons videos study tools" onSelect={run(() => navigate({ to: "/tools", search: { tool: "lessons" } }))}><PlayCircle />Lessons</CommandItem>
               <CommandItem value="page name that move kind of problem game" onSelect={run(() => navigate({ to: "/moves" }))}><Shapes />Name That Move</CommandItem>
               <CommandItem value="page paper pack print reviews" onSelect={run(() => navigate({ to: "/paper" }))}><Printer />Paper pack</CommandItem>
+              <CommandItem value="page games play friends climb act type set a trap unofficial" onSelect={run(() => navigate({ to: "/play" }))}><Gamepad2 />Games</CommandItem>
               <CommandItem value="page trap of the day" onSelect={run(() => navigate({ to: "/trap" }))}><Skull />Trap of the Day</CommandItem>
               {talk && <CommandItem value="page act talk discussion" onSelect={run(() => navigate({ to: "/talk" }))}><MessagesSquare />ACT Talk</CommandItem>}
               {isAdmin && <CommandItem value="page admin" onSelect={run(() => navigate({ to: "/admin" }))}><Shield />Admin</CommandItem>}

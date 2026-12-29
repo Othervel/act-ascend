@@ -40,7 +40,7 @@ function Page() {
             <li>Which hours you had the site open, so we can count how many students are active.</li>
             <li>If you use ACT Talk: your nickname, posts and replies, the posts you mark as helpful and the ones you report.</li>
             <li>In the week before your test: our estimate of your score. If you choose to add your real score afterward, we keep it next to our estimate.</li>
-            <li>Trap of the Day needs no account. We count how many people picked each answer, shared it or tapped through. To stop repeat answers we keep a scrambled device and network code for up to two days. It can't be turned back into who you are.</li>
+            <li>Trap of the Day and the other games need no account. We count how many people played, picked each answer, got each type, shared or tapped through. A link you send holds a random code, so we can count how many people slipped on the same ledge or fell for your trap. Those counts are kept for up to 60 days, with no names. To stop repeat answers we keep a scrambled device and network code for up to two days. It can't be turned back into who you are.</li>
             <li>Feedback you send us, and an email address if you choose to add one.</li>
           </ul>
           <p>Settings such as dark mode, text size and sound stay on your own device and are not sent to us.</p>
@@ -48,7 +48,7 @@ function Page() {
           <h2>What we don't do</h2>
           <ul>
             <li>We don't sell your data or show ads.</li>
-            <li>We don't use analytics, ad trackers or tracking cookies. The only browser storage we use keeps you signed in and remembers your settings, unfinished practice, flashcards and Trap of the Day answers.</li>
+            <li>We don't use analytics, ad trackers or tracking cookies. The only browser storage we use keeps you signed in and remembers your settings, unfinished practice, flashcards and how your games went.</li>
             <li>We don't use your data to train AI.</li>
           </ul>
 

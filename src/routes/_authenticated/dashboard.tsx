@@ -11,6 +11,7 @@ import { LEVEL_TONE, WeaknessRadar } from "@/components/act/WeaknessRadar";
 import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { EstimateTrend } from "@/components/act/EstimateTrend";
 import { ScoreGuess } from "@/components/act/ScoreGuess";
+import { TypeCard } from "@/components/act/TypeCard";
 import { WhyNumber } from "@/components/act/WhyNumber";
 import { Badges } from "@/components/act/Badges";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
@@ -120,6 +121,7 @@ function Dashboard() {
               </div>
               <ScoreGuess userId={user.id} testDate={profile.data?.test_date ?? null} estimate={m.composite} />
               {daily}
+              <TypeCard learn={learn} />
               {!detailed && (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
                   <WeekPanel learn={learn} week={m.week} goal={goal} />

@@ -49,6 +49,12 @@ To make someone an admin:
 insert into public.user_roles (user_id, role) values ('<user uuid>', 'admin');
 ```
 
+`supabase/games-update.sql` is migrations 0012 to 0016 in one file for the SQL Editor. It skips whatever has already been run.
+
+The games at `/play` need no account and work without the database; it only adds the counts. Their questions and words are in
+`src/content/` (`climb.ts`, `baits.ts`, `act-types.ts`, `confessions.ts`), the pencil is drawn in `src/lib/pencil.ts`, and
+`bun scripts/game-images.ts` redraws the link previews in `public/og/` after either changes. Admin shows what gets shared.
+
 Database rules (who can read what, ACT Talk's filter, the limits) are tested with `sh supabase/tests/run.sh`, which needs
 Postgres installed and never touches the real database.
 

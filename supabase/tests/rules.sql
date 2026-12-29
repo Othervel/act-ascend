@@ -95,4 +95,34 @@ select pg_temp.ok('no future day counted', not exists (select 1 from trap_picks 
 insert into auth.users (id, email) select gen_random_uuid(), 'r' || k || '@x.com' from generate_series(1, 57) k;
 insert into score_guesses (user_id, test_date, estimate, low, high, real_score, real_at) select id, '2026-10-01', 24, 22, 26, 25, now() from auth.users where email like 'r%';
 select pg_temp.ok('report counts in tens', (guess_report()->>'students')::int = 50 and (guess_report()->>'average_miss')::numeric = 1);
+-- Games, signed out
+set role anon; set request.uid = '';
+select pg_temp.ok('a chain nobody fell on', chain_see('aaaaaaaaaa') is null);
+select pg_temp.ok('first on the chain', chain_move('aaaaaaaaaa', 'fell', '00000000-0000-0000-0000-0000000000d1')::text = '{"people" : 1, "saved" : false}');
+select chain_move('aaaaaaaaaa', 'fell', '00000000-0000-0000-0000-0000000000d1');
+select pg_temp.ok('one device falls once', chain_move('aaaaaaaaaa', 'fell', '00000000-0000-0000-0000-0000000000d2')->>'people' = '2');
+select pg_temp.ok('climbing back alone leaves the rest', chain_move('aaaaaaaaaa', 'left', '00000000-0000-0000-0000-0000000000d1')::text = '{"people" : 1, "saved" : false}');
+select pg_temp.ok('a friend pulls everyone up', chain_move('aaaaaaaaaa', 'beat', '00000000-0000-0000-0000-0000000000d3')->>'saved' = 'true');
+select pg_temp.ok('nobody joins a saved chain', chain_move('aaaaaaaaaa', 'fell', '00000000-0000-0000-0000-0000000000d4')->>'people' = '1');
+select chain_move('bbbbbbbbbb', 'fell', '00000000-0000-0000-0000-0000000000d1');
+select pg_temp.ok('the last one off closes the chain', chain_move('bbbbbbbbbb', 'left', '00000000-0000-0000-0000-0000000000d1')::text = '{"people" : 0, "saved" : true}');
+select pg_temp.ok('bad chain codes are ignored', chain_move('<script>', 'fell', gen_random_uuid()) is null and chain_move('cccccccccc', 'nope', gen_random_uuid()) is null);
+select climb_step(1, k <= 20, gen_random_uuid()) from generate_series(1, 49) k;
+select pg_temp.ok('no percent under 50', climb_step(1, true, null) is null);
+select pg_temp.ok('percent who fall at 50', climb_step(1, false, '00000000-0000-0000-0000-0000000000d1') = 40);
+select pg_temp.ok('one try per ledge per device', climb_step(1, true, '00000000-0000-0000-0000-0000000000d1') = 40);
+select climb_step(31, true, gen_random_uuid());
+select bait_try('dddddddddd', k <= 2, gen_random_uuid()) from generate_series(1, 5) k;
+select pg_temp.ok('trap counts', (select tries = 5 and caught = 2 from bait_counts(array['dddddddddd', 'eeeeeeeeee'])) and (select count(*) from bait_counts(array['eeeeeeeeee'])) = 0);
+select type_count(case when k <= 10 then 'HMMM' else 'ZOOM' end, gen_random_uuid()) from generate_series(1, 50) k;
+select pg_temp.ok('percent with a type', type_count('HMMM', null) = 20 and type_count('NOPE', gen_random_uuid()) is null);
+select game_event('climb', 'share', '00000000-0000-0000-0000-0000000000d1') from generate_series(1, 5);
+select game_event('chess', 'share', gen_random_uuid());
+select pg_temp.fails('reading chains directly', $$select * from chains$$);
+select pg_temp.fails('writing counts directly', $$insert into game_events values (current_date, 'climb', 'play', 9999)$$);
+select pg_temp.fails('calling the limiter directly', $$select game_once('x', gen_random_uuid(), 1)$$);
+select pg_temp.fails('the games report signed out', $$select game_report()$$);
+reset role;
+select pg_temp.ok('events count once', (select n from game_events) = 1);
+select pg_temp.ok('no ledge past the top', not exists (select 1 from climb_ledges where ledge > 30));
 \echo All database rules hold.

@@ -567,6 +567,14 @@ export type Database = {
         Args: { q: string }
         Returns: { id: string; parent_id: string | null; kind: string; body: string; status: string; nickname: string; helper: boolean; mine: boolean; helped: number; i_helped: boolean; created_at: string }[]
       }
+      chain_see: { Args: { chain: string }; Returns: Json }
+      chain_move: { Args: { chain: string; how: string; device: string }; Returns: Json }
+      climb_step: { Args: { step: number; fell: boolean; device: string }; Returns: number }
+      bait_try: { Args: { bait: string; got: boolean; device: string }; Returns: undefined }
+      bait_counts: { Args: { codes: string[] }; Returns: { code: string; tries: number; caught: number }[] }
+      type_count: { Args: { kind: string; device: string }; Returns: number }
+      game_event: { Args: { game: string; kind: string; device: string }; Returns: undefined }
+      game_report: { Args: never; Returns: Json }
       trap_answer: { Args: { d: string; pick: number; device: string }; Returns: Json }
       trap_event: { Args: { kind: string; device: string }; Returns: undefined }
       trap_report: { Args: never; Returns: { day: string; plays: number; shares: number; visits: number; starts: number }[] }
