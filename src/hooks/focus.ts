@@ -6,6 +6,12 @@ import { useRef } from "react";
  */
 export const focusOnMount = (el: HTMLElement | null) => el?.focus({ preventScroll: true });
 
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Use as a `ref` on a result that lands below the screen: brings it into view. */
+export const showOnMount = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "center", behavior: calm() ? "auto" : "smooth" });
+/** After a tap that swaps what's on screen: puts the top of the element with this id back at the top. */
+export const bringUp = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView?.({ block: "start", behavior: calm() ? "auto" : "smooth" }));
+
 /** For a dialog opened without a Radix trigger: spread on its content so focus goes back to where it was on close. */
 export function useReturnFocus() {
   const from = useRef<Element | null>(null);

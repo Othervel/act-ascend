@@ -16,14 +16,19 @@ import { Route as ActMathFormulasRouteImport } from './routes/act-math-formulas'
 import { Route as ActStudyPlanRouteImport } from './routes/act-study-plan'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ClassRouteImport } from './routes/class'
+import { Route as ClimbRouteImport } from './routes/climb'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HowCloseRouteImport } from './routes/how-close'
+import { Route as PlayRouteImport } from './routes/play'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SchoolsRouteImport } from './routes/schools'
+import { Route as SetATrapRouteImport } from './routes/set-a-trap'
 import { Route as StopEmailsRouteImport } from './routes/stop-emails'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrapRouteImport } from './routes/trap'
+import { Route as TypeRouteImport } from './routes/type'
+import { Route as UnofficialRouteImport } from './routes/unofficial'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAnalyticsRouteImport } from './routes/_authenticated/analytics'
 import { Route as AuthenticatedBookmarksRouteImport } from './routes/_authenticated/bookmarks'
@@ -76,6 +81,11 @@ const ClassRoute = ClassRouteImport.update({
   path: '/class',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClimbRoute = ClimbRouteImport.update({
+  id: '/climb',
+  path: '/climb',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FaqRoute = FaqRouteImport.update({
   id: '/faq',
   path: '/faq',
@@ -84,6 +94,11 @@ const FaqRoute = FaqRouteImport.update({
 const HowCloseRoute = HowCloseRouteImport.update({
   id: '/how-close',
   path: '/how-close',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlayRoute = PlayRouteImport.update({
+  id: '/play',
+  path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -101,6 +116,11 @@ const SchoolsRoute = SchoolsRouteImport.update({
   path: '/schools',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetATrapRoute = SetATrapRouteImport.update({
+  id: '/set-a-trap',
+  path: '/set-a-trap',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StopEmailsRoute = StopEmailsRouteImport.update({
   id: '/stop-emails',
   path: '/stop-emails',
@@ -114,6 +134,16 @@ const TermsRoute = TermsRouteImport.update({
 const TrapRoute = TrapRouteImport.update({
   id: '/trap',
   path: '/trap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TypeRoute = TypeRouteImport.update({
+  id: '/type',
+  path: '/type',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UnofficialRoute = UnofficialRouteImport.update({
+  id: '/unofficial',
+  path: '/unofficial',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -212,14 +242,19 @@ export interface FileRoutesByFullPath {
   '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
   '/class': typeof ClassRoute
+  '/climb': typeof ClimbRoute
   '/faq': typeof FaqRoute
   '/how-close': typeof HowCloseRoute
+  '/play': typeof PlayRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
+  '/set-a-trap': typeof SetATrapRoute
   '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
   '/trap': typeof TrapRoute
+  '/type': typeof TypeRoute
+  '/unofficial': typeof UnofficialRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/bookmarks': typeof AuthenticatedBookmarksRoute
@@ -245,14 +280,19 @@ export interface FileRoutesByTo {
   '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
   '/class': typeof ClassRoute
+  '/climb': typeof ClimbRoute
   '/faq': typeof FaqRoute
   '/how-close': typeof HowCloseRoute
+  '/play': typeof PlayRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
+  '/set-a-trap': typeof SetATrapRoute
   '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
   '/trap': typeof TrapRoute
+  '/type': typeof TypeRoute
+  '/unofficial': typeof UnofficialRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/analytics': typeof AuthenticatedAnalyticsRoute
   '/bookmarks': typeof AuthenticatedBookmarksRoute
@@ -280,14 +320,19 @@ export interface FileRoutesById {
   '/act-study-plan': typeof ActStudyPlanRoute
   '/auth': typeof AuthRoute
   '/class': typeof ClassRoute
+  '/climb': typeof ClimbRoute
   '/faq': typeof FaqRoute
   '/how-close': typeof HowCloseRoute
+  '/play': typeof PlayRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/schools': typeof SchoolsRoute
+  '/set-a-trap': typeof SetATrapRoute
   '/stop-emails': typeof StopEmailsRoute
   '/terms': typeof TermsRoute
   '/trap': typeof TrapRoute
+  '/type': typeof TypeRoute
+  '/unofficial': typeof UnofficialRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/analytics': typeof AuthenticatedAnalyticsRoute
   '/_authenticated/bookmarks': typeof AuthenticatedBookmarksRoute
@@ -315,14 +360,19 @@ export interface FileRouteTypes {
     | '/act-study-plan'
     | '/auth'
     | '/class'
+    | '/climb'
     | '/faq'
     | '/how-close'
+    | '/play'
     | '/privacy'
     | '/reset-password'
     | '/schools'
+    | '/set-a-trap'
     | '/stop-emails'
     | '/terms'
     | '/trap'
+    | '/type'
+    | '/unofficial'
     | '/admin'
     | '/analytics'
     | '/bookmarks'
@@ -348,14 +398,19 @@ export interface FileRouteTypes {
     | '/act-study-plan'
     | '/auth'
     | '/class'
+    | '/climb'
     | '/faq'
     | '/how-close'
+    | '/play'
     | '/privacy'
     | '/reset-password'
     | '/schools'
+    | '/set-a-trap'
     | '/stop-emails'
     | '/terms'
     | '/trap'
+    | '/type'
+    | '/unofficial'
     | '/admin'
     | '/analytics'
     | '/bookmarks'
@@ -382,14 +437,19 @@ export interface FileRouteTypes {
     | '/act-study-plan'
     | '/auth'
     | '/class'
+    | '/climb'
     | '/faq'
     | '/how-close'
+    | '/play'
     | '/privacy'
     | '/reset-password'
     | '/schools'
+    | '/set-a-trap'
     | '/stop-emails'
     | '/terms'
     | '/trap'
+    | '/type'
+    | '/unofficial'
     | '/_authenticated/admin'
     | '/_authenticated/analytics'
     | '/_authenticated/bookmarks'
@@ -417,14 +477,19 @@ export interface RootRouteChildren {
   ActStudyPlanRoute: typeof ActStudyPlanRoute
   AuthRoute: typeof AuthRoute
   ClassRoute: typeof ClassRoute
+  ClimbRoute: typeof ClimbRoute
   FaqRoute: typeof FaqRoute
   HowCloseRoute: typeof HowCloseRoute
+  PlayRoute: typeof PlayRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SchoolsRoute: typeof SchoolsRoute
+  SetATrapRoute: typeof SetATrapRoute
   StopEmailsRoute: typeof StopEmailsRoute
   TermsRoute: typeof TermsRoute
   TrapRoute: typeof TrapRoute
+  TypeRoute: typeof TypeRoute
+  UnofficialRoute: typeof UnofficialRoute
   ActPracticeQuestionsSubjectRoute: typeof ActPracticeQuestionsSubjectRoute
 }
 
@@ -479,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ClassRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/climb': {
+      id: '/climb'
+      path: '/climb'
+      fullPath: '/climb'
+      preLoaderRoute: typeof ClimbRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/faq': {
       id: '/faq'
       path: '/faq'
@@ -491,6 +563,13 @@ declare module '@tanstack/react-router' {
       path: '/how-close'
       fullPath: '/how-close'
       preLoaderRoute: typeof HowCloseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/play': {
+      id: '/play'
+      path: '/play'
+      fullPath: '/play'
+      preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -514,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SchoolsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/set-a-trap': {
+      id: '/set-a-trap'
+      path: '/set-a-trap'
+      fullPath: '/set-a-trap'
+      preLoaderRoute: typeof SetATrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stop-emails': {
       id: '/stop-emails'
       path: '/stop-emails'
@@ -533,6 +619,20 @@ declare module '@tanstack/react-router' {
       path: '/trap'
       fullPath: '/trap'
       preLoaderRoute: typeof TrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/type': {
+      id: '/type'
+      path: '/type'
+      fullPath: '/type'
+      preLoaderRoute: typeof TypeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/unofficial': {
+      id: '/unofficial'
+      path: '/unofficial'
+      fullPath: '/unofficial'
+      preLoaderRoute: typeof UnofficialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -706,14 +806,19 @@ const rootRouteChildren: RootRouteChildren = {
   ActStudyPlanRoute: ActStudyPlanRoute,
   AuthRoute: AuthRoute,
   ClassRoute: ClassRoute,
+  ClimbRoute: ClimbRoute,
   FaqRoute: FaqRoute,
   HowCloseRoute: HowCloseRoute,
+  PlayRoute: PlayRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SchoolsRoute: SchoolsRoute,
+  SetATrapRoute: SetATrapRoute,
   StopEmailsRoute: StopEmailsRoute,
   TermsRoute: TermsRoute,
   TrapRoute: TrapRoute,
+  TypeRoute: TypeRoute,
+  UnofficialRoute: UnofficialRoute,
   ActPracticeQuestionsSubjectRoute: ActPracticeQuestionsSubjectRoute,
 }
 export const routeTree = rootRouteImport

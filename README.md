@@ -43,7 +43,7 @@ questions: paste it into the SQL editor and run it once (running it again adds n
 generated from `supabase/seeds/math-set-1.mjs`, which checks every answer; edit that file and run
 `node supabase/seeds/math-set-1.mjs` to regenerate.
 
-`0016_server_grading_and_limits.sql` (run `supabase/december-28-update.sql` first) moves grading into the
+`0017_server_grading_and_limits.sql` (run `supabase/games-update.sql` first) moves grading into the
 database: students can't read answer keys, and answers are saved only through `submit_answers`, which grades them
 and hands the key back (tests get keys only once the set is over, from `question_keys`). The app's save queue
 (`src/lib/save-queue.ts`) sends its answers there, with its own ids, so a resend still saves once. Mistake tags go
@@ -64,6 +64,12 @@ To make someone an admin:
 ```sql
 insert into public.user_roles (user_id, role) values ('<user uuid>', 'admin');
 ```
+
+`supabase/games-update.sql` is migrations 0012 to 0016 in one file for the SQL Editor. It skips whatever has already been run.
+
+The games at `/play` need no account and work without the database; it only adds the counts. Their questions and words are in
+`src/content/` (`climb.ts`, `baits.ts`, `act-types.ts`, `confessions.ts`), the pencil is drawn in `src/lib/pencil.ts`, and
+`bun scripts/game-images.ts` redraws the link previews in `public/og/` after either changes. Admin shows what gets shared.
 
 Database rules (who can read what, ACT Talk's filter, the limits) are tested with `sh supabase/tests/run.sh`, which needs
 Postgres installed and never touches the real database.

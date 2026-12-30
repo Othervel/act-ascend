@@ -1,13 +1,13 @@
 -- Security pass: the database grades answers, answer keys stay hidden until a student answers,
 -- profile fields have limits, and has_role only answers about yourself.
--- Run supabase/december-28-update.sql (migrations 0012 to 0015) first: this file needs their columns and replaces
+-- Run supabase/games-update.sql (migrations 0012 to 0016) first: this file needs their columns and replaces
 -- nothing they add. Apply together with the app release that saves answers through submit_answers and reads keys
 -- through question_keys: older app builds insert attempts directly and read correct_index, which this stops.
 
 -- One transaction: if any step fails nothing changes, so the old app keeps working and the file can be run again.
 begin;
 do $$ begin
-  if to_regclass('public.question_notes') is null then raise exception 'Run supabase/december-28-update.sql first, then this again.'; end if;
+  if to_regclass('public.chains') is null then raise exception 'Run supabase/games-update.sql first, then this again.'; end if;
 end $$;
 
 -- 1. Answer keys. Students read every question column except correct_index and explanation.
@@ -145,7 +145,7 @@ grant execute on function public.tag_mistake(uuid, text) to authenticated;
 revoke insert, update on public.attempts from authenticated;
 
 -- 3. Profile limits, matching the goals form. Clean existing rows first so the checks apply.
--- Names (80 characters) and the feedback and report limits come from the December 28 update.
+-- Names (80 characters) and the feedback and report limits come from the December 28 update (in supabase/games-update.sql).
 update public.profiles set daily_goal = least(greatest(daily_goal, 5), 200) where daily_goal not between 5 and 200;
 update public.profiles set test_date = null where test_date not between date '2020-01-01' and date '2035-12-31';
 update public.profiles set weak_sections = array(
