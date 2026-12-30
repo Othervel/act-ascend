@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TYPES } from "@/content/act-types";
+import { useAuth } from "@/hooks/use-auth";
 import { pencil, type Pose } from "@/lib/pencil";
 import { cn } from "@/lib/utils";
 
@@ -32,8 +33,10 @@ export function Choices({ choices, pick, right, trap, fresh, onPick }: { choices
 
 export const Pencil = ({ pose, body, className }: { pose: Pose; body?: string; className?: string }) => <img src={pencil(pose, body)} alt="" width={480} height={540} draggable={false} className={cn("h-auto select-none", className)} />;
 
-/** Where a game hands a visitor over to the real thing. */
+/** Where a game hands a visitor over to the real thing. Students who are signed in already have it. */
 export function StartCard({ title = "Which traps get you?", body = "The free quick check finds them and gives you an estimated ACT score.", onStart }: { title?: string; body?: string; onStart: () => void }) {
+  const { user } = useAuth();
+  if (user) return null;
   return (
     <section className="animate-rise mt-4 rounded-3xl bg-lime p-6 text-accent-foreground sm:p-8">
       <h2 className="display-wide text-2xl sm:text-3xl">{title}</h2>

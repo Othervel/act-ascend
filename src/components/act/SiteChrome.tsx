@@ -2,19 +2,23 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/act/Logo";
 import { APP_NAME } from "@/config/app";
+import { useAuth } from "@/hooks/use-auth";
 
 const LOGO_LINK = "rounded-full outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring";
 const FOOT_LINK = "inline-flex min-h-8 items-center rounded-full hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 /** Header for the public pages other than the landing page, on the landing page's container. */
 export function SiteHeader({ cta = "Start free" }: { cta?: string }) {
+  const { user } = useAuth();
   return (
     <header className="site-header mx-auto max-w-6xl py-5 print:hidden">
       <Link to="/" aria-label={`${APP_NAME} home`} className={LOGO_LINK}><Logo className="whitespace-nowrap text-lg" /></Link>
       <div className="flex items-center gap-1 sm:gap-2">
         <Button asChild variant="ghost" className="hidden rounded-full sm:inline-flex"><Link to="/schools">For schools</Link></Button>
-        <Button asChild variant="ghost" className="rounded-full"><Link to="/auth">Sign in</Link></Button>
-        <Button asChild className="rounded-full"><Link to="/auth" search={{ mode: "signup" }}>{cta}</Link></Button>
+        {user ? <Button asChild className="rounded-full"><Link to="/dashboard">Dashboard</Link></Button> : <>
+          <Button asChild variant="ghost" className="rounded-full"><Link to="/auth">Sign in</Link></Button>
+          <Button asChild className="rounded-full"><Link to="/auth" search={{ mode: "signup" }}>{cta}</Link></Button>
+        </>}
       </div>
     </header>
   );

@@ -9,6 +9,8 @@ import { practiceType, quickType } from "@/lib/act-type";
 import { baitChoices, baitLink, checkBait, isCode, keep, newCode, readBait, chainLink, savedClimb } from "@/lib/games";
 import type { LearnAttempt } from "@/lib/learning";
 
+let user: { id: string } | null = null;
+vi.mock("@/hooks/use-auth", () => ({ useAuth: () => ({ user, loading: false }) }));
 const chains = new Map<string, { people: number; saved: boolean }>();
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -30,7 +32,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
 }));
 vi.mock("@/lib/confetti", () => ({ confetti: () => undefined }));
 
-beforeEach(() => { search = {}; chains.clear(); localStorage.clear(); keep("climb:v1", null); });
+beforeEach(() => { user = null; search = {}; chains.clear(); localStorage.clear(); keep("climb:v1", null); });
 afterEach(cleanup);
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -211,6 +213,16 @@ describe("The Climb", () => {
     expect(await screen.findByText("You slipped too.")).toBeInTheDocument();
     expect(screen.queryByText(LEDGES[2]!.question)).toBeNull();
     expect(savedClimb()).toEqual({ at: 0, falls: 0 }); // Their own climb hasn't started.
+  });
+
+  it("shows students who are signed in the way back to their dashboard", async () => {
+    await open();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    cleanup();
+    user = { id: "u" };
+    await open();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
   });
 
   it("starts over when what's saved makes no sense", () => {
