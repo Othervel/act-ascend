@@ -547,10 +547,10 @@ function ThisWeek({ tasks, attempts, goal, science }: { tasks: RoadTask[] | unde
         <div className="mt-4 grid grid-cols-1 items-center gap-3 rounded-2xl bg-secondary p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <p className="font-semibold">{next.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{info.minutes} min. {info.why}</p>
+            <p className="mt-1 text-sm text-muted-foreground"><Clock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" />{info.minutes > 0 && `${info.minutes} min. `}{info.why}</p>
           </div>
           <Button asChild className="rounded-full">
-            <Link to="/practice/session" search={taskSearch(next)}>Start</Link>
+            {next.type === "own" ? <Link to="/roadmap">Tick it off</Link> : <Link to="/practice/session" search={taskSearch(next)}>Start</Link>}
           </Button>
         </div>
       ) : items.length > 0 ? (

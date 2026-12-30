@@ -49,6 +49,13 @@ To make someone an admin:
 insert into public.user_roles (user_id, role) values ('<user uuid>', 'admin');
 ```
 
+"Use my study guide" on the Roadmap is being tested and shows only to accounts switched on for it. In the SQL editor, with
+the tester's email (they then sign out and back in):
+
+```sql
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"study_guide": true}' where email = '<tester email>';
+```
+
 `supabase/games-update.sql` is migrations 0012 to 0016 in one file for the SQL Editor. It skips whatever has already been run.
 
 The games at `/play` need no account and work without the database; it only adds the counts. Their questions and words are in
