@@ -146,3 +146,27 @@ it("starts exactly as many passage questions as the button says", async () => {
   db.questions = Array.from({ length: 26 }, (_, k) => question(k, { subject: "english", passage_id: `p${k % 2}` }));
   for (const count of [5, 10, 20]) expect((await loadSession(set({ subject: "english", count }), "u1", new QueryClient())).questions).toHaveLength(count);
 });
+
+it("answers from the whiteboard, flips to the answer key, and comes back on the next question", async () => {
+  open(set());
+  await screen.findByText("one");
+  expect(screen.queryByRole("group", { name: "Whiteboard" })).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "Whiteboard" }));
+  screen.getByRole("group", { name: "Whiteboard" });
+  pick("two");
+  fireEvent.click(screen.getByRole("button", { name: "Sure" }));
+  await screen.findByText("Correct.");
+  expect(screen.getByRole("tab", { name: "Answer key" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("group", { name: "Whiteboard" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(await screen.findByRole("group", { name: "Whiteboard" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
+  expect(within(screen.getByRole("dialog")).getByRole("list", { name: "Answer choices" })).toBeInTheDocument();
+});
+
+it("has no whiteboard outside math", async () => {
+  db.questions = [question(1, { subject: "english" })];
+  open(set({ subject: "english" }));
+  await screen.findByText("one");
+  expect(screen.queryByRole("tab", { name: "Whiteboard" })).toBeNull();
+});
