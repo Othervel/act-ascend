@@ -58,6 +58,16 @@ describe("study guide", () => {
     expect(one.tasks.filter((t) => t.week === 1 && t.type === "practice")).toHaveLength(2); // One set and one timed set, not the same set twice.
     expect(new Set(plan("Science").tasks.map((t) => t.topic).filter(Boolean)).size).toBe(4);
   });
+  it("keeps a detailed list's own lines, in order, under its section headings", () => {
+    const text = "1. ACT Math\n\n* FOIL\n* Slope Calculation\n* Triangle Inequality\n* Equation of a Circle\n* Something Unheard Of\n* Unit Circle\n* Weakest Topics Review\n* Full Timed ACT Math Practice\n\n2. ACT English\n\n* Commas\n* Verb Tense\n* Sequence and Time Transitions\n* Main Purpose\n\n4. ACT Science (Optional)\n\n* Interpreting Bar Graphs";
+    const p = plan(text, 2);
+    const guide = p.tasks.filter((t) => t.week === 1 && t.type === "practice");
+    expect(guide.map((t) => t.title)).toEqual(["Algebra: FOIL, Slope Calculation", "Geometry: Triangle Inequality, Equation of a Circle, Something Unheard Of", "Trigonometry: Unit Circle", "Full Timed ACT Math Practice", "Punctuation: Commas", "Grammar and Usage: Verb Tense", "Organization: Sequence and Time Transitions", "Rhetorical Skills: Main Purpose"]);
+    expect(taskSearch(guide[3]!)).toMatchObject({ subject: "math", topic: "all", count: 45, mode: "timed" });
+    expect([p.unmatched, p.skippedScience]).toEqual([0, true]);
+    const taking = planFromGuide(text, { weeks: 2, ranked, science: true, now });
+    expect([taking.skippedScience, taking.tasks.some((t) => t.title === "Data Interpretation: Interpreting Bar Graphs")]).toEqual([false, true]);
+  });
   it("finds nothing in text with no ACT topics", () => {
     expect(plan("").kind).toBe("none");
     expect(plan("Buy milk\nCall grandma").kind).toBe("none");

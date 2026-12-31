@@ -1,4 +1,4 @@
-import { TOPICS, type Subject } from "@/config/app";
+import { SUBJECTS, TOPICS, subjectLabel, type Subject } from "@/config/app";
 import { MATH_FORMULAS } from "@/config/formulas";
 import { GRAMMAR_RULES } from "@/config/grammar";
 import { COMPOSITE_SECTIONS, takesScience } from "./sections";
@@ -32,6 +32,8 @@ export function rankTopics(attempts: { topic?: string | null; correct: boolean }
 
 /** Marks a timed task by its title, the only free text a saved task has. taskSearch looks for the word "timed". */
 const TIMED = "Timed: ";
+
+const sectionOf = (topic: string | null | undefined) => SUBJECTS.find((s) => s.id === topic);
 
 /** `perWeek` (normally two) weakest-topic sets, a timed set and a review each week; full tests at the midpoint (6+ weeks) and the week before the last, leaving time to review them. */
 export function buildRoadmap(weeks: number, topics: string[], perWeek = 2): PlanTask[] {
@@ -94,7 +96,8 @@ export function phaseFor(week: number, weeks: number): Phase {
 
 export const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
 
-export const taskMinutes = (type: string, science = false) => (type === "own" ? 0 : type === "full_test" ? (science ? 165 : 125) : type === "review" ? 20 : 15);
+/** A practice task whose topic is a whole section ("math") is that section at full length. */
+export const taskMinutes = (type: string, science = false, topic: string | null = null) => sectionOf(topic)?.minutes ?? (type === "own" ? 0 : type === "full_test" ? (science ? 165 : 125) : type === "review" ? 20 : 15);
 
 /**
  * Theme, phase, minutes and a score checkpoint stepping evenly from `start` (the estimate when the plan began) up to `goal`.
@@ -105,7 +108,7 @@ export function weekDetails(tasks: TaskLike[], start: number | null, goal: numbe
   const total = weeks.length;
   return weeks.map((week, i) => {
     const items = tasks.filter((t) => t.week === week);
-    const topics = [...new Set(items.filter((t) => t.type === "practice" && t.topic).map((t) => t.topic as string))].slice(0, 2);
+    const topics = [...new Set(items.filter((t) => t.type === "practice" && t.topic).map((t) => subjectLabel(t.topic as string)))].slice(0, 2);
     const met = start === null || goal === null || (now ? now.score >= goal : start >= goal);
     const step = met ? null : Math.round(start + (Math.max(0, goal - start) * (i + 1)) / total);
     const checkpoint = step === null || goal === null ? null : now && week >= now.week ? Math.min(goal, Math.max(step, now.score + 1)) : Math.min(goal, step);
@@ -114,13 +117,15 @@ export function weekDetails(tasks: TaskLike[], start: number | null, goal: numbe
       phase: phaseFor(i + 1, total),
       theme: i === total - 1 && !items.some((t) => t.type === "full_test") ? "Review and rest" : topics.join(" + ") || (items.some((t) => t.type === "own") ? "Your own plan" : items.some((t) => t.type === "full_test") ? "Full test and review" : "Review"),
       checkpoint,
-      minutes: items.reduce((n, t) => n + taskMinutes(t.type, science), 0),
+      minutes: items.reduce((n, t) => n + taskMinutes(t.type, science, t.topic), 0),
     };
   });
 }
 
 export function taskDetail(task: TaskLike, attempts: { topic?: string | null; correct: boolean }[], science = false): TaskDetail {
-  const minutes = taskMinutes(task.type, science);
+  const minutes = taskMinutes(task.type, science, task.topic);
+  const section = sectionOf(task.topic);
+  if (section) return { minutes, why: `The whole ${section.label} section on the clock.`, reviewFirst: null };
   if (task.type === "full_test") return { minutes, why: `A timed run of English, Math${science ? ", Reading and Science" : " and Reading"} to check your score.`, reviewFirst: null };
   if (task.type === "own") return { minutes, why: "From your study guide. Tick it off when it's done.", reviewFirst: null };
   if (task.type !== "practice" || !task.topic) return { minutes, why: "Redo what you missed so the same mistakes don't come back.", reviewFirst: null };
@@ -149,15 +154,15 @@ function guideDay(title: string, weekStart: Date, start: Date) {
 
 /**
  * Suggested date for a task. A day named by the student's study guide wins. Week 1 starts the day the plan was built. Other tasks go two days apart in the
- * order they were planned (`index` counts the week's tasks that aren't full tests); full tests go on that week's Saturday,
+ * order they were planned (`index` counts the week's tasks that aren't full tests, `count` is how many; over four, they share the seven days); full tests go on that week's Saturday,
  * at least five days before the real test so there is time to review and rest.
  */
-export function taskDate(start: Date, week: number, type: string, index: number, testDate?: string | null, title = "") {
+export function taskDate(start: Date, week: number, type: string, index: number, testDate?: string | null, title = "", count = 4) {
   let d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + (week - 1) * 7);
   const given = guideDay(title, d, start);
   if (given) d = given;
   else if (type === "full_test") d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
-  else d.setDate(d.getDate() + Math.min(index * 2, 6));
+  else d.setDate(d.getDate() + (count > 4 ? Math.min(Math.floor((index * 7) / count), 6) : Math.min(index * 2, 6)));
   if (testDate) {
     const t = new Date(testDate + "T00:00:00");
     const before = (days: number) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - days);
@@ -185,6 +190,8 @@ export function currentWeek(tasks: { week: number; created_at: string }[], now =
 /** Practice-session search params that start a roadmap task. */
 export function taskSearch(t: { type: string; topic: string | null; title?: string }) {
   const base = { topic: "all", difficulty: "mixed", count: 10 };
+  const section = sectionOf(t.topic);
+  if (section) return { ...base, subject: section.id, count: section.questions, mode: "timed" };
   return t.type === "practice" && t.topic
     ? { ...base, subject: topicSubject(t.topic) ?? "all", topic: t.topic, mode: /\btimed\b/i.test(t.title ?? "") ? "timed" : "untimed" }
     : { ...base, subject: "all", mode: t.type === "full_test" ? "full_test" : "missed" };

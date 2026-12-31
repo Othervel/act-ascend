@@ -108,7 +108,10 @@ function Roadmap() {
   const details = weekDetails(list, startingEstimate(learn, startedAt), goal, science, estimate === null ? null : { week: thisWeek, score: estimate });
   const detailOf = (w: number) => details.find((d) => d.week === w);
   const start = new Date(startedAt);
-  const dateOf = (t: Task) => taskDate(start, t.week, t.type, list.filter((x) => x.week === t.week && x.type !== "full_test").indexOf(t), profile.data?.test_date, t.title);
+  const dateOf = (t: Task) => {
+    const sets = list.filter((x) => x.week === t.week && x.type !== "full_test");
+    return taskDate(start, t.week, t.type, sets.indexOf(t), profile.data?.test_date, t.title, sets.length);
+  };
   const taskInfo = new globalThis.Map(list.map((t) => [t.id, { ...taskDetail(t, learn, science), date: shortDate(dateOf(t)) }]));
   const now = details.find((d) => d.week === thisWeek);
   const nowTasks = list.filter((t) => t.week === thisWeek);

@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { subjectLabel } from "@/config/app";
 import { savePlan } from "@/lib/build-plan";
 import { GUIDE_MAX, planFromGuide } from "@/lib/guide";
 import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { planWeeks, rankTopics } from "@/lib/roadmap";
+import { takesScience } from "@/lib/sections";
 import { play } from "@/lib/sfx";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
 
@@ -43,7 +45,7 @@ function GuideForm({ userId, replacing, onSaved }: { userId: string; replacing: 
   const plan = useMemo(() => {
     const answers = (attempts ?? []).map((a) => ({ topic: a.questions?.topic ?? null, correct: a.correct }));
     // Science is always ranked here: a guide that asks for it means the student takes it.
-    return planFromGuide(guide, { weeks, ranked: rankTopics(answers, [...new Set([...(profile?.weak_sections ?? []), "science"])]) });
+    return planFromGuide(guide, { weeks, ranked: rankTopics(answers, [...new Set([...(profile?.weak_sections ?? []), "science"])]), science: takesScience(profile?.weak_sections) });
   }, [guide, weeks, attempts, profile]);
 
   const save = useMutation({
@@ -52,9 +54,12 @@ function GuideForm({ userId, replacing, onSaved }: { userId: string; replacing: 
     onError: () => toast.error("Couldn't build your plan. Please try again."),
   });
 
+  const perWeek = Math.round(plan.tasks.length / Math.max(1, plan.weeks));
   const notes = [
     plan.kind === "schedule" && "We kept your schedule and added a weekly review where it had none.",
     plan.kind === "topics" && `We spread these topics over ${weeks} ${weeks === 1 ? "week" : "weeks"}, with reviews and full tests.`,
+    perWeek > 8 && `That's about ${perWeek} tasks a week.${profile?.test_date ? "" : " Add your test date in Settings to spread them out."}`,
+    plan.skippedScience && "Science is marked optional, so we left it out. Taking it? Pick Science in Settings, then come back.",
     plan.past > 0 && `${plan.past} ${plan.past === 1 ? "line is" : "lines are"} dated before today, so we left ${plan.past === 1 ? "it" : "them"} out.`,
     plan.unmatched > 0 && `${plan.unmatched} ${plan.unmatched === 1 ? "line didn't" : "lines didn't"} name a topic we have practice for.`,
     profile?.test_date && plan.kind === "schedule" && plan.weeks > weeks && `This runs ${plan.weeks} weeks, but your test is in ${weeks}. Shorten it, or check your test date in Settings.`,
@@ -83,7 +88,7 @@ function GuideForm({ userId, replacing, onSaved }: { userId: string; replacing: 
                 {plan.tasks.filter((t) => t.week === w).map((t, k) => (
                   <li key={k} className="flex justify-between gap-3">
                     <span className="min-w-0 break-words">{t.title}</span>
-                    <span className="shrink-0 text-muted-foreground">{t.type === "own" ? "To tick off" : t.type === "full_test" ? "Full test" : t.type === "review" ? "Review" : t.topic}</span>
+                    <span className="shrink-0 text-muted-foreground">{t.type === "own" ? "To tick off" : t.type === "full_test" ? "Full test" : t.type === "review" ? "Review" : t.topic && !t.title.startsWith(t.topic) ? subjectLabel(t.topic) : null}</span>
                   </li>
                 ))}
               </ul>
