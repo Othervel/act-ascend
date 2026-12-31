@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { SlideMark, Tilt } from "@/components/act/ui";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
 import { SUBJECTS, type Subject } from "@/config/app";
+import { pencil } from "@/lib/pencil";
+import { sparkOnMount } from "@/lib/spark";
 
 /* Elevation profile: the ACT's 1–36 scale as a mountain the score climbs over the weeks to test day. */
 const W = 640, H = 440, PAD_L = 44, PAD_B = 40, TOP = 24;
@@ -150,7 +152,7 @@ export function TryQuestion({ cta }: { cta: React.ReactNode }) {
                 aria-disabled={done} // Not `disabled`: that would drop keyboard focus from the choice just made.
                 onClick={() => { if (!done) setPick(k); }}
                 className={cn(
-                  "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left font-medium transition-[background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default",
+                  "relative flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left font-medium transition-[background-color,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default",
                   !done && "bg-secondary hover:bg-lime hover:text-accent-foreground active:scale-[.98]",
                   done && isAnswer && "animate-pop bg-lime text-accent-foreground",
                   done && isPick && !isAnswer && "animate-shake bg-destructive/15",
@@ -159,7 +161,7 @@ export function TryQuestion({ cta }: { cta: React.ReactNode }) {
               >
                 <span className="font-display font-bold">{"ABCD"[k]}</span>
                 <span className="flex-1">{c}</span>
-                {done && isAnswer && <Check className="h-5 w-5" aria-hidden="true" />}
+                {done && isAnswer && <Check ref={right ? sparkOnMount : undefined} className="h-5 w-5" aria-hidden="true" />}
                 {done && isPick && !isAnswer && <XIcon className="h-5 w-5" aria-hidden="true" />}
               </button>
             </li>
@@ -180,6 +182,44 @@ export function TryQuestion({ cta }: { cta: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+/** Loads the scroll motion once the page works. Reduced motion never downloads it. */
+export function useLandingScroll() {
+  const root = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) return;
+    let stop: (() => void) | undefined, gone = false;
+    // Without it the page is simply still.
+    import("@/lib/landing-scroll").then((m) => { if (!gone && root.current) stop = m.landingScroll(root.current); }, () => undefined);
+    return () => { gone = true; stop?.(); };
+  }, [reduce]);
+  return root;
+}
+
+/* The hero's ridge again, now with somebody on it. `stops` are where the three steps sit. */
+const TRAILS = [
+  { media: "(min-width: 768px)", show: "hidden md:block", w: 1112, h: 330, size: 104, stops: [[24, 296], [405, 214], [786, 124]], line: "M24 296L100 276L160 288L250 240L320 252L405 214L480 192L548 206L640 154L704 166L786 124L866 104L928 118L1050 78" },
+  { media: "(max-width: 767.98px)", show: "md:hidden", w: 360, h: 230, size: 84, stops: [[14, 212], [118, 170], [224, 124]], line: "M14 212L42 202L62 208L92 180L118 170L146 156L164 162L196 130L224 124L250 108L268 114L300 88" },
+] as const;
+
+/** A pencil climbing to the flag. Its arms and legs are black ink, so dark mode puts the sky behind it. As HTML it has already made it; landing-scroll.ts ties the climb to the scroll. */
+export function Trail() {
+  return TRAILS.map((t) => {
+    const [x, y] = t.line.slice(t.line.lastIndexOf("L") + 1).split(" ").map(Number) as [number, number];
+    return (
+      <svg key={t.media} data-trail={t.media} viewBox={`0 0 ${t.w} ${t.h}`} className={cn("mt-6 h-auto w-full overflow-visible dark:rounded-3xl dark:bg-[#bfe3ff] dark:p-5 dark:[--background:#fff] dark:[--foreground:#141414]", t.show)} aria-hidden="true">
+        <path d={`${t.line}H${t.w}V${t.h}H${t.stops[0][0]}Z`} className="fill-foreground/[.04]" />
+        <path d={t.line} fill="none" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 9" className="stroke-foreground/40" />
+        <path data-trail-line d={t.line} pathLength={1} fill="none" strokeWidth="5" strokeLinejoin="round" className="stroke-foreground" />
+        <path d={`M${x} ${y}H${t.w}`} strokeWidth="5" className="stroke-foreground" />
+        <path d={`M${x + 22} ${y - 2}v-62l34 9-34 9`} className="fill-lime stroke-foreground" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        {t.stops.map(([cx, cy]) => <circle key={cx} data-stop cx={cx} cy={cy} r="8" strokeWidth="3" className="fill-lime stroke-foreground transition-[fill] duration-200 data-[ahead]:fill-background" />)}
+        <g data-walker transform={`translate(${x} ${y})`}><image href={pencil("up")} x={-t.size / 2} y={-t.size * 1.06} width={t.size} height={t.size * 1.125} /></g>
+      </svg>
+    );
+  });
 }
 
 /** A statement whose words darken one by one as it scrolls through the screen. */

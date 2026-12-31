@@ -7,6 +7,7 @@ import { QuickSearch } from "./QuickSearch";
 import { StudyTimer } from "./StudyTimer";
 import { THEMES, useTheme } from "@/lib/theme";
 import { LogoMark } from "./Logo";
+import { SlideMark } from "./ui";
 import { APP_NAME } from "@/config/app";
 import { DonateDialog, FeedbackDialog } from "./SupportDialogs";
 import { useTalkMe } from "@/lib/talk";
@@ -15,8 +16,8 @@ import { cn } from "@/lib/utils";
 
 // Below xl the rail is icons only and shrinks on short screens; from xl it is a labeled sidebar.
 const SIDE_BUTTON = "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:scale-90 motion-reduce:active:scale-100 max-lg:[@media(max-height:56rem)]:h-10 max-lg:[@media(max-height:56rem)]:w-10 lg:h-9 lg:w-9 lg:rounded-xl";
-const SIDE_LINK = "flex h-12 w-12 shrink-0 items-center justify-center gap-3 rounded-2xl text-sm font-medium text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:scale-95 motion-reduce:active:scale-100 max-lg:[@media(max-height:56rem)]:h-10 max-lg:[@media(max-height:56rem)]:w-10 lg:h-10 lg:w-full lg:justify-start lg:rounded-xl lg:px-3";
-const ON = "bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:text-sidebar-primary-foreground";
+const SIDE_LINK = "relative isolate flex h-12 w-12 shrink-0 items-center justify-center gap-3 rounded-2xl text-sm font-medium text-sidebar-foreground transition-[color,background-color,transform] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:scale-95 motion-reduce:active:scale-100 max-lg:[@media(max-height:56rem)]:h-10 max-lg:[@media(max-height:56rem)]:w-10 lg:h-10 lg:w-full lg:justify-start lg:rounded-xl lg:px-3";
+const ON = "text-sidebar-primary-foreground hover:bg-transparent hover:text-sidebar-primary-foreground";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutGrid },
@@ -89,6 +90,7 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
         <nav aria-label="Main" className="mt-8 flex flex-1 flex-col items-center gap-2 max-lg:[@media(max-height:56rem)]:mt-4 max-lg:[@media(max-height:56rem)]:gap-1 lg:mt-4 lg:items-stretch lg:gap-0.5">
           {nav.map((n) => (
             <Link key={n.to} to={n.to} title={n.label} className={cn(SIDE_LINK, active(n.to) && ON)}>
+              {active(n.to) && <SlideMark group="side-nav" className="bg-sidebar-primary" />}
               <n.icon className="h-5 w-5 shrink-0 lg:h-[1.125rem] lg:w-[1.125rem]" aria-hidden="true" />
               <span className="sr-only lg:not-sr-only">{n.label}</span>
             </Link>
@@ -115,12 +117,14 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
       <Drawer open={more} onOpenChange={setMore}>
         <nav aria-label="Main" className="app-nav fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 gap-0.5 rounded-3xl bg-sidebar p-1 md:hidden">
           {nav.filter((n) => BAR.includes(n.to)).map((n) => (
-            <Link key={n.to} to={n.to} className={cn(BAR_ITEM, active(n.to) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+            <Link key={n.to} to={n.to} className={cn(BAR_ITEM, active(n.to) && "text-sidebar-primary-foreground")}>
+              {active(n.to) && <SlideMark group="bar-nav" className="bg-sidebar-primary" />}
               <n.icon className="h-5 w-5" aria-hidden="true" />
               <span className="max-w-full truncate px-0.5">{n.label}</span>
             </Link>
           ))}
-          <DrawerTrigger className={cn(BAR_ITEM, extra.some((n) => active(n.to)) && "bg-sidebar-primary text-sidebar-primary-foreground")}>
+          <DrawerTrigger className={cn(BAR_ITEM, extra.some((n) => active(n.to)) && "text-sidebar-primary-foreground")}>
+            {extra.some((n) => active(n.to)) && <SlideMark group="bar-nav" className="bg-sidebar-primary" />}
             <Menu className="h-5 w-5" aria-hidden="true" />More
           </DrawerTrigger>
         </nav>
@@ -154,4 +158,4 @@ export function AppShell({ children, initials, isAdmin }: { children: ReactNode;
   );
 }
 
-const BAR_ITEM = "flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[1.25rem] text-[0.6875rem] font-medium leading-none text-sidebar-foreground transition-transform active:scale-95 motion-reduce:active:scale-100";
+const BAR_ITEM = "relative isolate flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[1.25rem] text-[0.6875rem] font-medium leading-none text-sidebar-foreground transition-transform active:scale-95 motion-reduce:active:scale-100";
