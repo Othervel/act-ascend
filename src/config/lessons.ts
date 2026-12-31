@@ -4,9 +4,9 @@ import type { Subject } from "@/config/app";
  * YouTube lessons shown in practice, the roadmap and Study tools. Embedding uses YouTube's own player, which
  * credits and links the channel. `topic` matches a TOPICS name and `skills` match the `skill` on questions;
  * leave both out for a whole-section overview. Summaries are our own words, so students who can't play the
- * video still get the lesson.
+ * video still get the lesson. `when` narrows a lesson to questions whose text it matches, for skills that cover several rules.
  */
-export type Lesson = { youtubeId: string; title: string; subject: Subject; topic?: string; skills?: string[]; summary: string[] };
+export type Lesson = { youtubeId: string; title: string; subject: Subject; topic?: string; skills?: string[]; when?: RegExp; summary: string[] };
 
 const lesson = (subject: Subject, topic: string, skills: string[] | undefined, youtubeId: string, title: string, summary: string[]): Lesson => ({ subject, topic, ...(skills && { skills }), youtubeId, title, summary });
 const math = (topic: string, skills: string[], id: string, title: string, summary: string[]) => lesson("math", topic, skills, id, title, summary);
@@ -67,11 +67,11 @@ export const LESSONS: Lesson[] = [
     "To solve for one letter in a formula, treat every other letter as a number and isolate the one you want.",
     "Check by plugging your answer back into the original equation.",
   ]),
-  math("Algebra", ["Inequalities", "Graphing Inequalities", "Absolute Value"], "5BdHT60StHM", "Solving absolute value inequalities (and vs or)", [
+  { ...math("Algebra", ["Absolute Value", "Absolute Value Inequalities", "Inequalities"], "5BdHT60StHM", "Solving absolute value inequalities (and vs or)", [
     "Solve an inequality like an equation, but flip the sign when you multiply or divide by a negative.",
     "|x| < a means -a < x < a (an \"and\" between two bounds). |x| > a means x < -a or x > a (an \"or\").",
     "On a number line, use an open circle for < or > and a closed circle for ≤ or ≥.",
-  ]),
+  ]), when: /\|/ },
   math("Algebra", ["Systems of Equations", "Mixture Problems", "Rate Problems"], "cBGkbg7Bw5w", "Systems of equations word problems", [
     "Name one variable per unknown, then write one equation per fact in the problem.",
     "Use substitution when a variable is already alone; use elimination when coefficients line up.",
@@ -82,7 +82,7 @@ export const LESSONS: Lesson[] = [
     "You get a quadratic in one variable. Its solutions are the x-values where the graphs cross.",
     "A line can meet a parabola in 0, 1 or 2 points, so check how many solutions make sense.",
   ]),
-  math("Algebra", ["Slope", "Perpendicular Lines", "Linear Models", "Coordinate Plane"], "FQFoXyiYizk", "ACT Math: slope and linear equations", [
+  math("Algebra", ["Slope", "Perpendicular Lines", "Linear Models", "Linear Functions", "Coordinate Plane"], "FQFoXyiYizk", "ACT Math: slope and linear equations", [
     "Slope is rise over run: (y₂ − y₁) / (x₂ − x₁).",
     "In y = mx + b, m is the slope and b is the y-intercept. Rewrite other forms into this one.",
     "Parallel lines share a slope. Perpendicular slopes are negative reciprocals, like 2 and −1/2.",
@@ -109,8 +109,25 @@ export const LESSONS: Lesson[] = [
     "Check each answer: throw out any that makes a denominator zero.",
   ]),
 
+  math("Algebra", ["Inequalities", "Linear Inequalities", "Graphing Inequalities"], "rIl2USa8XPY", "How to solve linear inequalities", [
+    "Solve it like an equation, but flip the sign when you multiply or divide by a negative.",
+    "For a compound inequality like −3 < 2x + 1 ≤ 9, do the same step to all three parts.",
+    "On a number line, use an open circle for < or > and a closed circle for ≤ or ≥.",
+    "\"At most\" means ≤ and \"at least\" means ≥. In word problems, check whether to round up or down.",
+  ]),
+  math("Algebra", ["Discriminant"], "k-TDe0OP2XY", "Number of solutions using the discriminant", [
+    "For ax² + bx + c = 0, the discriminant is b² − 4ac.",
+    "Positive means two real solutions, zero means one and negative means none.",
+    "If the question asks for an unknown like k, write b² − 4ac with k in it, then solve the inequality.",
+  ]),
+  math("Algebra", ["Factor Theorem"], "KVoqJ2NJJEE", "Remainder theorem and factor theorem practice", [
+    "If x − c is a factor of a polynomial, plugging in c gives 0.",
+    "To find a missing coefficient, plug in c, set the result equal to 0 and solve.",
+    "When you divide by x − c, the remainder is the value you get by plugging in c.",
+  ]),
+
   // Math: Functions
-  math("Functions", ["Composition", "Evaluating Functions"], "ZFPkQkURSxk", "Composite functions", [
+  math("Functions", ["Composition", "Composite Functions", "Evaluating Functions", "Function Evaluation"], "ZFPkQkURSxk", "Composite functions", [
     "f(3) means replace every x in f with 3.",
     "f(g(x)) works from the inside out: find g(x) first, then put that result into f.",
     "f(g(x)) and g(f(x)) are usually different, so read the order carefully.",
@@ -120,7 +137,7 @@ export const LESSONS: Lesson[] = [
     "To find an inverse, swap x and y, then solve for y.",
     "An inverse undoes the function, so its domain and range are the original's range and domain.",
   ]),
-  math("Functions", ["Exponential Equations", "Exponential Functions", "Exponential Growth", "Exponential Models"], "Te5gnUWf1r8", "Exponential growth and decay word problems", [
+  math("Functions", ["Exponential Functions", "Exponential Growth", "Exponential Models"], "Te5gnUWf1r8", "Exponential growth and decay word problems", [
     "Exponential models look like y = a(1 + r)ᵗ: a is the starting amount and r is the percent change per period.",
     "Growth uses 1 + r (like 1.05 for 5%). Decay uses 1 − r (like 0.8 for a 20% drop).",
     "If the change happens more than once per year, adjust the exponent to match the number of periods.",
@@ -135,39 +152,60 @@ export const LESSONS: Lesson[] = [
     "Geometric sequences multiply by the same number each time: aₙ = a₁ · rⁿ⁻¹.",
     "Check the differences first; if they aren't constant, check the ratios.",
   ]),
-  math("Functions", ["Transformations", "Quadratic Graphs", "Quadratic Models"], "gMAJWLCZ-ww", "Function transformations explained", [
+  math("Functions", ["Transformations", "Quadratic Graphs"], "gMAJWLCZ-ww", "Function transformations explained", [
     "f(x) + k moves the graph up k; f(x − h) moves it right h (the sign inside is the opposite of the move).",
     "−f(x) flips over the x-axis; f(−x) flips over the y-axis. a·f(x) stretches it when a > 1.",
     "In vertex form y = a(x − h)² + k, the vertex is (h, k) and a sets the width and direction.",
   ]),
 
+  math("Functions", ["Piecewise Functions", "Reading Graphs"], "DLaVrLSM4iw", "Piecewise functions from equations and graphs", [
+    "Check which condition your x fits, then use only that rule.",
+    "At a boundary, use the rule whose sign includes it (≤ or ≥).",
+    "To read f(3) from a graph, go to x = 3 and read the height of the graph there.",
+  ]),
+  math("Functions", ["Quadratic Models"], "tf4gMKgiGr8", "Maximum height of a ball: quadratic word problem", [
+    "The highest or lowest point of a parabola is its vertex, at x = −b / 2a.",
+    "That x is the time. Plug it back into the equation to get the height.",
+    "Read carefully whether the question wants when it happens or how high it gets.",
+  ]),
+  math("Functions", ["Rational Functions"], "73jE1aqEtCM", "Holes and vertical asymptotes of rational functions", [
+    "Factor the top and the bottom first.",
+    "A factor that cancels makes a hole, not an asymptote.",
+    "Set what's left of the bottom equal to zero to find the vertical asymptotes.",
+  ]),
+  math("Functions", ["Rates from Graphs"], "_4Ht5qeLqmk", "Rate of change from a time-distance graph", [
+    "On a distance-time graph, speed is the slope: change in distance over change in time.",
+    "A flat part means stopped.",
+    "Average speed is the total distance divided by the total time, stops included.",
+  ]),
+
   // Math: Geometry
-  math("Geometry", ["Angles", "Angles & Lines", "Polygons", "Circles & Polygons"], "Ac6Nsi_iy54", "ACT Geometry: parallel lines with a transversal", [
+  math("Geometry", ["Angles", "Angles & Lines"], "Ac6Nsi_iy54", "ACT Geometry: parallel lines with a transversal", [
     "A transversal across parallel lines makes only two angle sizes, and they add to 180°.",
     "Angles on a straight line add to 180°, and the angles in a triangle add to 180°.",
-    "A polygon with n sides has interior angles summing to (n − 2) × 180°.",
+    "Matching (corresponding) angles are equal, and so are alternate interior angles.",
   ]),
-  math("Geometry", ["Triangles", "Pythagorean Theorem", "Similar Triangles"], "4V9h8ELa4lc", "Angles, the Pythagorean theorem and similar triangles", [
+  math("Geometry", ["Triangles", "Pythagorean Theorem", "Similar Triangles", "3-D Figures"], "4V9h8ELa4lc", "Angles, the Pythagorean theorem and similar triangles", [
     "In a right triangle, a² + b² = c², where c is the side across from the right angle.",
     "Learn the common triples 3-4-5, 5-12-13 and 8-15-17 (and their multiples) to skip the math.",
     "Similar triangles have matching angles, so their sides are in the same ratio. Set up a proportion.",
   ]),
-  math("Geometry", ["Area", "Perimeter", "Perimeter & Area", "Composite Figures"], "ftVlHIEmTEA", "ACT Math: common area formulas", [
+  math("Geometry", ["Area", "Perimeter", "Perimeter & Area", "Composite Figures", "Composite Area"], "ftVlHIEmTEA", "ACT Math: common area formulas", [
     "Rectangle lw, triangle ½bh, trapezoid ½(b₁ + b₂)h, circle πr².",
     "Split an odd shape into rectangles and triangles, or subtract a cut-out from a bigger shape.",
     "Perimeter is the distance around; only count the outside edges.",
   ]),
-  math("Geometry", ["Volume", "3-D Figures"], "eBAq_caikJ4", "Surface area and volume review", [
+  math("Geometry", ["Volume", "Volume & Density"], "eBAq_caikJ4", "Surface area and volume review", [
     "Prisms and cylinders: volume = base area × height (cylinder πr²h).",
     "Cones and pyramids are one third of the matching prism: ⅓ × base area × height.",
     "Surface area is the total area of every face, so add up each face separately.",
   ]),
-  math("Geometry", ["Circles", "Arcs & Sectors"], "qFYSmNYFk1A", "ACT Math: sector area and arc length", [
+  math("Geometry", ["Arcs & Sectors", "Arc Length"], "qFYSmNYFk1A", "ACT Math: sector area and arc length", [
     "Circumference is 2πr and area is πr².",
     "An arc or sector is a fraction of the whole circle: central angle ÷ 360°.",
     "Arc length = (angle/360) × 2πr; sector area = (angle/360) × πr².",
   ]),
-  math("Geometry", ["Conic Sections"], "okysj7hEeB8", "ACT Geometry: equations of circles and ellipses", [
+  math("Geometry", ["Conic Sections", "Ellipses"], "okysj7hEeB8", "ACT Geometry: equations of circles and ellipses", [
     "A circle is (x − h)² + (y − k)² = r²: center (h, k), radius r (not r²).",
     "If the equation isn't in that form, complete the square for x and for y.",
     "An ellipse has different denominators under x and y; their square roots are the half-widths.",
@@ -178,8 +216,34 @@ export const LESSONS: Lesson[] = [
     "If you know a midpoint and one endpoint, work backward: the other endpoint is the same step past the midpoint.",
   ]),
 
+  math("Geometry", ["Circles"], "Fzaof9cX-PM", "Circles: area, circumference, arcs and inscribed angles", [
+    "Circumference is 2πr and area is πr². If you're given one, solve for r first.",
+    "An arc is a fraction of the circumference: central angle ÷ 360°.",
+    "An inscribed angle is half of the arc it opens to.",
+  ]),
+  math("Geometry", ["Chords", "Circles & Polygons"], "Bczg2VIDfhE", "Circles: chords, radius and diameter", [
+    "A radius drawn perpendicular to a chord cuts the chord in half.",
+    "That makes a right triangle: distance to the chord, half the chord, and the radius as the hypotenuse.",
+    "The diagonal of a square or rectangle inside a circle is the circle's diameter.",
+  ]),
+  math("Geometry", ["Tangents & Inscribed Angles"], "nd46bA9DKE0", "Central angles, inscribed angles, tangents and chords", [
+    "A tangent meets the radius at 90°, so look for a right triangle.",
+    "A central angle equals its arc. An inscribed angle is half of its arc.",
+    "Two inscribed angles that open to the same arc are equal.",
+  ]),
+  math("Geometry", ["Polygons"], "YccC1tEnkSM", "Interior angles of any polygon", [
+    "The interior angles of a polygon with n sides add to (n − 2) × 180°.",
+    "In a regular polygon every angle is equal, so divide that sum by n.",
+    "The exterior angles always add to 360°.",
+  ]),
+  math("Geometry", ["Rotations"], "NhtTKhP3d6s", "Rotations of 90, 180 and 270 degrees", [
+    "90° counterclockwise about the origin: (x, y) becomes (−y, x).",
+    "180°: (x, y) becomes (−x, −y).",
+    "90° clockwise: (x, y) becomes (y, −x). A quick sketch catches sign mistakes.",
+  ]),
+
   // Math: Trigonometry
-  math("Trigonometry", ["Right Triangle Trig", "Trig Identities"], "cVKe_Ih0Vtw", "Sin, cos and tan of right triangles (SOHCAHTOA)", [
+  math("Trigonometry", ["Right Triangle Trig", "Right Triangle Trigonometry"], "cVKe_Ih0Vtw", "Sin, cos and tan of right triangles (SOHCAHTOA)", [
     "SOH CAH TOA: sine = opposite/hypotenuse, cosine = adjacent/hypotenuse, tangent = opposite/adjacent.",
     "Label the sides from the angle you're given before picking a ratio.",
     "sin²θ + cos²θ = 1 and tan θ = sin θ / cos θ cover most identity questions.",
@@ -189,19 +253,65 @@ export const LESSONS: Lesson[] = [
     "30-60-90 sides are x, x√3, 2x. The shortest side is across from 30°.",
     "Find which side you know, solve for x, then scale the others.",
   ]),
-  math("Trigonometry", ["Law of Cosines", "Advanced Trigonometry"], "AcPbqw9qHvQ", "Law of sines and law of cosines", [
+  math("Trigonometry", ["Law of Cosines", "Law of Sines"], "AcPbqw9qHvQ", "Law of sines and law of cosines", [
     "Use these for triangles without a right angle. The ACT usually gives you the formula.",
     "Law of sines: a/sin A = b/sin B. Use it when you know an angle and the side across from it.",
     "Law of cosines: c² = a² + b² − 2ab cos C. Use it with two sides and the angle between them, or all three sides.",
   ]),
-  math("Trigonometry", ["Unit Circle", "Trig Graphs", "Graphs of Trig Functions"], "H0QveRy8OgY", "Trigonometric graphs and the unit circle", [
+  math("Trigonometry", ["Unit Circle", "Advanced Trigonometry"], "H0QveRy8OgY", "Trigonometric graphs and the unit circle", [
     "On the unit circle, a point at angle θ is (cos θ, sin θ).",
     "Know the signs by quadrant: all positive in I, sine in II, tangent in III, cosine in IV.",
     "For y = a sin(bx) + d, amplitude is |a|, period is 2π/b and d shifts the midline.",
   ]),
 
+  math("Trigonometry", ["Trig Graphs", "Graphs of Trig Functions"], "bm8oYKKlCXI", "How to graph sine and cosine functions", [
+    "In y = a sin(bx) + d, the amplitude is |a| and d moves the graph up or down.",
+    "The period is 2π/b, so sin(3x) repeats every 2π/3.",
+    "Sine starts at its middle height; cosine starts at its highest point.",
+  ]),
+  math("Trigonometry", ["Amplitude & Midline"], "_ZcGEwMOTDc", "Amplitude, period and midline from a graph", [
+    "The midline is halfway between the highest and lowest points: (max + min) / 2.",
+    "The amplitude is the distance from the midline to the top: (max − min) / 2.",
+    "The period is how far along x the graph goes before it repeats.",
+  ]),
+  math("Trigonometry", ["Sinusoidal Models"], "7q9eHwP2Smw", "Interpreting trig graphs in real situations", [
+    "The midline is the average level and the amplitude is how far it swings from there.",
+    "The period is the time for one full cycle. In the equation, b = 2π / period.",
+    "Check your equation with the starting value to choose between sine and cosine.",
+  ]),
+  math("Trigonometry", ["Trig Identities"], "35fxto48HZY", "Cofunction identities: examples and practice", [
+    "Sine and cosine swap for angles that add to 90°: sin(90° − θ) = cos θ.",
+    "The same works for tangent and cotangent.",
+    "In a right triangle, the sine of one acute angle is the cosine of the other.",
+  ]),
+  math("Trigonometry", ["Pythagorean Identity"], "EY7BZWqS0UM", "Pythagorean trig identities", [
+    "sin²θ + cos²θ = 1, so 1 − sin²θ = cos²θ and 1 − cos²θ = sin²θ.",
+    "Factor out a common number first: 3 − 3sin²θ = 3(1 − sin²θ) = 3cos²θ.",
+    "Then cancel what the top and bottom share.",
+  ]),
+  math("Trigonometry", ["Angle of Depression"], "7ONj6TKvi2g", "Angles of elevation and depression", [
+    "Both angles are measured from a horizontal line, never from the vertical.",
+    "The angle of depression from the top equals the angle of elevation from the bottom.",
+    "Draw the right triangle, label the sides, then pick sine, cosine or tangent.",
+  ]),
+  math("Trigonometry", ["Inverse Trig"], "OnLMQ1c8bGg", "Using trigonometry to find angles", [
+    "Use an inverse function when you know two sides and want the angle.",
+    "Pick the ratio first: if sin θ = 4/9, then θ = sin⁻¹(4/9).",
+    "sin⁻¹ means \"the angle whose sine is,\" not 1 / sin.",
+  ]),
+  math("Trigonometry", ["Area of a Triangle"], "_i9t-ldjG7o", "Area of a triangle with trigonometry", [
+    "With two sides and the angle between them, area = ½ab sin C.",
+    "The angle has to be the one between the two sides you use.",
+    "sin 30° = ½ comes up often, so know it by heart.",
+  ]),
+  math("Trigonometry", ["Trig Equations"], "hBk7OnEYPcw", "How to solve trigonometric equations", [
+    "Move everything to one side and factor. Don't divide by sin θ or cos θ, or you lose solutions.",
+    "Set each factor equal to zero and solve for the sine or cosine.",
+    "Use the unit circle to count every angle in the range you're given.",
+  ]),
+
   // Math: Number and Quantity
-  math("Number and Quantity", ["Percentages", "Percent Change", "Simple Interest", "Fractions & Percents"], "PR6RCtpMlEE", "ACT Math: percent problems", [
+  math("Number and Quantity", ["Percentages", "Percent Change", "Simple Interest", "Fractions & Percents", "Percents"], "PR6RCtpMlEE", "ACT Math: percent problems", [
     "\"Percent of\" means multiply: 30% of 80 is 0.3 × 80.",
     "Percent change = (new − old) / old. Always divide by the original amount.",
     "Simple interest is I = Prt. Two percent changes in a row don't add; multiply the factors instead.",
@@ -211,7 +321,7 @@ export const LESSONS: Lesson[] = [
     "A unit rate is an amount per one: divide the total by the number of units.",
     "Convert units by multiplying by fractions equal to 1, like 60 min / 1 hr, so units cancel.",
   ]),
-  math("Number and Quantity", ["Exponents", "Exponents & Radicals"], "KIxoYTYiZj0", "Mastering exponent and radical simplification", [
+  math("Number and Quantity", ["Exponents", "Exponents & Radicals", "Exponent Rules", "Rational Exponents"], "KIxoYTYiZj0", "Mastering exponent and radical simplification", [
     "Multiply same bases by adding exponents; divide by subtracting; raise a power by multiplying.",
     "x⁰ = 1, x⁻ⁿ = 1/xⁿ, and x^(1/n) is the nth root of x.",
     "Simplify radicals by pulling out perfect squares: √72 = √36 · √2 = 6√2.",
@@ -222,8 +332,30 @@ export const LESSONS: Lesson[] = [
     "To divide, multiply top and bottom by the conjugate (a + bi becomes a − bi).",
   ]),
 
+  math("Number and Quantity", ["Matrices", "Determinants"], "FNKj6N6pBgw", "ACT Math: multiplying matrices and determinants", [
+    "To multiply, go across a row of the first matrix and down a column of the second, then add the products.",
+    "The entry in row 2, column 1 uses row 2 of the first and column 1 of the second.",
+    "The determinant of a 2 × 2 matrix is ad − bc.",
+  ]),
+  math("Number and Quantity", ["Vectors"], "3Hv-7OOvdK0", "Vectors on the ACT", [
+    "Add vectors by adding matching parts: ⟨3, −2⟩ + ⟨2, 14⟩ = ⟨5, 12⟩.",
+    "Multiplying by a number multiplies both parts.",
+    "The length (magnitude) of ⟨a, b⟩ is √(a² + b²).",
+  ]),
+  math("Number and Quantity", ["Scientific Notation"], "yX6Mq9whsX0", "Scientific notation: multiplying and dividing", [
+    "Handle the front numbers and the powers of 10 separately.",
+    "Multiply powers of 10 by adding exponents; divide by subtracting them.",
+    "If the front number isn't between 1 and 10, move the decimal and adjust the exponent.",
+  ]),
+  math("Number and Quantity", ["Fractions", "Fractions & Decimals"], "GvLIEiqxS6s", "Fractions: add, subtract, multiply and divide", [
+    "To add or subtract, rewrite with a common denominator first.",
+    "To multiply, go straight across. To divide, flip the second fraction and multiply.",
+    "Turn mixed numbers into improper fractions before you multiply.",
+    "To turn a decimal into a fraction, write it over 10, 100 or 1,000 and simplify.",
+  ]),
+
   // Math: Statistics and Probability
-  math("Statistics and Probability", ["Probability", "Conditional Probability", "Sets & Venn Diagrams"], "ebhGxECUTXY", "Conditional probability: tables, trees and Venn diagrams", [
+  math("Statistics and Probability", ["Conditional Probability", "Sets & Venn Diagrams"], "ebhGxECUTXY", "Conditional probability: tables, trees and Venn diagrams", [
     "Probability = favorable outcomes / total outcomes.",
     "\"Given that\" shrinks the total to just that group: P(A | B) = P(A and B) / P(B).",
     "In a two-way table, find the row or column for the given condition and use its total as the denominator.",
@@ -233,7 +365,7 @@ export const LESSONS: Lesson[] = [
     "Use permutations when order matters (president, vice president) and combinations when it doesn't (a committee).",
     "nCr = n! / (r!(n − r)!). Your calculator has nPr and nCr buttons.",
   ]),
-  math("Statistics and Probability", ["Mean", "Mean & Median", "Mean & Standard Deviation", "Spread"], "hh-BTKjDhz4", "ACT Math: mean, median and mode", [
+  math("Statistics and Probability", ["Mean", "Averages", "Median", "Mean & Median", "Mean & Standard Deviation", "Spread"], "hh-BTKjDhz4", "ACT Math: mean, median and mode", [
     "Mean = sum ÷ count. If you know the mean and the count, you know the sum.",
     "Median is the middle value after sorting; with an even count, average the two middle ones.",
     "Standard deviation measures spread. Adding the same number to every value doesn't change it.",
@@ -254,13 +386,30 @@ export const LESSONS: Lesson[] = [
     "Expected value is a long-run average, so it doesn't have to be one of the possible outcomes.",
   ]),
 
+  math("Statistics and Probability", ["Probability"], "lWAdPyvm400", "Probability: independent and dependent events", [
+    "Probability = outcomes you want ÷ all possible outcomes.",
+    "For \"and,\" multiply. Without replacement, the second total is one smaller.",
+    "For \"not\" or \"at least one,\" find the opposite and subtract from 1.",
+    "Two dice have 36 outcomes. List the pairs that work.",
+  ]),
+  math("Statistics and Probability", ["Independence"], "sjnlPi_O9UU", "Independent events with two-way tables", [
+    "Two events are independent when one doesn't change the chance of the other.",
+    "Test it: P(A and B) should equal P(A) × P(B).",
+    "Or compare P(A | B) with P(A). If they match, the events are independent.",
+  ]),
+  math("Statistics and Probability", ["Residuals"], "pNQqKWkovbE", "Calculating a residual", [
+    "Residual = actual value − predicted value.",
+    "Get the predicted value by plugging x into the line of best fit.",
+    "A positive residual means the actual point sits above the line.",
+  ]),
+
   // English: Grammar and Usage
   english("Grammar and Usage", ["Subject-Verb Agreement"], "GbftslsNi1o", "ACT English: subject-verb agreement", [
     "Find the real subject and cross out phrases in between, like \"of the students\" or \"along with her friends.\"",
     "Singular subjects take singular verbs (the box of pens is), plural take plural (the boxes are).",
     "Each, every, everyone, neither and either are singular.",
   ]),
-  english("Grammar and Usage", ["Pronouns", "Pronoun Clarity"], "HC5GVNcKo2E", "Pronoun case", [
+  english("Grammar and Usage", ["Pronouns", "Pronoun Case"], "HC5GVNcKo2E", "Pronoun case", [
     "Use subject pronouns (I, he, she, they, who) for the doer and object pronouns (me, him, her, them, whom) after verbs and prepositions.",
     "With a pair like \"my friend and I,\" drop the other person and see which sounds right alone.",
     "A pronoun must clearly point to one noun and match it in number: \"the company\" is it, not they.",
@@ -270,10 +419,22 @@ export const LESSONS: Lesson[] = [
     "Look for time clues like \"yesterday,\" \"since 2010\" or \"by next year.\"",
     "After have, has or had use the past participle: \"had gone,\" never \"had went.\"",
   ]),
-  english("Grammar and Usage", ["Word Choice", "Idioms"], "C84qd1TPCZs", "ACT English: effective word choice and diction", [
+  english("Grammar and Usage", ["Word Choice", "Idioms", "Commonly Confused Words"], "C84qd1TPCZs", "ACT English: effective word choice and diction", [
     "Pick the word with the exact meaning the sentence needs, not just one that sounds formal.",
     "Watch commonly confused words: affect/effect, than/then, its/it's.",
     "Idiom questions test which preposition goes with a word, like \"capable of\" or \"different from.\"",
+  ]),
+
+  { ...english("Grammar and Usage", ["Pronouns", "Relative Pronouns"], "XPdr9W-V1zk", "ACT English: who, whom, that and which", [
+    "Use who for the person doing the action and whom for the person receiving it.",
+    "Try he or him in its place: he goes with who, him goes with whom.",
+    "Who is for people and which is for things. Whose shows possession.",
+    "\"Which\" with a comma adds extra information; \"that\" with no comma is needed for the meaning.",
+  ]), when: /\b(who|whom|which)\b/i },
+  english("Grammar and Usage", ["Pronoun Clarity", "Clarity"], "rFuswt2-j8A", "Vague pronoun reference", [
+    "Every it, they, this or which must point to one clear noun.",
+    "If two nouns could fit, replace the pronoun with the noun.",
+    "The clearest choice is often the one that names the thing.",
   ]),
 
   // English: Punctuation
@@ -287,10 +448,10 @@ export const LESSONS: Lesson[] = [
     "It can also separate list items that already contain commas.",
     "If either side can't stand alone as a sentence, a semicolon is wrong.",
   ]),
-  english("Punctuation", ["Colons", "Quotation Punctuation"], "du3GqalErEM", "ACT Grammar: colons and dashes", [
+  english("Punctuation", ["Colons", "Dashes"], "du3GqalErEM", "ACT Grammar: colons and dashes", [
     "A colon must follow a complete sentence and introduces a list, explanation or example.",
     "Dashes work like a pair of commas around extra information; don't mix a dash with a comma.",
-    "Commas and periods go inside quotation marks in American English.",
+    "A list or explanation that finishes the sentence can also follow a single dash.",
   ]),
   english("Punctuation", ["Apostrophes"], "My6oGvkHnfY", "When to use apostrophes", [
     "Apostrophes show possession (the dog's bowl) or a missing letter (it's = it is).",
@@ -298,8 +459,14 @@ export const LESSONS: Lesson[] = [
     "Possessive pronouns never use one: its, theirs, yours, whose.",
   ]),
 
+  english("Punctuation", ["Quotation Punctuation"], "F_yYYoqkZl8", "Quotation mark rules", [
+    "Put a comma before a quotation when words like \"she said\" introduce it.",
+    "Commas and periods go inside the closing quotation mark in American English.",
+    "Skip the comma when the quotation flows into your sentence, as after \"that.\"",
+  ]),
+
   // English: Sentence Structure
-  english("Sentence Structure", ["Run-ons & Comma Splices", "Fragments"], "FfFV71fqNqI", "Fragments, run-ons and comma splices", [
+  english("Sentence Structure", ["Run-ons & Comma Splices", "Run-on Sentences", "Fragments"], "FfFV71fqNqI", "Fragments, run-ons and comma splices", [
     "A complete sentence needs a subject and a verb, and it can't start with a word that makes it depend on another clause.",
     "Two complete sentences joined by only a comma is a comma splice. Fix it with a period, a semicolon or a comma plus FANBOYS.",
     "Fix a fragment by joining it to the sentence next to it.",
@@ -333,7 +500,7 @@ export const LESSONS: Lesson[] = [
     "Then pick the reason that matches what the sentence actually does in that spot.",
     "For \"writer's goal\" questions, the answer must do exactly what the question asks, nothing more.",
   ]),
-  english("Rhetorical Skills", ["Concision", "Clarity"], "v4_cz-fjSPU", "ACT English: the concise rule", [
+  english("Rhetorical Skills", ["Concision"], "v4_cz-fjSPU", "ACT English: the concise rule", [
     "When choices are all grammatically correct, the shortest clear one is usually right.",
     "Cut repeated ideas: \"annual yearly event\" says the same thing twice.",
     "Omitting the underlined part is often correct when it adds nothing.",
@@ -389,11 +556,17 @@ export const LESSONS: Lesson[] = [
   ]),
 ];
 
-/** The lesson for a question's skill, else its topic's strategy lesson, else the subject's overview. */
-export function lessonFor(subject: string, topic?: string | null, skill?: string | null): Lesson | undefined {
+/**
+ * The lesson for a question's skill, else its topic's strategy lesson, else the subject's overview.
+ * `text` is the question and its choices, for lessons that only fit some of a skill's questions.
+ */
+export function lessonFor(subject: string, topic?: string | null, skill?: string | null, text = ""): Lesson | undefined {
   const mine = LESSONS.filter((l) => l.subject === subject);
+  const taught = skill ? mine.filter((l) => l.skills?.includes(skill) && (!l.when || l.when.test(text))) : [];
   return (
-    (skill ? mine.find((l) => l.topic === topic && l.skills?.includes(skill)) ?? mine.find((l) => l.skills?.includes(skill)) : undefined) ??
+    taught.find((l) => l.when) ??
+    taught.find((l) => l.topic === topic) ??
+    taught[0] ??
     mine.find((l) => topic && l.topic === topic && !l.skills) ??
     mine.find((l) => !l.topic)
   );
