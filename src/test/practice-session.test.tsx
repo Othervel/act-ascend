@@ -7,7 +7,6 @@ import { dropUnfinished, unfinishedSets } from "@/lib/unfinished";
 type Row = Record<string, unknown>;
 const db = vi.hoisted(() => ({ questions: [] as Record<string, unknown>[], attempts: [] as Record<string, unknown>[], fail: false, reads: 0, hold: null as Promise<void> | null }));
 const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
-const user = vi.hoisted(() => ({ id: "u1", app_metadata: {} as Record<string, unknown> }));
 
 // Just enough of the client for a practice set: reads with eq, in and range, and writes that hand back ids.
 vi.mock("@/integrations/supabase/client", () => {
@@ -37,7 +36,7 @@ vi.mock("@/integrations/supabase/client", () => {
 vi.mock("@tanstack/react-router", async (real) => ({
   ...(await real<typeof import("@tanstack/react-router")>()),
   Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
-  createFileRoute: () => (options: object) => ({ ...options, options, useSearch: () => search.current, useRouteContext: () => ({ user }) }),
+  createFileRoute: () => (options: object) => ({ ...options, options, useSearch: () => search.current, useRouteContext: () => ({ user: { id: "u1" } }) }),
 }));
 
 const { Route } = await import("@/routes/_authenticated/practice/session");
@@ -57,7 +56,7 @@ const choice = (text: string) => screen.getByText(text).closest("button")!;
 const pick = (text: string) => { choice(text).focus(); fireEvent.click(choice(text)); };
 
 beforeEach(() => { Object.assign(db, { questions: [1, 2, 3].map((n) => question(n)), attempts: [], fail: false, reads: 0, hold: null }); });
-afterEach(() => { cleanup(); user.app_metadata = {}; for (const u of unfinishedSets("u1")) dropUnfinished("u1", u.s); });
+afterEach(() => { cleanup(); for (const u of unfinishedSets("u1")) dropUnfinished("u1", u.s); });
 
 it("submits with Enter after a choice is picked with the mouse", async () => {
   open(set());
@@ -149,7 +148,6 @@ it("starts exactly as many passage questions as the button says", async () => {
 });
 
 it("answers from the whiteboard, flips to the answer key, and comes back on the next question", async () => {
-  user.app_metadata = { study_guide: true };
   open(set());
   await screen.findByText("one");
   expect(screen.queryByRole("group", { name: "Whiteboard" })).toBeNull();
@@ -166,12 +164,7 @@ it("answers from the whiteboard, flips to the answer key, and comes back on the 
   expect(within(screen.getByRole("dialog")).getByRole("list", { name: "Answer choices" })).toBeInTheDocument();
 });
 
-it("hides the whiteboard from students outside the test, and outside math", async () => {
-  open(set());
-  await screen.findByText("one");
-  expect(screen.queryByRole("tab", { name: "Whiteboard" })).toBeNull();
-  cleanup();
-  user.app_metadata = { study_guide: true };
+it("has no whiteboard outside math", async () => {
   db.questions = [question(1, { subject: "english" })];
   open(set({ subject: "english" }));
   await screen.findByText("one");

@@ -40,7 +40,6 @@ import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
 import { useAskConfidence, useFocusPractice, usePredictFirst, setFocusPractice, setPredictFirst } from "@/lib/comfort";
 import { loadBoards, newBoard, saveBoards } from "@/lib/board";
-import { isTester } from "@/lib/tester";
 import { play } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
@@ -91,7 +90,7 @@ function Session() {
       />
     );
   }
-  return <Runner key={q.dataUpdatedAt} s={s} userId={user.id} whiteboard={isTester(user)} initial={q.data} onRestart={() => void q.refetch()} />;
+  return <Runner key={q.dataUpdatedAt} s={s} userId={user.id} initial={q.data} onRestart={() => void q.refetch()} />;
 }
 
 function SessionSkeleton() {
@@ -126,7 +125,7 @@ type Entry = {
 };
 const blank = (): Entry => ({ selected: null, crossed: [], flagged: false, confidence: null, mistake: null, attemptId: null, saved: undefined, seconds: 0, done: false, note: null });
 
-function Runner({ s, userId, whiteboard, initial, onRestart }: { s: PracticeSearch; userId: string; whiteboard: boolean; initial: LoadedSession; onRestart: () => void }) {
+function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: string; initial: LoadedSession; onRestart: () => void }) {
   const qc = useQueryClient();
   const back = initial.resume;
   const [list, setList] = useState<SessionQuestion[]>(initial.questions);
@@ -494,7 +493,7 @@ function Runner({ s, userId, whiteboard, initial, onRestart }: { s: PracticeSear
   const progress = test ? (i + 1) / list.length : (i + (e.done ? 1 : 0)) / list.length;
   const fix = MISTAKE_TYPES.find((m) => m.id === e.mistake)?.fix;
 
-  const hasBoard = whiteboard && cur.subject === "math";
+  const hasBoard = cur.subject === "math";
   const onBoard = hasBoard && board && !keyUp;
   let sheet = boards.get(cur.id);
   if (onBoard && !sheet) boards.set(cur.id, (sheet = newBoard()));
