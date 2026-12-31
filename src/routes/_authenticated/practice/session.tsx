@@ -485,7 +485,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const secEnd = test ? sectionEnd(i) : list.length;
   const number = i - secStart + 1;
   const letters = choiceLetters(cur.subject, number, choices.length);
-  const lesson = lessonFor(cur.subject, cur.topic, cur.skill);
+  const lesson = lessonFor(cur.subject, cur.topic, cur.skill, [cur.question_text, ...choices].join("\n"));
   const covered = !test && predict && !e.done && !revealed;
   const correct = e.selected === cur.correct_index;
   const bookmarked = bookmarks.data?.has(cur.id) ?? false;
