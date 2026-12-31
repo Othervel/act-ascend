@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TOPICS } from "@/config/app";
-import { hasStudyGuide } from "@/components/act/StudyGuide";
 import { planFromGuide } from "@/lib/guide";
+import { isTester } from "@/lib/tester";
 import { rankTopics, taskDate, taskSearch } from "@/lib/roadmap";
 
 const now = new Date(2026, 11, 29, 23, 0); // A Tuesday.
@@ -74,7 +74,7 @@ describe("study guide", () => {
     expect(plan("SAT math is different").kind).toBe("topics"); // "SAT" isn't Saturday.
   });
   it("shows only to accounts switched on for testing", () => {
-    expect(hasStudyGuide({ app_metadata: { study_guide: true } })).toBe(true);
-    expect(hasStudyGuide({ app_metadata: {} })).toBe(false);
+    expect(isTester({ app_metadata: { study_guide: true } })).toBe(true);
+    expect(isTester({ app_metadata: {} })).toBe(false);
   });
 });

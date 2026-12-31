@@ -49,7 +49,7 @@ To make someone an admin:
 insert into public.user_roles (user_id, role) values ('<user uuid>', 'admin');
 ```
 
-"Use my study guide" on the Roadmap is being tested and shows only to accounts switched on for it. In the SQL editor, with
+"Use my study guide" on the Roadmap and the math whiteboard are being tested and show only to accounts switched on for them. In the SQL editor, with
 the tester's email (they then sign out and back in):
 
 ```sql

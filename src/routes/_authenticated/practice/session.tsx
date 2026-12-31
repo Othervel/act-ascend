@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Database, Eye, EyeOff, Flag, Flame, Keyboard, ListChecks, Map as MapIcon, Maximize2, MessageSquareWarning, Minimize2, PartyPopper, Timer, X } from "lucide-react";
@@ -20,6 +21,7 @@ import { SecondPass } from "@/components/practice/SecondPass";
 import { TrapAutopsy } from "@/components/practice/TrapAutopsy";
 import { ReportDialog } from "@/components/practice/ReportDialog";
 import { TalkThread } from "@/components/practice/TalkThread";
+import { Whiteboard } from "@/components/practice/Whiteboard";
 import { UnsavedNotice } from "@/components/practice/UnsavedNotice";
 import { SessionResults, TwoScorePanel, type PlanState, type Result } from "@/components/practice/SessionResults";
 import { focusOnMount } from "@/hooks/focus";
@@ -37,6 +39,8 @@ import { dropUnfinished, saveUnfinished } from "@/lib/unfinished";
 import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
 import { useAskConfidence, useFocusPractice, usePredictFirst, setFocusPractice, setPredictFirst } from "@/lib/comfort";
+import { loadBoards, newBoard, saveBoards } from "@/lib/board";
+import { isTester } from "@/lib/tester";
 import { play } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
@@ -87,7 +91,7 @@ function Session() {
       />
     );
   }
-  return <Runner key={q.dataUpdatedAt} s={s} userId={user.id} initial={q.data} onRestart={() => void q.refetch()} />;
+  return <Runner key={q.dataUpdatedAt} s={s} userId={user.id} whiteboard={isTester(user)} initial={q.data} onRestart={() => void q.refetch()} />;
 }
 
 function SessionSkeleton() {
@@ -122,7 +126,7 @@ type Entry = {
 };
 const blank = (): Entry => ({ selected: null, crossed: [], flagged: false, confidence: null, mistake: null, attemptId: null, saved: undefined, seconds: 0, done: false, note: null });
 
-function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: string; initial: LoadedSession; onRestart: () => void }) {
+function Runner({ s, userId, whiteboard, initial, onRestart }: { s: PracticeSearch; userId: string; whiteboard: boolean; initial: LoadedSession; onRestart: () => void }) {
   const qc = useQueryClient();
   const back = initial.resume;
   const [list, setList] = useState<SessionQuestion[]>(initial.questions);
@@ -155,6 +159,12 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const start = useRef(Date.now());
   // Made here, not by the database, so every answer in the set has its id before anything is sent.
   const [sessionId] = useState(() => back?.sessionId ?? crypto.randomUUID());
+  const [boards] = useState(() => loadBoards(userId, sessionId));
+  /** Working on the whiteboard. Stays on from question to question. */
+  const [board, setBoard] = useState(false);
+  /** Looking at the answer key without leaving the whiteboard for the next question. */
+  const [keyUp, setKeyUp] = useState(false);
+  const [fullBoard, setFullBoard] = useState(false);
   const opened = useRef(false);
   const followUps = useRef(back?.followUps ?? 0);
   const sectionDeadlines = useRef(new Map<string, number>());
@@ -201,10 +211,13 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   };
   useEffect(() => { save.current(); }, [i, floor, list, combo]);
   useEffect(() => {
-    const f = () => save.current();
+    const f = () => { save.current(); saveBoards(userId, sessionId, boards); };
+    // Phones can drop a hidden tab without a pagehide.
+    const hidden = () => { if (document.visibilityState === "hidden") f(); };
     window.addEventListener("pagehide", f);
-    return () => { window.removeEventListener("pagehide", f); f(); };
-  }, []);
+    document.addEventListener("visibilitychange", hidden);
+    return () => { window.removeEventListener("pagehide", f); document.removeEventListener("visibilitychange", hidden); f(); };
+  }, [userId, sessionId, boards]);
   useEffect(() => {
     if (!back) return;
     toast.info("Picked up where you left off.", { action: { label: "Start over", onClick: () => { closed.current = true; dropUnfinished(userId, s); onRestart(); } } });
@@ -214,6 +227,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   useEffect(() => {
     start.current = Date.now();
     setRevealed(false);
+    setKeyUp(false);
     setConfirmFinish(false);
     if (!cur) { setDeadline(null); return; }
     setPane(cur.passage_id && cur.passage_id !== lastPassage.current ? "passage" : "question");
@@ -351,6 +365,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     }
     if (nextList !== list) setList(nextList);
     patch(item.id, { selected, confidence, done: true, seconds, note });
+    setKeyUp(true);
     if (!correct) { play("wrong"); setCombo(0); }
     else { const n = combo + 1; setCombo(n); play(n >= 3 && (n === 3 || n % 5 === 0) ? "combo" : "correct"); }
     // The first answer stands, even if another tab has the same set open.
@@ -396,7 +411,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     if (!cur) return;
     play("tick");
     if (i + 1 < sectionEnd(i)) go(i + 1);
-    else { leave(); setShowNav(true); }
+    else { leave(); setShowNav(true); setFullBoard(false); } // The question list is on the page, under a full-screen board.
   }
 
   function finishSection(timeUp = false) {
@@ -478,6 +493,66 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const flaggedInSection = section.filter((x) => get(x.id).flagged).length;
   const progress = test ? (i + 1) / list.length : (i + (e.done ? 1 : 0)) / list.length;
   const fix = MISTAKE_TYPES.find((m) => m.id === e.mistake)?.fix;
+
+  const hasBoard = whiteboard && cur.subject === "math";
+  const onBoard = hasBoard && board && !keyUp;
+  let sheet = boards.get(cur.id);
+  if (onBoard && !sheet) boards.set(cur.id, (sheet = newBoard()));
+
+  const actions = test ? (
+    <div className="mt-5 flex items-center justify-between gap-2">
+      <Button variant="ghost" className="rounded-full" disabled={i <= floor} onClick={() => go(i - 1)}><ArrowLeft />Back</Button>
+      <Button className="rounded-full" onClick={forward}>{i + 1 < secEnd ? <>Next<ArrowRight /></> : "Review section"}</Button>
+    </div>
+  ) : e.done ? (
+    <div className="mt-5 flex justify-end"><Button className="rounded-full" onClick={next}>{i + 1 >= list.length ? "See results" : "Next"}<ArrowRight /></Button></div>
+  ) : askConfidence ? (
+    <div className="mt-5 grid gap-2 sm:flex sm:items-center sm:justify-end">
+      <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0">
+        {CONFIDENCE_LEVELS.map((l) => (
+          <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
+        ))}
+      </div>
+    </div>
+  ) : (
+    <div className="mt-5 flex justify-end"><Button className="rounded-full" disabled={e.selected === null} onClick={() => void submit(e.selected, null)}>Submit</Button></div>
+  );
+
+  const answersLabel = !test && e.done ? "Answer key" : "Answers";
+  const boardSwitch = (
+    <PillTabs
+      label="Show the answers or the whiteboard"
+      value={onBoard ? "board" : "answers"}
+      onChange={(v) => {
+        if (v !== "board") return e.done ? setKeyUp(true) : setBoard(false);
+        setBoard(true);
+        setKeyUp(false);
+        if (window.matchMedia("(max-width: 639px)").matches) setFullBoard(true); // A phone has no room to write beside the question.
+      }}
+      options={[{ value: "answers", label: answersLabel }, { value: "board", label: !test && e.done && sheet?.strokes.length ? "My work" : "Whiteboard" }]}
+    />
+  );
+  /** The choices in one row under the whiteboard, so picking an answer never means leaving it. */
+  const quickChoices = covered ? (
+    <Button variant="secondary" className="mt-3 w-full rounded-full" onClick={() => setRevealed(true)}><Eye />Show choices</Button>
+  ) : (
+    <ul aria-label="Answer choices" className="mt-3 flex gap-2 overflow-x-auto pb-1">
+      {choices.map((c, k) => {
+        const right = !test && e.done && k === cur.correct_index;
+        const wrong = !test && e.done && k === e.selected && !right;
+        return (
+          <li key={k} className="flex-1">
+            <button type="button" data-choice disabled={e.done} aria-pressed={e.selected === k} onClick={() => pick(cur.id, k)} className={cn("flex min-h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2 transition-colors", right ? "bg-lime text-accent-foreground" : wrong ? "bg-destructive/15" : e.selected === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border", e.crossed.includes(k) && !e.done && "opacity-40 line-through")}>
+              <span className="font-bold">{letters[k]}</span><MathText text={c} />
+              {right && <Check aria-label="Correct answer" className="h-4 w-4 shrink-0" />}
+              {wrong && <X aria-label="Your answer" className="h-4 w-4 shrink-0 text-destructive" />}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
     <div className="grid gap-4">
@@ -595,10 +670,17 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           </div>
           <FixedLabel on={cur.fixed_on} />
           {!test && !e.done && <NoteFromMe userId={userId} questionId={cur.id} />}
-          {cur.figure && <img src={cur.figure} {...figureSize(cur.figure)} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
+          {cur.figure && !onBoard && <img src={cur.figure} {...figureSize(cur.figure)} alt="Figure for this question" className="mx-auto mb-4 max-h-80 w-full max-w-md object-contain dark:invert" />}
           <MathText text={cur.question_text} className="text-lg font-medium" />
 
-          {covered ? (
+          {hasBoard && <div className="mt-4">{boardSwitch}</div>}
+
+          {onBoard && sheet ? (
+            <>
+              {!fullBoard && <Whiteboard key={cur.id} board={sheet} figure={cur.figure} full={false} onFull={setFullBoard} className="mt-2 h-[max(22rem,calc(100dvh-24rem))]" />}
+              {quickChoices}
+            </>
+          ) : covered ? (
             <div className="mt-5 grid justify-items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-8 text-center">
               <p className="max-w-sm text-sm text-muted-foreground">Work out your answer before you look. Then find it among the choices.</p>
               <Button variant="secondary" className="rounded-full" onClick={() => setRevealed(true)}><Eye />Show choices</Button>
@@ -626,6 +708,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
             </ul>
           )}
 
+          {!onBoard && <>
           {!test && e.done && (
             <div className="animate-rise mt-5 grid gap-2 rounded-2xl bg-secondary p-4">
               <p ref={focusOnMount} tabIndex={-1} className="font-semibold outline-none">{e.selected === null ? "Time's up." : correct ? "Correct." : "Not quite."} {!correct && <span className="sr-only">The answer is {letters[cur.correct_index]}. </span>}<span className="font-normal text-muted-foreground">{cur.topic}</span></p>
@@ -658,29 +741,30 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
           {!test && e.attemptId && <TalkThread questionId={cur.id} />}
 
           {!test && e.done && lesson && <div className="mt-3"><LessonCard key={cur.id} lesson={lesson} compact /></div>}
+          </>}
 
-          {test ? (
-            <div className="mt-5 flex items-center justify-between gap-2">
-              <Button variant="ghost" className="rounded-full" disabled={i <= floor} onClick={() => go(i - 1)}><ArrowLeft />Back</Button>
-              <Button className="rounded-full" onClick={forward}>{i + 1 < secEnd ? <>Next<ArrowRight /></> : "Review section"}</Button>
-            </div>
-          ) : e.done ? (
-            <div className="mt-5 flex justify-end"><Button className="rounded-full" onClick={next}>{i + 1 >= list.length ? "See results" : "Next"}<ArrowRight /></Button></div>
-          ) : askConfidence ? (
-            <div className="mt-5 grid gap-2 sm:flex sm:items-center sm:justify-end">
-              <p className="text-sm text-muted-foreground sm:mr-auto">{e.selected === null ? "Pick an answer, then say how sure you are." : "How sure are you? Your pick submits."}</p>
-              <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0">
-                {CONFIDENCE_LEVELS.map((l) => (
-                  <Button key={l.value} variant={l.value === 3 ? "default" : "secondary"} className="h-12 rounded-full px-3 sm:px-5" disabled={e.selected === null} onClick={() => void submit(e.selected, l.value)}>{l.label}</Button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="mt-5 flex justify-end"><Button className="rounded-full" disabled={e.selected === null} onClick={() => void submit(e.selected, null)}>Submit</Button></div>
-          )}
+          {actions}
         </Panel>
         {cur.subject === "math" && calc.panel}
       </div>
+      {onBoard && sheet && (
+        <DialogPrimitive.Root open={fullBoard} onOpenChange={setFullBoard}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background" />
+            <DialogPrimitive.Content aria-describedby={undefined} onOpenAutoFocus={(ev) => ev.preventDefault()} className="fixed inset-0 z-50 flex flex-col bg-background p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))] outline-none sm:p-4">
+              <DialogPrimitive.Title className="sr-only">Whiteboard, question {number}</DialogPrimitive.Title>
+              <div className="flex items-start justify-between gap-2">
+                {boardSwitch}
+                {remaining !== null && !hideTimer && <span className="shrink-0 rounded-full bg-card px-3 py-2 text-sm font-semibold tabular-nums">{formatClock(remaining)}</span>}
+              </div>
+              <div className="mb-2 max-h-[20dvh] shrink-0 overflow-y-auto px-2 py-1"><MathText text={cur.question_text} className="font-medium" /></div>
+              <Whiteboard key={cur.id} board={sheet} figure={cur.figure} full onFull={setFullBoard} className="flex-1" />
+              {quickChoices}
+              <div className="[&>div]:mt-2">{actions}</div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      )}
       <ReportDialog open={reportOpen} onOpenChange={setReportOpen} userId={userId} questionId={cur.id} />
     </div>
   );

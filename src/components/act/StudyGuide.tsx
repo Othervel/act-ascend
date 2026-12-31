@@ -14,14 +14,12 @@ import { attemptsQuery, profileQuery } from "@/lib/queries";
 import { planWeeks, rankTopics } from "@/lib/roadmap";
 import { takesScience } from "@/lib/sections";
 import { play } from "@/lib/sfx";
+import { isTester } from "@/lib/tester";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
-
-/** Being tested: only accounts given `study_guide: true` in app_metadata see it. Students can't set that themselves. README says how. */
-export const hasStudyGuide = (user: Pick<User, "app_metadata">) => user.app_metadata?.["study_guide"] === true;
 
 export function StudyGuide({ user, replacing }: { user: User; replacing: boolean }) {
   const [open, setOpen] = useState(false);
-  if (!hasStudyGuide(user)) return null;
+  if (!isTester(user)) return null;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button variant="outline" className="justify-self-start rounded-full"><ClipboardList />Use my study guide</Button></DialogTrigger>
