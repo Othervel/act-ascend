@@ -16,41 +16,51 @@ import { TalkThread } from "@/components/practice/TalkThread";
 import { choiceLetters, subjectLabel } from "@/config/app";
 import { figureSize } from "@/config/figure-sizes";
 import { focusOnMount } from "@/hooks/focus";
-import { bookmarkIdsQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, bookmarkIdsQuery, type AnswerKey } from "@/lib/queries";
 import type { ReviewItem } from "@/lib/learning";
 import { withLetters } from "@/lib/explain";
 import { sentenceAround } from "@/lib/passage";
-import { saveRows } from "@/lib/save-queue";
+import { graded, saveRows } from "@/lib/save-queue";
 import { play } from "@/lib/sfx";
 import { cn } from "@/lib/utils";
 
-export const QUESTION_SELECT = "id, subject, topic, difficulty, question_text, choices, correct_index, explanation, figure, passage_id, passages(title, body, figure_url)";
+/** No answer key: loaders add `key` from answerKeys for questions the student has answered. */
+export const QUESTION_SELECT = `${QUESTION_COLUMNS}, passages(title, body, figure_url)`;
 
-export type QuestionRow = { id: string; subject: string; topic: string; difficulty: string; question_text: string; choices: unknown; correct_index: number; explanation: string | null; figure: string | null; passage_id: string | null; passages: { title: string; body: string; figure_url: string | null } | null; fixed_on?: string | null };
+export type QuestionRow = { id: string; subject: string; topic: string; difficulty: string; question_text: string; choices: unknown; key: AnswerKey | null; figure: string | null; passage_id: string | null; passages: { title: string; body: string; figure_url: string | null } | null; fixed_on?: string | null };
 
 /** One question to try again, with its answer, explanation and talk. `revealed` starts it open and answered. `taken` shows how it was answered in a test, closed until the student opens it. */
 export function QuestionCard({ q, item, userId, saved = false, taken, revealed = false, startOpen = revealed, mode = "review" }: { q: QuestionRow; item?: ReviewItem | undefined; userId: string; saved?: boolean; taken?: { number: number; selected: number | null } | undefined; revealed?: boolean; startOpen?: boolean; mode?: "review" | "untimed" }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(startOpen);
   const [sel, setSel] = useState<number | null>(taken?.selected ?? null);
+  const [key, setKey] = useState<AnswerKey | null>(q.key);
+  const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(revealed || !!taken);
   // The talk opens once an answer is on record, so it never spoils a question.
   const [talk, setTalk] = useState(revealed || !!taken);
   const [showPassage, setShowPassage] = useState(false);
   const choices = Array.isArray(q.choices) ? (q.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(q.subject, taken?.number ?? 1, choices.length);
-  const correct = sel === q.correct_index;
+  const correct = key !== null && sel === key.correct_index;
   const box = q.subject === "english" ? Number(/^\[(\d+)\]/.exec(q.question_text)?.[1] ?? NaN) : NaN;
   const around = q.passages && !Number.isNaN(box) ? sentenceAround(q.passages.body, box) : null;
   const sentence = around?.text ? around : null; // Questions about a whole passage have nothing underlined.
   const next = item && item.due > Date.now() ? new Date(item.due).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null;
 
   async function check() {
-    if (sel === null) return;
+    if (sel === null || busy) return;
+    setBusy(true);
+    // The database grades the answer and sends back the key. The answers list reloads by itself once this is saved.
+    const id = crypto.randomUUID();
+    const saved = await saveRows(userId, [{ id, overwrite: false, answer: { question_id: q.id, selected_index: sel, time_spent_sec: 0, mode, confidence: null, session_id: null } }]);
+    const g = graded(id);
+    setBusy(false);
+    if (!saved || g?.correct_index == null) { toast.info("Your answer is kept on this device. We'll check it when you're back online."); return; }
+    setKey({ correct_index: g.correct_index, explanation: g.explanation });
     setChecked(true);
-    play(correct ? "correct" : "wrong");
-    // The answers list reloads by itself once this is saved.
-    if (await saveRows(userId, [{ id: crypto.randomUUID(), overwrite: false, answer: { question_id: q.id, selected_index: sel, correct, time_spent_sec: 0, mode, confidence: null, session_id: null } }])) setTalk(true);
+    setTalk(true);
+    play(sel === g.correct_index ? "correct" : "wrong");
   }
 
   async function unsave() {
@@ -70,7 +80,7 @@ export function QuestionCard({ q, item, userId, saved = false, taken, revealed =
               <span>{taken ? q.topic : `${subjectLabel(q.subject)}, ${q.topic}`}</span>
               {taken && (
                 <span className={cn("rounded-full px-2 py-0.5", correct ? "bg-lime text-accent-foreground" : sel === null ? "bg-secondary" : "tone-weak")}>
-                  {correct ? `Right: ${letters[q.correct_index]}` : `${sel === null ? "Left blank" : `You picked ${letters[sel]}`}, answer ${letters[q.correct_index]}`}
+                  {correct ? `Right: ${letters[key?.correct_index ?? -1]}` : `${sel === null ? "Left blank" : `You picked ${letters[sel]}`}, answer ${letters[key?.correct_index ?? -1]}`}
                 </span>
               )}
               {item?.misconception && <span className="tone-weak rounded-full px-2 py-0.5">Missed while sure</span>}
@@ -106,11 +116,11 @@ export function QuestionCard({ q, item, userId, saved = false, taken, revealed =
             {q.figure && <img src={q.figure} {...figureSize(q.figure)} alt="Figure for this question" className="mx-auto max-h-72 w-full max-w-md object-contain dark:invert" />}
             <ul className="grid gap-2">
               {choices.map((c, k) => {
-                const right = checked && k === q.correct_index;
+                const right = checked && k === key?.correct_index;
                 const wrong = checked && k === sel && !right;
                 return (
                   <li key={k}>
-                    <button type="button" disabled={checked} aria-pressed={sel === k} onClick={() => setSel(k)} className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors", checked ? (right ? "bg-lime text-accent-foreground" : wrong ? "bg-destructive/15" : "bg-secondary") : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border", right && "animate-pop", wrong && "animate-shake")}>
+                    <button type="button" disabled={checked || busy} aria-pressed={sel === k} onClick={() => setSel(k)} className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors", checked ? (right ? "bg-lime text-accent-foreground" : wrong ? "bg-destructive/15" : "bg-secondary") : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border", right && "animate-pop", wrong && "animate-shake")}>
                       <span className="font-bold">{letters[k]}</span><MathText text={c} />
                     </button>
                   </li>
@@ -119,18 +129,18 @@ export function QuestionCard({ q, item, userId, saved = false, taken, revealed =
             </ul>
             {checked ? (
               <div className="animate-rise grid gap-2 rounded-2xl bg-secondary p-4">
-                <p ref={revealed || taken ? undefined : focusOnMount} tabIndex={-1} className="font-semibold outline-none">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" && !taken ? "Correct. It will come back after a longer gap." : "Correct.") : taken ? "Not quite." : "Not yet. It comes back tomorrow."}{!correct && <span className="sr-only"> The answer is {letters[q.correct_index]}.</span>}</p>
-                {q.explanation && <div className="-my-2 -ml-2"><ReadAloud label="Read the explanation aloud" text={withLetters(q.explanation, letters)} /></div>}
-                {q.explanation && <Explanation text={withLetters(q.explanation, letters)} />}
+                <p ref={revealed || taken ? undefined : focusOnMount} tabIndex={-1} className="font-semibold outline-none">{sel === null ? "Here's the worked answer." : correct ? (mode === "review" && !taken ? "Correct. It will come back after a longer gap." : "Correct.") : taken ? "Not quite." : "Not yet. It comes back tomorrow."}{!correct && <span className="sr-only"> The answer is {letters[key?.correct_index ?? -1]}.</span>}</p>
+                {key?.explanation && <div className="-my-2 -ml-2"><ReadAloud label="Read the explanation aloud" text={withLetters(key.explanation, letters)} /></div>}
+                {key?.explanation && <Explanation text={withLetters(key.explanation, letters)} />}
               </div>
             ) : (
               <div className="flex flex-wrap justify-end gap-2">
-                <Button variant="ghost" className="rounded-full" onClick={() => { setChecked(true); setTalk(mode === "review"); }} disabled={sel !== null}>Show the answer</Button>
-                <Button className="rounded-full" disabled={sel === null} onClick={() => void check()}>Check</Button>
+                {key && <Button variant="ghost" className="rounded-full" onClick={() => { setChecked(true); setTalk(mode === "review"); }} disabled={sel !== null}>Show the answer</Button>}
+                <Button className="rounded-full" disabled={sel === null || busy} onClick={() => void check()}>{busy ? "Checking…" : "Check"}</Button>
               </div>
             )}
             {checked && !correct && sel !== null && <NoteToMe userId={userId} questionId={q.id} />}
-            {checked && correct && <TrapAutopsy choices={choices} letters={letters} explanation={q.explanation} />}
+            {checked && correct && <TrapAutopsy choices={choices} letters={letters} explanation={key?.explanation ?? null} />}
             {checked && talk && <TalkThread questionId={q.id} startOpen={revealed || mode === "untimed"} />}
           </div>
         )}

@@ -8,6 +8,7 @@ import { EmptyState, PageTitle, Panel, PillTabs } from "@/components/act/ui";
 import { APP_NAME } from "@/config/app";
 import { attemptsQuery, bookmarkIdsQuery, profileQuery } from "@/lib/queries";
 import { QUESTION_SELECT, QuestionCard } from "@/components/practice/QuestionCard";
+import { answerKeys } from "@/lib/queries";
 import { ReviewForecast } from "@/components/act/ReviewForecast";
 import { dueReviews, learnAttempts, reviewForecast, reviewSchedule } from "@/lib/learning";
 import { stillMissed } from "@/lib/stats";
@@ -66,8 +67,9 @@ function Review() {
     queryFn: async () => {
       const { data, error } = await supabase.from("questions").select(QUESTION_SELECT).in("id", ids);
       if (error) throw error;
+      const keys = await answerKeys(ids);
       const order = new Map(ids.map((id, k) => [id, k]));
-      return (data ?? []).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+      return (data ?? []).map((q) => ({ ...q, key: keys.get(q.id) ?? null })).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     },
   });
 

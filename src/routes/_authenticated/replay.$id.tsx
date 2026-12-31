@@ -10,6 +10,7 @@ import { QuestionCard } from "@/components/practice/QuestionCard";
 import { APP_NAME, subjectLabel } from "@/config/app";
 import { perQuestionSeconds } from "@/lib/sections";
 import { byIds } from "@/lib/session-load";
+import { answerKeys } from "@/lib/queries";
 import { replayOrder } from "@/lib/replay";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,9 @@ function Replay({ id }: { id: string }) {
       ]);
       if (session.error) throw session.error;
       if (answers.error) throw answers.error;
-      const questions = await byIds(answers.data.map((a) => a.question_id));
+      const ids = answers.data.map((a) => a.question_id);
+      const [rows, keys] = await Promise.all([byIds(ids), answerKeys(ids)]);
+      const questions = rows.map((x) => ({ ...x, key: keys.get(x.id) ?? null }));
       return replayOrder(questions, answers.data, (session.data?.score_json as { order?: string[] } | null)?.order);
     },
   });
@@ -49,7 +52,7 @@ function Replay({ id }: { id: string }) {
       <PageTitle title="Test replay" subtitle="Lime is right, red is wrong, dashed is blank." />
       <ol className="mb-4 flex flex-wrap gap-1.5" aria-label="Questions">
         {q.data.map((x, k) => {
-          const state = x.selected === null ? "blank" : x.selected === x.q.correct_index ? "right" : "wrong";
+          const state = x.selected === null ? "blank" : x.selected === x.q.key?.correct_index ? "right" : "wrong";
           return (
             <li key={x.q.id} className={cn(k > 0 && x.number === 1 && "ml-3")}>
               <button type="button" onClick={() => setAt(k)} aria-current={k === at ? "step" : undefined} aria-label={`${subjectLabel(x.q.subject)} question ${x.number}, ${state}`} className={cn("h-9 min-w-9 rounded-lg px-1 text-xs font-semibold tabular-nums pointer-coarse:h-11 pointer-coarse:min-w-11", state === "right" ? "bg-lime text-accent-foreground" : state === "wrong" ? "tone-weak" : "border border-dashed border-border", k === at && "ring-2 ring-primary")}>{x.number}</button>

@@ -12,33 +12,46 @@ const db = vi.hoisted(() => ({
 }));
 vi.mock("@/integrations/supabase/client", () => {
   const offline = { message: "TypeError: Failed to fetch" };
-  const from = (table: "attempts" | "sessions") => {
-    const write = (rows: Row[], apply: () => void) => {
-      const run = async (): Promise<{ error: Fail }> => {
-        await Promise.resolve();
-        db.writes.push(table);
-        const no = db.refuse?.(table, rows) ?? (rows.some((r) => "user_id" in r && r["user_id"] !== db.user) ? { code: "42501", message: "row-level security" } : null);
-        if (no) return { error: no };
-        apply();
-        return { error: db.lose ? offline : null };
-      };
-      return { abortSignal: run };
+  const write = (table: "attempts" | "sessions", rows: Row[], apply: () => unknown) => {
+    const run = async (): Promise<{ data: unknown; error: Fail }> => {
+      await Promise.resolve();
+      db.writes.push(table);
+      const no = db.refuse?.(table, rows) ?? (rows.some((r) => "user_id" in r && r["user_id"] !== db.user) ? { code: "42501", message: "row-level security" } : null);
+      if (no) return { data: null, error: no };
+      const data = apply();
+      return db.lose ? { data: null, error: offline } : { data, error: null };
     };
-    return {
-      upsert: (list: Row | Row[], o: { ignoreDuplicates: boolean }) => {
-        const rows = [list].flat();
-        return write(rows, () => { for (const r of rows) if (!(o.ignoreDuplicates && db[table].has(r.id))) db[table].set(r.id, { ...db[table].get(r.id), ...r }); });
-      },
-      update: (p: Record<string, unknown>) => ({ eq: (_: string, id: string) => write([{ id, ...p }], () => { if (db[table].has(id)) db[table].set(id, { ...db[table].get(id), ...p }); }) }),
-    };
+    return { abortSignal: run };
   };
-  return { supabase: { from, auth: { getSession: async () => ({ data: { session: db.user ? { user: { id: db.user } } : null } }) } } };
+  const from = (table: "sessions") => ({
+    upsert: (list: Row | Row[], o: { ignoreDuplicates: boolean }) => {
+      const rows = [list].flat();
+      return write(table, rows, () => { for (const r of rows) if (!(o.ignoreDuplicates && db[table].has(r.id))) db[table].set(r.id, { ...db[table].get(r.id), ...r }); });
+    },
+  });
+  // Like submit_answers: grades against the key (choice 1 for every question here), first answer stands unless it's a test answer being changed.
+  const rpc = (name: string, args: Record<string, unknown>) => {
+    if (name === "tag_mistake") {
+      const id = args["p_attempt"] as string;
+      return write("attempts", [{ id }], () => { if (db.attempts.has(id)) db.attempts.set(id, { ...db.attempts.get(id), mistake: args["p_mistake"] }); });
+    }
+    const rows = (args["answers"] as Record<string, unknown>[]).map((a) => ({
+      id: a["id"] as string, question_id: a["question_id"], selected_index: a["selected"], correct: a["selected"] === 1, time_spent_sec: a["seconds"],
+      confidence: a["confidence"], mode: a["mode"], session_id: a["session_id"], ...(a["at"] ? { created_at: a["at"] } : {}),
+    }));
+    return write("attempts", rows, () => rows.map((r) => {
+      const old = db.attempts.get(r.id);
+      if (!old || (args["p_overwrite"] && ["diagnostic", "full_test"].includes(old["mode"] as string))) db.attempts.set(r.id, { ...old, ...r, user_id: db.user });
+      return { attempt_id: r.id, question_id: r.question_id, correct: db.attempts.get(r.id)!["correct"], correct_index: 1, explanation: "Because." };
+    }));
+  };
+  return { supabase: { from, rpc, auth: { getSession: async () => ({ data: { session: db.user ? { user: { id: db.user } } : null } }) } } };
 });
 
-const { answerId, flush, keepSaving, saveMistake, saveRows } = await import("@/lib/save-queue");
+const { answerId, flush, graded, keepSaving, saveMistake, saveRows } = await import("@/lib/save-queue");
 const SET = "3f0c1a52-9d1e-4b57-8a35-0f4f6a7b1c2d";
 const Q = (n: number) => `a1b2c3d4-0000-4000-8000-00000000000${n}`;
-const row = (n: number, o: object = {}) => ({ id: answerId(SET, Q(n)), overwrite: false, answer: { question_id: Q(n), selected_index: 1, correct: true, time_spent_sec: 20, mode: "untimed", confidence: null, session_id: SET, ...o } });
+const row = (n: number, o: object = {}) => ({ id: answerId(SET, Q(n)), overwrite: false, answer: { question_id: Q(n), selected_index: 1, time_spent_sec: 20, mode: "untimed", confidence: null, session_id: SET, ...o } });
 const start = { id: SET, overwrite: false, session: { type: "practice", subject: "math" } };
 const offline = () => { db.refuse = () => ({ message: "TypeError: Failed to fetch" }); };
 const online = () => { db.refuse = null; db.lose = false; };
@@ -74,13 +87,13 @@ it("doesn't save an answer twice when the reply was lost", async () => {
 });
 
 it("keeps the first answer in practice and the last one in a test", async () => {
-  await saveRows("ana", [row(1, { selected_index: 0, correct: false })]);
+  await saveRows("ana", [row(1, { selected_index: 0 })]);
   await saveRows("ana", [row(1)]);
   expect(db.attempts.get(row(1).id)).toMatchObject({ selected_index: 0, correct: false });
   offline();
-  await saveRows("ana", [{ ...row(2, { selected_index: 0 }), overwrite: true }]);
-  await saveRows("ana", [{ ...row(2, { selected_index: 3 }), overwrite: true }]);
-  await saveRows("ana", [row(2, { selected_index: null })]); // A blank from another tab.
+  await saveRows("ana", [{ ...row(2, { selected_index: 0, mode: "full_test" }), overwrite: true }]);
+  await saveRows("ana", [{ ...row(2, { selected_index: 3, mode: "full_test" }), overwrite: true }]);
+  await saveRows("ana", [row(2, { selected_index: null, mode: "full_test" })]); // A blank from another tab.
   online();
   await flush("ana");
   expect(db.attempts.get(row(2).id)).toMatchObject({ selected_index: 3 });
@@ -114,7 +127,7 @@ it("dates a late answer by when it was given", async () => {
 
 it("saves a mistake tag with a waiting answer or on a saved one", async () => {
   offline();
-  await saveRows("ana", [row(1, { correct: false })]);
+  await saveRows("ana", [row(1, { selected_index: 0 })]);
   saveMistake("ana", row(1).id, "misread");
   online();
   await flush("ana");
@@ -134,10 +147,10 @@ it("isn't blocked by a removed question or a missing set, and keeps the rest", a
   expect([...db.attempts.values()].map((r) => [r["question_id"], r["session_id"]])).toEqual([[Q(2), null], [Q(3), null]]);
 });
 
-it("drops the rating, not the answer, while the confidence column is missing", async () => {
-  db.refuse = (_, rows) => (rows.some((r) => "confidence" in r) ? { code: "PGRST204", message: "Could not find the 'confidence' column" } : null);
-  expect(await saveRows("ana", [row(1, { confidence: 3 })])).toBe(true);
-  expect(db.attempts.get(row(1).id)).toMatchObject({ correct: true });
+it("lets the database grade the answer and hands back the key", async () => {
+  expect(await saveRows("ana", [row(1, { selected_index: 2 })])).toBe(true);
+  expect(db.attempts.get(row(1).id)).toMatchObject({ correct: false });
+  expect(graded(row(1).id)).toMatchObject({ correct: false, correct_index: 1, explanation: "Because." });
 });
 
 it("warns while answers wait, retries when the internet is back, and reloads the numbers", async () => {

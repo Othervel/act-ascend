@@ -13,7 +13,7 @@ import { dueReviews, groupByPassage, learnAttempts, reviewSchedule } from "@/lib
 import { stillMissed } from "@/lib/stats";
 import { byIds } from "@/lib/session-load";
 import { parsePassage } from "@/lib/passage";
-import { saveRows } from "@/lib/save-queue";
+import { graded, saveRows } from "@/lib/save-queue";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
 import { cn } from "@/lib/utils";
 
@@ -61,11 +61,13 @@ function Paper() {
   async function enter() {
     setBusy(true);
     const answered = list.filter((q) => picks[q.id] !== undefined);
-    const rows = answered.map((q) => ({ id: crypto.randomUUID(), overwrite: false, answer: { question_id: q.id, selected_index: picks[q.id]!, correct: picks[q.id] === q.correct_index, time_spent_sec: 0, mode: "review", confidence: null, session_id: null } }));
+    const rows = answered.map((q) => ({ id: crypto.randomUUID(), overwrite: false, answer: { question_id: q.id, selected_index: picks[q.id]!, time_spent_sec: 0, mode: "review", confidence: null, session_id: null } }));
     writeWelcomePreference(key(user.id), "[]"); // The answers are safe on this device from here on, so the same paper can't be entered twice.
     const ok = await saveRows(user.id, rows);
     setBusy(false);
-    setScore({ right: rows.filter((r) => r.answer.correct).length, total: rows.length });
+    // Only answers the database has graded count; the rest are checked once they're saved.
+    const marked = rows.flatMap((r) => { const g = graded(r.id); return g?.correct != null ? [g.correct] : []; });
+    setScore({ right: marked.filter(Boolean).length, total: marked.length });
     if (!ok) toast.info("Kept on this device. They'll save when you're back online.");
   }
   function fresh() {
@@ -77,7 +79,7 @@ function Paper() {
   if (score)
     return (
       <Panel className="text-center">
-        <h1 className="display-wide text-3xl sm:text-4xl">{score.right} of {score.total} right</h1>
+        <h1 className="display-wide text-3xl sm:text-4xl">{score.total ? `${score.right} of ${score.total} right` : "Answers kept on this device"}</h1>
         <p className="mx-auto mt-3 max-w-md text-muted-foreground">Your answers are in. Anything you missed comes back tomorrow, with its explanation in Review.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2"><Button asChild className="rounded-full"><Link to="/review" search={{ tab: "mistakes" }}>See my mistakes</Link></Button><Button variant="outline" className="rounded-full" onClick={fresh}>Make another</Button></div>
       </Panel>

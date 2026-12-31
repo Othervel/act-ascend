@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { TablesInsert } from "@/integrations/supabase/types";
+import type { Database, TablesInsert } from "@/integrations/supabase/types";
 
 /**
  * Answers go onto this device first and leave it only once the database has them, so a dropped connection or a
@@ -9,7 +9,9 @@ import type { TablesInsert } from "@/integrations/supabase/types";
  * rows sit under their own user id and are sent only while that student is signed in.
  */
 
-type AnswerRow = Required<Pick<TablesInsert<"attempts">, "question_id" | "selected_index" | "correct" | "time_spent_sec" | "mode" | "confidence" | "session_id">>;
+// No `correct`: the database grades every answer (submit_answers) against a key the browser doesn't have.
+type AnswerRow = Required<Pick<TablesInsert<"attempts">, "question_id" | "selected_index" | "time_spent_sec" | "mode" | "confidence" | "session_id">>;
+type Graded = Database["public"]["Functions"]["submit_answers"]["Returns"][number];
 type SessionRow = Pick<TablesInsert<"sessions">, "type" | "subject" | "finished_at" | "score_json">;
 /** `overwrite`: replace a row saved earlier under this id. Without it the first save stands. */
 type Item = { id: string; overwrite: boolean; answer?: AnswerRow; session?: SessionRow; mistake?: string | null };
@@ -59,21 +61,22 @@ const refused = (e: DbError) => /^2[23]/.test(e.code ?? "");
 
 const timeout = () => AbortSignal.timeout(TIMEOUT_MS);
 
-async function insertAnswers(userId: string, list: Stored[], overwrite: boolean): Promise<DbError | null> {
+const results = new Map<string, Graded>();
+/** How the database graded a saved answer, with its key (no key for test answers). Undefined until it's saved from this page. */
+export const graded = (id: string) => results.get(id);
+
+async function insertAnswers(list: Stored[], overwrite: boolean): Promise<DbError | null> {
   const late = Date.now() - Math.min(...list.map((x) => x.item.at)) > LATE_MS;
-  const rows = list.map(({ item }) => ({ ...item.answer!, id: item.id, user_id: userId, ...(late ? { created_at: new Date(item.at).toISOString() } : {}) }));
-  const { error } = await supabase.from("attempts").upsert(rows, { ignoreDuplicates: !overwrite }).abortSignal(timeout());
-  // Until migration 0008 is applied there's no confidence column: keep the answer, drop the rating.
-  if (error && rows.some((r) => r.confidence != null) && /confidence|column/i.test(error.message)) {
-    return (await supabase.from("attempts").upsert(rows.map(({ confidence: _drop, ...r }) => r), { ignoreDuplicates: !overwrite }).abortSignal(timeout())).error;
-  }
+  const answers = list.map(({ item: { id, at, answer: a } }) => ({ id, question_id: a!.question_id, selected: a!.selected_index, seconds: a!.time_spent_sec, confidence: a!.confidence, mode: a!.mode, session_id: a!.session_id, ...(late ? { at: new Date(at).toISOString() } : {}) }));
+  const { data, error } = await supabase.rpc("submit_answers", { answers, p_overwrite: overwrite }).abortSignal(timeout());
+  for (const row of data ?? []) results.set(row.attempt_id, row);
   return error;
 }
 
 /** Saves answers together, then one by one if a row is refused. False when they have to wait. */
 async function sendAnswers(userId: string, list: Stored[], overwrite: boolean): Promise<boolean> {
   if (list.length === 0) return true;
-  const error = await insertAnswers(userId, list, overwrite);
+  const error = await insertAnswers(list, overwrite);
   if (!error) return true;
   if (!refused(error)) return false;
   if (list.length > 1) {
@@ -103,8 +106,9 @@ async function send(userId: string, list: Stored[]): Promise<boolean> {
   }
   for (const x of list) {
     if (x.item.mistake === undefined) continue;
-    const { error } = await supabase.from("attempts").update({ mistake: x.item.mistake }).eq("id", x.item.id).abortSignal(timeout());
-    if (error && !refused(error) && !/mistake|column/i.test(error.message)) return false;
+    const { error } = await supabase.rpc("tag_mistake", { p_attempt: x.item.id, p_mistake: x.item.mistake }).abortSignal(timeout());
+    // 42501: the answer isn't there (deleted with the question), so trying again won't help.
+    if (error && !refused(error) && error.code !== "42501") return false;
     if (error) toast.error("Couldn't save that tag.");
     done(x);
   }

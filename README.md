@@ -43,6 +43,22 @@ questions: paste it into the SQL editor and run it once (running it again adds n
 generated from `supabase/seeds/math-set-1.mjs`, which checks every answer; edit that file and run
 `node supabase/seeds/math-set-1.mjs` to regenerate.
 
+`0017_server_grading_and_limits.sql` (run `supabase/games-update.sql` first) moves grading into the
+database: students can't read answer keys, and answers are saved only through `submit_answers`, which grades them
+and hands the key back (tests get keys only once the set is over, from `question_keys`). The app's save queue
+(`src/lib/save-queue.ts`) sends its answers there, with its own ids, so a resend still saves once. Mistake tags go
+through `tag_mistake`, and profile fields have limits. Run it in the same release as the app code that calls
+`submit_answers`; older app builds can't save answers once it is applied. A column added to `questions` later
+needs its own `grant select (column) on public.questions to authenticated`, or students' question loads fail.
+
+`drizzle/tests/security.sql` checks those rules on a throwaway Postgres (never on Supabase):
+
+```sh
+createdb act_test && for f in drizzle/tests/supabase-stub.sql drizzle/migrations/0*.sql drizzle/tests/security.sql; do psql -v ON_ERROR_STOP=1 -q -d act_test -f "$f" || break; done
+```
+
+It prints `security checks passed`, or stops at the first rule that broke.
+
 To make someone an admin:
 
 ```sql
@@ -72,10 +88,19 @@ enable the Google provider under Supabase → Authentication → Sign In / Provi
 add your site's `/auth` URL (for example `https://example.com/auth`) under
 Authentication → URL Configuration → Redirect URLs.
 
+Under Authentication → Sign In / Providers → Email, turn on **Confirm email**, and under
+Authentication → Password security set a minimum length of 8 and turn on leaked-password
+protection. Without them anyone can sign up with a made-up email and a weak password. The
+sign-up form already asks for 8 characters and shows "check your email" when confirmation is on.
+
 Email links need two addresses in that same list: `/auth` for confirming an account and
 `/reset-password` for a new password.
 
 ## Deploy
+
+The Worker needs `SUPABASE_SERVICE_ROLE_KEY` as a secret (`npx wrangler secret put
+SUPABASE_SERVICE_ROLE_KEY`): Delete account and Admin → Question packs use it. Packs hold answer
+keys, so they load through a server function and never ship to the browser.
 
 `bun run build` produces a Cloudflare Worker in `.output/`. Deploy it with
 `npx wrangler deploy --config .output/server/wrangler.json` (needs a Cloudflare

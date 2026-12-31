@@ -21,5 +21,6 @@ export function checkProfile(form: Record<keyof ProfileValues, string>, savedDat
   const r = schema.safeParse(form);
   if (!r.success) return { problem: r.error.issues[0]?.message ?? "Check the form" };
   if (r.data.test_date !== savedDate && r.data.test_date < today) return { problem: "That test date has passed. Pick your next one" };
+  if (r.data.test_date > "2035-12-31") return { problem: "Pick a test date before 2036" };
   return { values: r.data };
 }

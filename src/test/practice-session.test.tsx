@@ -31,7 +31,26 @@ vi.mock("@/integrations/supabase/client", () => {
     b["then"] = (ok: (v: unknown) => unknown, no: (e: unknown) => unknown) => run().then(ok, no);
     return b;
   };
-  return { supabase: { from, auth: { getSession: async () => ({ data: { session: { user: { id: "u1" } } } }) }, rpc: async () => ({ data: null, error: { message: "off" } }) } };
+  // The grading functions: the database grades against its key and hands keys back only for answered questions.
+  const rpc = (name: string, args: Record<string, unknown>) => {
+    const run = async () => {
+      if (name === "question_keys") {
+        const ids = args["ids"] as string[];
+        return { data: db.questions.filter((q) => ids.includes(q["id"] as string) && db.attempts.some((a) => a["question_id"] === q["id"])).map((q) => ({ id: q["id"], correct_index: q["correct_index"], explanation: q["explanation"] })), error: null };
+      }
+      if (name !== "submit_answers") return { data: null, error: null };
+      const data = (args["answers"] as Row[]).map((a) => {
+        const q = db.questions.find((x) => x["id"] === a["question_id"])!;
+        const hide = ["diagnostic", "full_test"].includes(a["mode"] as string);
+        if (!db.attempts.some((x) => x["id"] === a["id"])) db.attempts.push({ id: a["id"], question_id: a["question_id"], selected_index: a["selected"], correct: a["selected"] === q["correct_index"], mode: a["mode"] });
+        return { attempt_id: a["id"], question_id: q["id"], correct: hide ? null : a["selected"] === q["correct_index"], correct_index: hide ? null : q["correct_index"], explanation: hide ? null : q["explanation"] };
+      });
+      await db.hold;
+      return { data, error: null };
+    };
+    return { abortSignal: run, then: (ok: (v: unknown) => unknown, no: (e: unknown) => unknown) => run().then(ok, no) };
+  };
+  return { supabase: { from, auth: { getSession: async () => ({ data: { session: { user: { id: "u1" } } } }) }, rpc } };
 });
 vi.mock("@tanstack/react-router", async (real) => ({
   ...(await real<typeof import("@tanstack/react-router")>()),

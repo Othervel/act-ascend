@@ -583,6 +583,22 @@ export type Database = {
       save_real_score: { Args: { t: string; score: number }; Returns: undefined }
       guess_report: { Args: never; Returns: Json }
       touch_presence: { Args: never; Returns: undefined }
+      question_keys: {
+        Args: { ids: string[] }
+        Returns: { id: string; correct_index: number; explanation: string | null }[]
+      }
+      submit_answers: {
+        Args: { answers: Json; p_session?: string; p_mode?: string; p_overwrite?: boolean }
+        Returns: { attempt_id: string; question_id: string; correct: boolean | null; correct_index: number | null; explanation: string | null }[]
+      }
+      change_test_answer: {
+        Args: { p_attempt: string; p_selected: number; p_seconds?: number }
+        Returns: undefined
+      }
+      tag_mistake: {
+        Args: { p_attempt: string; p_mistake: string | null }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

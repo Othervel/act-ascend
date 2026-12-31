@@ -13,11 +13,11 @@ import { ICON as BADGE_ICON } from "@/components/act/Badges";
 import { SUBJECT_ICON } from "@/components/act/subject-icons";
 import { figureSize } from "@/config/figure-sizes";
 import { badges, closestBadge } from "@/lib/badges";
-import { allRows, attemptsQuery, profileQuery } from "@/lib/queries";
+import { QUESTION_COLUMNS, allRows, attemptsQuery, profileQuery, type AnswerKey } from "@/lib/queries";
 import { dailyProgress, localDay, pickDaily } from "@/lib/daily";
 import { learnAttempts, type LearnAttempt } from "@/lib/learning";
 import { parsePassage, sentenceAround } from "@/lib/passage";
-import { answerId, saveRows, useUnsaved } from "@/lib/save-queue";
+import { answerId, graded, saveRows, useUnsaved } from "@/lib/save-queue";
 import { dayIndex } from "@/lib/stats";
 import { DAILY_TIPS } from "@/config/daily-tips";
 import { SUBJECTS, choiceLetters, subjectLabel, type Subject } from "@/config/app";
@@ -131,6 +131,8 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
   const waiting = useUnsaved(userId) > 0;
   const [sel, setSel] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
+  const [key, setKey] = useState<AnswerKey | null>(null);
+  const [busy, setBusy] = useState(false);
   const [showPassage, setShowPassage] = useState(false);
   const q = useQuery({
     queryKey: ["daily-question", userId, subject, today],
@@ -141,7 +143,7 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       const rows = await allRows((from, to) => supabase.from("questions").select("id, source_tag, position").eq("subject", subject).or("source_tag.is.null,source_tag.not.like.diag-*").order("id").range(from, to));
       const row = pickDaily(rows, new Set(learn.map((a) => a.question_id)), today);
       if (!row) return null;
-      const { data, error } = await supabase.from("questions").select("*, passages(title, body, figure_url)").eq("id", row.id).single();
+      const { data, error } = await supabase.from("questions").select(`${QUESTION_COLUMNS}, passages(title, body, figure_url)`).eq("id", row.id).single();
       if (error) throw error;
       return data;
     },
@@ -155,20 +157,26 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
   const d = q.data;
   const choices = Array.isArray(d.choices) ? (d.choices as unknown[]).map(String) : [];
   const letters = choiceLetters(d.subject, 1, choices.length);
-  const right = sel === d.correct_index;
+  const right = key !== null && sel === key.correct_index;
   const passage = d.passages;
   const short = passage !== null && passage.body.length <= SHORT_PASSAGE && !passage.figure_url;
   const box = Number(/^\[(\d+)\]/.exec(d.question_text)?.[1] ?? NaN);
   const sentence = passage && !short && !Number.isNaN(box) ? sentenceAround(passage.body, box) : null;
   const underline = "font-semibold underline decoration-lime-strong decoration-[3px] underline-offset-4";
 
-  function submit() {
-    if (sel === null) return;
-    setAnswered(true);
-    if (right) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
+  async function submit() {
+    if (sel === null || busy) return;
+    setBusy(true);
     // One id per student, question and day, so a second tab or a reload can't count it twice.
     const id = answerId(answerId(userId, d.id), `${today.replaceAll("-", "")}-0000-0000-0000-000000000000`);
-    void saveRows(userId, [{ id, overwrite: false, answer: { question_id: d.id, selected_index: sel, correct: right, time_spent_sec: 0, mode: "daily", confidence: null, session_id: null } }]);
+    // The database grades the answer and only then sends back the key. Offline, it waits on this device ungraded.
+    await saveRows(userId, [{ id, overwrite: false, answer: { question_id: d.id, selected_index: sel, time_spent_sec: 0, mode: "daily", confidence: null, session_id: null } }]);
+    const g = graded(id);
+    setBusy(false);
+    setAnswered(true);
+    if (g?.correct_index == null) return;
+    setKey({ correct_index: g.correct_index, explanation: g.explanation });
+    if (sel === g.correct_index) { play("combo"); confetti({ count: 80, y: 0.4 }); } else play("wrong");
   }
 
   return (
@@ -192,11 +200,11 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       {d.figure && <img src={d.figure} {...figureSize(d.figure)} alt="Figure for this question" className="mx-auto mt-4 max-h-64 w-full max-w-sm object-contain dark:invert" />}
       <ul className="mt-4 grid gap-2">
         {choices.map((c, k) => {
-          const isRight = answered && k === d.correct_index;
+          const isRight = answered && k === key?.correct_index;
           const isWrong = answered && k === sel && !isRight;
           return (
             <li key={k}>
-              <button type="button" disabled={answered} aria-pressed={sel === k} onClick={() => { play("tick"); setSel(k); }} className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-[background-color,transform] active:scale-[.99]", isRight ? "animate-pop bg-lime text-accent-foreground" : isWrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
+              <button type="button" disabled={answered || busy} aria-pressed={sel === k} onClick={() => { play("tick"); setSel(k); }} className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-[background-color,transform] active:scale-[.99]", isRight ? "animate-pop bg-lime text-accent-foreground" : isWrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
                 <span className="font-bold">{letters[k]}</span><MathText text={c} />
                 {isRight && <Check aria-label="Correct answer" className="ml-auto h-4 w-4 shrink-0" />}
               </button>
@@ -207,14 +215,14 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
       {answered ? (
         <div className="animate-rise mt-4 grid gap-4">
           <div className="rounded-2xl bg-secondary p-4 text-sm">
-            <p className="text-base font-semibold">{right ? "Correct!" : "Not quite."} {waiting ? "Your answer isn't saved yet, so it doesn't count toward your streak. It's kept on this device and will save when you're back online." : right ? "It counts toward your streak." : "It still counts toward your streak."}</p>
-            {d.explanation && <Explanation text={withLetters(d.explanation, letters)} className="mt-2" />}
+            <p className="text-base font-semibold">{!key ? "Your answer is kept on this device. We'll check it and count it toward your streak when you're back online." : <>{right ? "Correct!" : "Not quite."} {waiting ? "Your answer isn't saved yet, so it doesn't count toward your streak. It's kept on this device and will save when you're back online." : right ? "It counts toward your streak." : "It still counts toward your streak."}</>}</p>
+            {key?.explanation && <Explanation text={withLetters(key.explanation, letters)} className="mt-2" />}
             {done && <TalkThread questionId={d.id} />}
           </div>
           <More left={left} onPick={onPick} />
         </div>
       ) : (
-        <div className="mt-auto pt-4"><Button size="lg" className="w-full rounded-full sm:w-auto sm:px-10" disabled={sel === null} onClick={submit}>Check answer</Button></div>
+        <div className="mt-auto pt-4"><Button size="lg" className="w-full rounded-full sm:w-auto sm:px-10" disabled={sel === null || busy} onClick={() => void submit()}>{busy ? "Checking…" : "Check answer"}</Button></div>
       )}
     </div>
   );
