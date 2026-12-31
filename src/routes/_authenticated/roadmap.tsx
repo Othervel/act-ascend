@@ -24,6 +24,7 @@ import { APP_NAME } from "@/config/app";
 import { cn } from "@/lib/utils";
 import { LESSONS } from "@/config/lessons";
 import { LessonCard } from "@/components/act/LessonCard";
+import { StudyGuide } from "@/components/act/StudyGuide";
 
 export const Route = createFileRoute("/_authenticated/roadmap")({
   head: () => ({ meta: [{ title: `Roadmap — ${APP_NAME}` }, { name: "description", content: "Your week-by-week ACT study plan." }, { property: "og:title", content: `Roadmap — ${APP_NAME}` }, { property: "og:description", content: "Your week-by-week ACT study plan." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -86,6 +87,7 @@ function Roadmap() {
           {!hasAnswers && <p className="mt-3 text-sm text-muted-foreground">Tip: take the diagnostic first so the plan knows your weak spots.</p>}
           <div className="mt-5 flex flex-wrap gap-2">
             <Button className="rounded-full" disabled={build.isPending} onClick={() => build.mutate()}>{build.isPending ? "Building…" : "Build my plan"}</Button>
+            <StudyGuide user={user} replacing={false} />
             {!hasAnswers && <Button asChild variant="outline" className="rounded-full"><Link to="/practice/session" search={{ ...SEARCH, subject: "all", mode: "diagnostic" }}>Take the diagnostic</Link></Button>}
           </div>
         </Panel>
@@ -106,7 +108,10 @@ function Roadmap() {
   const details = weekDetails(list, startingEstimate(learn, startedAt), goal, science, estimate === null ? null : { week: thisWeek, score: estimate });
   const detailOf = (w: number) => details.find((d) => d.week === w);
   const start = new Date(startedAt);
-  const dateOf = (t: Task) => taskDate(start, t.week, t.type, list.filter((x) => x.week === t.week && x.type !== "full_test").indexOf(t), profile.data?.test_date);
+  const dateOf = (t: Task) => {
+    const sets = list.filter((x) => x.week === t.week && x.type !== "full_test");
+    return taskDate(start, t.week, t.type, sets.indexOf(t), profile.data?.test_date, t.title, sets.length);
+  };
   const taskInfo = new globalThis.Map(list.map((t) => [t.id, { ...taskDetail(t, learn, science), date: shortDate(dateOf(t)) }]));
   const now = details.find((d) => d.week === thisWeek);
   const nowTasks = list.filter((t) => t.week === thisWeek);
@@ -125,6 +130,7 @@ function Roadmap() {
       </PageTitle>
 
       <div className="mx-auto mb-4 grid max-w-3xl gap-4">
+        <StudyGuide user={user} replacing />
         <Panel>
           <PhaseStrip current={now?.phase} />
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -328,14 +334,16 @@ function TaskRow({ task: t, info, onToggle }: { task: Task; info: TaskInfo | und
         <label htmlFor={t.id} className={cn("block text-sm font-medium transition-colors", t.completed && "text-muted-foreground line-through")}>{t.title}</label>
         {info && (
           <p className="mt-1 text-xs text-muted-foreground">
-            {info.date}, about {formatMinutes(info.minutes)}. {info.why}
+            {info.date}{info.minutes > 0 && `, about ${formatMinutes(info.minutes)}`}. {info.why}
             {info.reviewFirst && <> <Link to="/tools" search={{ tool: info.reviewFirst.tool, ...(t.topic ? { topic: t.topic } : {}) }} className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-2"><BookOpen className="h-3 w-3" />{info.reviewFirst.label}</Link></>}
           </p>
         )}
       </div>
-      <Button asChild size="sm" variant={t.completed ? "ghost" : "default"} className="rounded-full">
-        <Link to="/practice/session" search={taskSearch(t)} aria-label={`Start: ${t.title}`}>Start</Link>
-      </Button>
+      {t.type !== "own" && (
+        <Button asChild size="sm" variant={t.completed ? "ghost" : "default"} className="rounded-full">
+          <Link to="/practice/session" search={taskSearch(t)} aria-label={`Start: ${t.title}`}>Start</Link>
+        </Button>
+      )}
     </li>
   );
 }
