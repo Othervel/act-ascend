@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Eraser, Highlighter, LocateFixed, Maximize2, Minimize2, PenLine, Redo2, Slash, Trash2, Undo2 } from "lucide-react";
 import { figureSize } from "@/config/figure-sizes";
-import { HOME, INKS, commit, curvesOf, moveView, redo, straighten, touches, undo, type Board, type Ink, type Stroke } from "@/lib/board";
+import { HOME, INKS, commit, curvesOf, moveView, neaten, redo, straighten, touches, undo, type Board, type Ink, type Stroke } from "@/lib/board";
 import { cn } from "@/lib/utils";
 
 const TOOLS = [
@@ -16,6 +16,8 @@ const COLORS: Record<Ink, [string, string]> = { ink: ["#171717", "#f5f5f5"], blu
 const INK_LABEL: Record<Ink, string> = { ink: "Black", blue: "Blue", red: "Red", green: "Green" };
 const ERASER = 10;
 const DOTS = 24;
+/** Hold the pen this still for this long at the end of a shape to neaten it. */
+const HOLD_MS = 500, HOLD_PX = 5;
 /** The tool and color carry over from one question to the next. */
 const last: { tool: Tool; ink: Ink } = { tool: "pen", ink: "ink" };
 
@@ -97,9 +99,23 @@ export function Whiteboard({ board, figure, full, onFull, className }: { board: 
     let spot = { x: 0, y: 0 };
     let drawing: number | null = null;
     let stylus = false, straight = false, moving = false;
+    let rough: Stroke | null = null; // The hand-drawn version of a shape that was neatened.
+    let hold = 0;
+    let rest = { x: 0, y: 0 };
 
     const showLive = () => { wipe(top); if (stroke) paint(top, stroke, dark()); };
+    const settle = () => {
+      const neat = stroke && !straight ? neaten(stroke) : null;
+      if (!neat) return;
+      rough = stroke;
+      stroke = neat.stroke;
+      straight = neat.shape === "line"; // A line's end still follows the pen.
+      showLive();
+    };
+    const watch = (e: PointerEvent) => { rest = at(e); clearTimeout(hold); hold = window.setTimeout(settle, HOLD_MS); };
     const drop = () => {
+      clearTimeout(hold);
+      rough = null;
       if (before) { board.strokes = before; before = null; soon(); }
       stroke = null; drawing = null; showLive();
     };
@@ -131,6 +147,7 @@ export function Whiteboard({ board, figure, full, onFull, className }: { board: 
       if (t === "eraser" || (e.buttons & 32) !== 0) { before = board.strokes; spot = q; erase(q); return; } // 32: a stylus turned to its eraser end.
       straight = t === "line";
       stroke = { kind: t === "highlighter" ? "highlighter" : "pen", ink: i, p: [round(q.x), round(q.y), pressure(e)] };
+      if (!straight) watch(e);
       showLive();
     };
 
@@ -147,8 +164,9 @@ export function Whiteboard({ board, figure, full, onFull, className }: { board: 
       }
       if (e.pointerId !== drawing) return;
       if (before) { erase(toBoard(at(e))); return; }
-      if (!stroke) return;
+      if (!stroke || (rough && !straight)) return;
       const p = stroke.p;
+      if (!straight && Math.hypot(at(e).x - rest.x, at(e).y - rest.y) > HOLD_PX) watch(e);
       if (straight) {
         const q = toBoard(at(e));
         const [x, y] = straighten(p[0]!, p[1]!, q.x, q.y);
@@ -176,6 +194,7 @@ export function Whiteboard({ board, figure, full, onFull, className }: { board: 
       if (e.pointerId !== drawing) return;
       if (e.type === "pointercancel") { drop(); return; }
       drawing = null;
+      clearTimeout(hold);
       if (before) {
         const kept = board.strokes, had = before;
         before = null;
@@ -184,9 +203,11 @@ export function Whiteboard({ board, figure, full, onFull, className }: { board: 
       } else if (stroke) {
         const q = toBoard(at(e));
         const p = stroke.p;
-        if (!straight && p.length > 3) p.push(round(q.x), round(q.y), p[p.length - 1]!); // Finish exactly where the pen lifted.
-        commit(board, [...board.strokes, stroke]);
-        stroke = null;
+        if (!straight && !rough && p.length > 3) p.push(round(q.x), round(q.y), p[p.length - 1]!); // Finish exactly where the pen lifted.
+        const others = board.strokes;
+        if (rough) commit(board, [...others, rough]); // So one undo brings back the hand-drawn version.
+        commit(board, [...others, stroke]);
+        stroke = rough = null;
       }
       drawAll(); // Before the live line goes, so it never blinks.
       showLive();
@@ -266,6 +287,7 @@ export function Whiteboard({ board, figure, full, onFull, className }: { board: 
         {figure && <img ref={picture} src={figure} {...figureSize(figure)} alt="Figure for this question" draggable={false} className="pointer-events-none absolute left-3 top-3 h-auto max-h-64 w-auto max-w-[min(20rem,90%)] origin-[-0.75rem_-0.75rem] object-contain opacity-80 dark:invert" />}
         <canvas ref={base} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
         <canvas ref={live} role="img" aria-label="Drawing area. Write with a finger, mouse or stylus; two fingers move and zoom." className={cn("absolute inset-0 h-full w-full touch-none", tool === "eraser" ? "cursor-cell" : "cursor-crosshair")} />
+        {!board.strokes.length && <p className="pointer-events-none absolute inset-x-3 bottom-3 text-center text-xs text-muted-foreground">Draw a shape and hold still to make it neat.</p>}
         {away && <button type="button" onClick={() => act((b) => { b.view = HOME; })} className="absolute bottom-2 right-2 inline-flex h-10 items-center gap-1.5 rounded-full bg-secondary px-3 text-sm font-medium shadow-sm"><LocateFixed className="h-4 w-4" />Recenter</button>}
       </div>
     </div>
