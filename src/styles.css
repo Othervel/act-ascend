@@ -261,6 +261,11 @@
 }
 ::view-transition-old(root) { animation: page-leave 180ms ease both; }
 ::view-transition-new(root) { animation: page-arrive 280ms ease both; }
+/* The menu and the public header stay put while the page under them changes. */
+.app-nav { view-transition-name: app-nav; }
+.site-header { view-transition-name: site-header; }
+::view-transition-old(app-nav), ::view-transition-old(site-header) { display: none; }
+::view-transition-new(app-nav), ::view-transition-new(site-header) { animation: none; }
 @keyframes page-leave { to { opacity: 0; } }
 @keyframes page-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes intro-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -313,6 +318,10 @@
 .animate-rise:nth-child(n+6) { animation-delay: 300ms; }
 .animate-grow-x { animation: grow-x 600ms cubic-bezier(.22,1,.36,1) both; transform-origin: left; }
 .animate-grow-y { animation: grow-y 700ms cubic-bezier(.22,1,.36,1) both; transform-origin: bottom; }
+/* Question to question: a short sideways step, forward or back. Students see it hundreds of times, so it stays quick. */
+@keyframes step-in { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
+.animate-rise.animate-next, .animate-rise.animate-prev { --from: 16px; animation: step-in 240ms cubic-bezier(.2,0,0,1) both; }
+.animate-rise.animate-prev { --from: -16px; }
 .animate-ring { animation: ring-fill 900ms cubic-bezier(.22,1,.36,1) both; }
 .animate-pop { animation: pop 350ms ease-out; }
 .animate-shake { animation: shake 400ms ease-in-out; }
@@ -333,6 +342,10 @@
 /* The Climb: friends holding on to each other off a ledge, then getting pulled up. */
 @keyframes swing { from { rotate: -4deg; } to { rotate: 4deg; } }
 @keyframes haul { 30% { transform: translateY(14px); } to { transform: translateY(-120%); } }
+@keyframes hop { 0% { transform: scale(1.06,.92); } 45% { transform: translateY(-34%) scale(.95,1.06); } 82% { transform: scale(1.08,.9); } 100% { transform: none; } }
+@keyframes drop { from { transform: translateY(-70%); } 60% { transform: translateY(5%); } 82% { transform: translateY(-2%); } to { transform: none; } }
+.animate-hop { animation: hop 520ms ease-out both; transform-origin: 50% 100%; }
+.animate-drop { animation: drop 620ms cubic-bezier(.3,0,.5,1) both; }
 .animate-swing { animation: swing 1.7s ease-in-out infinite alternate; transform-origin: 50% 4%; }
 .animate-haul { animation: haul 1100ms cubic-bezier(.6,0,.8,.4) 350ms both; }
 .animate-pop-in { animation: pop-in 600ms cubic-bezier(.34,1.56,.64,1) both; }
@@ -347,10 +360,10 @@ html[data-text="lg"] { font-size: 18px; } html[data-text="xl"] { font-size: 20px
 html[data-focus] .app-nav { display: none; }
 html[data-focus] .app-main { padding-left: 1rem; padding-bottom: 1.5rem; }
 @media (prefers-reduced-motion: reduce) {
-  .road-dash, .animate-float, .animate-swing, .animate-haul, .animate-pop-in, [data-slot="skeleton"] { animation: none; }
+  .road-dash, .animate-float, .animate-swing, .animate-haul, .animate-hop, .animate-drop, .animate-pop-in, [data-slot="skeleton"] { animation: none; }
   [data-slot="button"], [data-slot="button"]:active { transition: none; transform: none; }
   .intro-modal *, .intro-modal, .intro-overlay { animation: none; transition: none; }
-  .animate-rise, .animate-grow-x, .animate-grow-y, .animate-ring, .animate-pop, .animate-shake { animation: none; }
+  .animate-rise.animate-next, .animate-rise.animate-prev, .animate-rise, .animate-grow-x, .animate-grow-y, .animate-ring, .animate-pop, .animate-shake { animation: none; }
   .lift, .lift:hover, .lift:active { transition: none; transform: none; }
   .flip-card-inner { transition: none; }
   .landing-page [data-slot="button"], .landing-faq summary::after, .landing-faq details::details-content { transition: none; }

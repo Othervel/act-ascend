@@ -38,6 +38,7 @@ import { buildPlan } from "@/lib/build-plan";
 import { withLetters } from "@/lib/explain";
 import { useAskConfidence, useFocusPractice, usePredictFirst, setFocusPractice, setPredictFirst } from "@/lib/comfort";
 import { play } from "@/lib/sfx";
+import { sparkOnMount } from "@/lib/spark";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/practice/session")({
@@ -128,6 +129,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   const [list, setList] = useState<SessionQuestion[]>(initial.questions);
   const pool = useRef(initial.pool);
   const [i, setI] = useState(back?.i ?? 0);
+  const [wentBack, setWentBack] = useState(false);
   const [over, setOver] = useState(false);
   // Questions before `floor` belong to finished test sections, which (like the real ACT) can't be reopened.
   const [floor, setFloor] = useState(back?.floor ?? 0);
@@ -389,6 +391,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
   function go(k: number) {
     if (!cur || k === i || k < floor || k >= sectionEnd(i)) return;
     leave();
+    setWentBack(k < i);
     setI(k);
   }
 
@@ -409,7 +412,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
     for (const x of section) patch(x.id, { done: true });
     setShowNav(false);
     if (b >= list.length) setOver(true);
-    else { setFloor(b); setI(b); }
+    else { setFloor(b); setWentBack(false); setI(b); }
     // A blank never replaces an answer given in another tab.
     if (unanswered.length) void saveAnswers(unanswered.map((x) => ({ question_id: x.id, selected_index: null, correct: false, time_spent_sec: get(x.id).seconds, confidence: null })), false);
   }
@@ -580,7 +583,7 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
             <Button variant="secondary" className="mt-3 w-full rounded-full lg:hidden" onClick={() => setPane("question")}>Go to question {number}</Button>
           </div>
         )}
-        <Panel key={cur.id} ref={focusOnMount} tabIndex={-1} aria-label={`Question ${number}`} className={cn("min-w-0 outline-none", cur.passages && pane !== "question" && "max-lg:hidden")}>
+        <Panel key={cur.id} ref={focusOnMount} tabIndex={-1} aria-label={`Question ${number}`} className={cn("min-w-0 outline-none", wentBack ? "animate-prev" : "animate-next", cur.passages && pane !== "question" && "max-lg:hidden")}>
           <div className="mb-4 flex items-center justify-end gap-1">
             {test && (
               <Button variant="ghost" size="sm" aria-pressed={e.flagged} onClick={() => patch(cur.id, { flagged: !e.flagged })} className={cn("rounded-full", e.flagged && "bg-secondary")}>
@@ -614,9 +617,9 @@ function Runner({ s, userId, initial, onRestart }: { s: PracticeSearch; userId: 
                   : e.selected === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border";
                 return (
                   <li key={k} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-                    <button type="button" data-choice disabled={e.done} aria-pressed={e.selected === k} onClick={() => pick(cur.id, k)} className={cn("flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
+                    <button type="button" data-choice disabled={e.done} aria-pressed={e.selected === k} onClick={() => pick(cur.id, k)} className={cn("relative flex min-h-12 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-[background-color,color,transform] active:scale-[0.99] motion-reduce:active:scale-100", state, isX && !e.done && "opacity-40 line-through", right && "animate-pop", wrong && "animate-shake")}>
                       <span className="font-bold">{letters[k]}</span><MathText text={c} />
-                      {right && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
+                      {right && <Check ref={correct ? sparkOnMount : undefined} aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
                       {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
                     </button>
                     {!e.done && <button type="button" aria-label={`${isX ? "Restore" : "Cross out"} ${letters[k]}`} aria-pressed={isX} onClick={() => cross(k)} className="flex items-center justify-center rounded-2xl bg-secondary px-3 text-muted-foreground hover:bg-border hover:text-foreground pointer-coarse:min-w-11"><X className="h-4 w-4" /></button>}

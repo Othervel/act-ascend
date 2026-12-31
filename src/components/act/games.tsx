@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { TYPES } from "@/content/act-types";
 import { useAuth } from "@/hooks/use-auth";
 import { pencil, type Pose } from "@/lib/pencil";
+import { sparkOnMount } from "@/lib/spark";
 import { cn } from "@/lib/utils";
 
 const LETTERS = ["A", "B", "C", "D"];
@@ -18,9 +19,9 @@ export function Choices({ choices, pick, right, trap, fresh, onPick }: { choices
         const good = done && k === right, wrong = done && k === pick && !good;
         return (
           <li key={ch}>
-            <button type="button" disabled={done} aria-pressed={pick === k} onClick={() => onPick(k)} className={cn("flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-lg transition-[background-color,transform] active:scale-[0.99] motion-reduce:active:scale-100", good ? "bg-lime text-accent-foreground" : wrong ? "bg-destructive/15" : "bg-secondary", !done && "hover:bg-border", fresh && wrong && "animate-shake")}>
+            <button type="button" disabled={done} aria-pressed={pick === k} onClick={() => onPick(k)} className={cn("relative flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 py-3 text-left text-lg transition-[background-color,transform] active:scale-[0.99] motion-reduce:active:scale-100", good ? "bg-lime text-accent-foreground" : wrong ? "bg-destructive/15" : "bg-secondary", !done && "hover:bg-border", fresh && wrong && "animate-shake", fresh && good && "animate-pop")}>
               <span className="font-bold">{LETTERS[k]}</span><span className="min-w-0">{ch}</span>
-              {good && <Check aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
+              {good && <Check ref={fresh && k === pick ? sparkOnMount : undefined} aria-label="Correct answer" className="ml-auto h-5 w-5 shrink-0" />}
               {wrong && <X aria-label="Your answer" className="ml-auto h-5 w-5 shrink-0 text-destructive" />}
               {done && right !== undefined && k === trap && !wrong && <span className="ml-auto shrink-0 rounded-full border border-current px-2 py-0.5 text-xs font-semibold">The trap</span>}
             </button>
@@ -59,8 +60,8 @@ export function GameList({ games = GAMES, big }: { games?: readonly (typeof GAME
     <ul className={cn("grid gap-3", big ? "sm:grid-cols-2" : "grid-cols-2")}>
       {games.map((g) => (
         <li key={g.to}>
-          <Link to={g.to} style={{ background: g.color }} className={cn("flex h-full overflow-hidden rounded-3xl text-[#141414] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0", big ? "items-center gap-2 p-5" : "flex-col p-4")}>
-            <Pencil pose={g.pose} className={big ? "w-28 shrink-0 sm:w-32" : "mx-auto w-20"} />
+          <Link to={g.to} style={{ background: g.color }} className={cn("group flex h-full overflow-hidden rounded-3xl text-[#141414] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0", big ? "items-center gap-2 p-5" : "flex-col p-4")}>
+            <Pencil pose={g.pose} className={cn("origin-bottom transition-transform duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] group-hover:-rotate-6 group-hover:scale-110 motion-reduce:transform-none", big ? "w-28 shrink-0 sm:w-32" : "mx-auto w-20")} />
             <span className={cn(!big && "mt-2")}><span className={cn("block font-bold leading-tight", big && "display-wide text-2xl")}>{g.name}</span>{big && <span className="mt-2 block">{g.line}</span>}</span>
           </Link>
         </li>

@@ -19,9 +19,9 @@ export function ContourPanel({ children, className }: { children: React.ReactNod
     </svg>
   );
   return (
-    <div onPointerMove={trackPointer} className={cn("group/contour relative overflow-hidden", className)}>
+    <div data-contour onPointerMove={trackPointer} className={cn("group/contour relative overflow-hidden", className)}>
       {rings("stroke-white/10")}
-      {rings("stroke-lime opacity-0 transition-opacity duration-500 [mask-image:radial-gradient(circle_220px_at_var(--px,50%)_var(--py,50%),black,transparent)] group-hover/contour:opacity-100")}
+      {rings("stroke-lime opacity-0 transition-opacity duration-500 [mask-image:radial-gradient(circle_220px_at_var(--px,50%)_var(--py,50%),black,transparent)] group-hover/contour:opacity-100 [@media(hover:none)]:opacity-100")}
       <div className="relative">{children}</div>
     </div>
   );

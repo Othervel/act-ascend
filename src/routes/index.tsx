@@ -5,7 +5,7 @@ import { Logo } from "@/components/act/Logo";
 import { APP_NAME, SHARE_IMAGE_META, SITE_URL, SUBJECTS } from "@/config/app";
 import { ContourPanel } from "@/components/act/ContourPanel";
 import { GAMES, GameList } from "@/components/act/games";
-import { ProductTour, ScoreRidge, TryQuestion, WordFill, type TourStep } from "@/components/act/Landing";
+import { ProductTour, ScoreRidge, Trail, TryQuestion, useLandingScroll, WordFill, type TourStep } from "@/components/act/Landing";
 import { useState } from "react";
 import { WelcomeIntro } from "@/components/act/WelcomeIntro";
 import { DonateDialog, FeedbackDialog } from "@/components/act/SupportDialogs";
@@ -45,9 +45,10 @@ const STEPS = [
 
 function Landing() {
   const [introOpen, setIntroOpen] = useState(false);
+  const root = useLandingScroll();
   const signup = (label: string, className = "") => <Button asChild size="lg" className={`h-auto min-h-12 whitespace-normal rounded-full px-6 text-base ${className}`}><Link to="/auth" search={{ mode: "signup" }}>{label}</Link></Button>;
   return (
-    <main id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
+    <main ref={root} id="main" className="landing-page min-h-screen overflow-x-clip bg-background">
       <WelcomeIntro open={introOpen} onOpenChange={setIntroOpen} />
       <header className="site-header mx-auto max-w-6xl py-5">
         <Logo className="whitespace-nowrap text-lg" />
@@ -91,7 +92,7 @@ function Landing() {
 
       <section id="try" className="mx-auto grid max-w-6xl scroll-mt-6 gap-8 px-5 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
         <div>
-          <h2 className="display-wide text-4xl sm:text-5xl">Try one.</h2>
+          <h2 data-headline className="display-wide text-4xl sm:text-5xl">Try one.</h2>
           <p className="mt-4 max-w-sm text-muted-foreground">This is what practice feels like: pick an answer and see the explanation straight away. Every question on {APP_NAME} is original and written in the style of the real test.</p>
           <p className="mt-4 max-w-sm text-muted-foreground">With a free account there is a new one every day, in the section you choose, with a streak to keep and badges to earn.</p>
         </div>
@@ -100,20 +101,20 @@ function Landing() {
 
       <section aria-labelledby="trap-title" className="mx-auto max-w-6xl px-5 pb-20">
         <div className="flex flex-col gap-6 rounded-[2rem] bg-lime p-6 text-accent-foreground sm:p-10 md:flex-row md:items-center md:justify-between">
-          <div><h2 id="trap-title" className="display-wide text-3xl sm:text-5xl">Trap of the Day</h2><p className="mt-3 max-w-lg">One ACT question a day where the obvious answer is wrong. No account, 30 seconds.</p></div>
+          <div><h2 id="trap-title" data-headline className="display-wide text-3xl sm:text-5xl">Trap of the Day</h2><p className="mt-3 max-w-lg">One ACT question a day where the obvious answer is wrong. No account, 30 seconds.</p></div>
           <Button asChild size="lg" className="h-12 shrink-0 self-start rounded-full px-6 text-base md:self-center"><Link to="/trap">Try to get out</Link></Button>
         </div>
-        <h2 className="display-wide mb-6 mt-16 text-4xl sm:text-5xl">Play with a friend.</h2>
-        <GameList games={GAMES.filter((g) => g.to !== "/trap")} big />
+        <h2 data-headline className="display-wide mb-6 mt-16 text-4xl sm:text-5xl">Play with a friend.</h2>
+        <div data-players><GameList games={GAMES.filter((g) => g.to !== "/trap")} big /></div>
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-20">
-        <h2 className="display-wide text-4xl sm:text-5xl">How it works</h2>
-        <ol className="relative mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
-          <span aria-hidden="true" className="absolute bottom-4 left-[1.375rem] top-4 border-l-2 border-dashed border-foreground/25 md:bottom-auto md:left-6 md:right-6 md:top-[1.375rem] md:border-l-0 md:border-t-2" />
+        <h2 data-headline className="display-wide text-4xl sm:text-5xl">How it works</h2>
+        <Trail />
+        <ol className="mt-8 grid gap-10 md:grid-cols-3 md:gap-8">
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative grid grid-cols-[auto_1fr] gap-5 md:block">
-              <span className={`relative flex h-11 w-11 items-center justify-center rounded-full font-display text-lg font-extrabold ${i === STEPS.length - 1 ? "bg-lime text-accent-foreground ring-2 ring-foreground" : "bg-primary text-primary-foreground"}`}>{i + 1}</span>
+              <span data-step-mark className="flex h-11 w-11 items-center justify-center rounded-full bg-lime font-display text-lg font-extrabold text-accent-foreground ring-2 ring-foreground transition-colors duration-300 data-[ahead]:bg-card data-[ahead]:text-foreground data-[ahead]:ring-border">{i + 1}</span>
               <div className="md:mt-6">
                 <h3 className="text-xl font-semibold">{s.title}</h3>
                 <p className="mt-2 max-w-xs text-muted-foreground">{s.body}</p>
@@ -124,7 +125,7 @@ function Landing() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pb-20">
-        <h2 className="display-wide text-4xl sm:text-5xl">Everything for the climb</h2>
+        <h2 data-headline className="display-wide text-4xl sm:text-5xl">Everything for the climb</h2>
         <ProductTour steps={TOUR} />
       </section>
 
@@ -132,7 +133,7 @@ function Landing() {
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div>
             <p className="font-semibold text-muted-foreground">For counselors and teachers</p>
-            <h2 id="schools" className="display-wide mt-3 text-4xl sm:text-5xl">Share it with every student.</h2>
+            <h2 id="schools" data-headline className="display-wide mt-3 text-4xl sm:text-5xl">Share it with every student.</h2>
             <p className="mt-4 max-w-lg text-muted-foreground">There's a printable flyer with a QR code, an announcement you can paste into Google Classroom, and the privacy facts your school will ask about.</p>
             <Button asChild size="lg" className="mt-8 h-12 rounded-full px-6 text-base"><Link to="/schools">Get the share kit</Link></Button>
           </div>
@@ -164,7 +165,7 @@ function Landing() {
 
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <ContourPanel className="rounded-[2rem] bg-[#141414] px-6 py-14 text-[#f5f5f2] dark:ring-1 dark:ring-white/10 sm:px-12 sm:py-20">
-          <h2 className="display-wide max-w-2xl text-4xl sm:text-6xl">Your next point starts today.</h2>
+          <h2 data-headline className="display-wide max-w-2xl text-4xl sm:text-6xl">Your next point starts today.</h2>
           <p className="mt-5 max-w-lg text-[#f5f5f2]/75">The diagnostic takes about 20 minutes. You'll leave with a plan built for your test date.</p>
           {signup("Start the free diagnostic", "mt-8 bg-lime text-accent-foreground hover:bg-white hover:text-[#111] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0")}
         </ContourPanel>

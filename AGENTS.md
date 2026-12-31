@@ -16,7 +16,7 @@ depends on Lovable any more.
 - Keep the welcome tour in a landing-only component using Radix Dialog primitives for focus trapping; do not alter shared dialogs for tour-specific presentation.
 - The welcome tour opens only when a visitor asks for it (hero and footer buttons), never on load: it hid the landing page from first-time visitors.
 - Use abstract practice-card artwork without sample questions in the intro, so illustrative animation never creates a placeholder ACT question.
-- Use Motion for welcome springs and counters, and CSS view transitions for navigation; respect reduced-motion preferences to avoid unnecessary movement.
+- Use Motion for welcome springs and counters, CSS view transitions for navigation, and GSAP only for the landing page's scroll motion (`src/lib/landing-scroll.ts`, loaded on its own so no other page pays for it); respect reduced-motion preferences to avoid unnecessary movement.
 - Persist welcome goal drafts and mute only after hydration or user events, with storage fallbacks; carry drafts into existing profile onboarding and clear them after saving.
 - Synthesize tour audio in a gesture-unlocked AudioContext with a remembered mute setting; no automatic sound before user interaction.
 - Keep study-tool formulas as data in src/config/formulas.ts keyed by the topic names in TOPICS, so the tools page and practice topics never drift apart.

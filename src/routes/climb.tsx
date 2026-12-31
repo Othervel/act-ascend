@@ -36,13 +36,13 @@ export const Route = createFileRoute("/climb")({
       meta: [
         { title: TITLE },
         { name: "description", content: DESCRIPTION },
-        { pchainrty: "og:title", content: title },
-        { pchainrty: "og:description", content: d?.l && !d.up ? "Get this ACT question right and they're back up. Get it wrong and you slip too." : DESCRIPTION },
-        { pchainrty: "og:type", content: "website" },
-        { pchainrty: "og:image", content: `${SITE_URL}/og/climb.png` },
-        { pchainrty: "og:image:width", content: "1200" },
-        { pchainrty: "og:image:height", content: "630" },
-        { pchainrty: "og:image:alt", content: "Three pencils holding on to each other off the edge of a ledge" },
+        { property: "og:title", content: title },
+        { property: "og:description", content: d?.l && !d.up ? "Get this ACT question right and they're back up. Get it wrong and you slip too." : DESCRIPTION },
+        { property: "og:type", content: "website" },
+        { property: "og:image", content: `${SITE_URL}/og/climb.png` },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { property: "og:image:alt", content: "Three pencils holding on to each other off the edge of a ledge" },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:image", content: `${SITE_URL}/og/climb.png` },
         { "script:ld+json": breadcrumbs([["The Climb", "/climb"]]) },
@@ -144,7 +144,7 @@ function MyClimb({ me, save, sentUp }: { me: Climb; save: (c: Climb) => void; se
           )}
           <p className="text-sm font-semibold text-muted-foreground">Ledge {(last?.ledge ?? me.at) + 1} · {subjectLabel(t.subject)}</p>
           <p className="mt-2 text-xl font-semibold leading-snug sm:text-2xl">{t.question}</p>
-          <Choices choices={t.choices} pick={last ? last.pick ?? -1 : null} right={last ? t.answer : undefined} trap={t.trap} onPick={choose} />
+          <Choices choices={t.choices} pick={last ? last.pick ?? -1 : null} right={last ? t.answer : undefined} trap={t.trap} fresh={last !== null} onPick={choose} />
           {last && <Explained t={t} />}
         </section>
       )}
@@ -184,7 +184,7 @@ function ClimbAlone({ onUp, onBack }: { onUp: () => void; onBack: () => void }) 
     <section aria-label="Climb back alone" className="animate-rise rounded-3xl bg-card p-5 sm:p-8">
       <h2 ref={focusOnMount} tabIndex={-1} className="display-wide text-3xl outline-none">Climb back alone</h2>
       <p className="mt-2 text-muted-foreground" role="status">{right} of {ALONE} right</p>
-      <div aria-hidden="true" className="mt-3 flex gap-2">{Array.from({ length: ALONE }, (_, k) => <span key={k} className={k < right ? "h-3 flex-1 rounded-full bg-lime" : "h-3 flex-1 rounded-full bg-secondary"} />)}</div>
+      <div aria-hidden="true" className="mt-3 flex gap-2">{Array.from({ length: ALONE }, (_, k) => <span key={k} className={cn("h-3 flex-1 rounded-full transition-colors duration-300", k < right ? "bg-lime" : "bg-secondary")} />)}</div>
       <p className="mt-6 text-xl font-semibold leading-snug">{t.question}</p>
       <Choices key={at} choices={t.choices} pick={pick} right={t.answer} trap={t.trap} fresh onPick={(k) => { setPick(k); play(k === t.answer ? "correct" : "wrong"); if (k === t.answer) setRight(right + 1); }} />
       {pick !== null && <Explained t={t} />}
@@ -304,7 +304,7 @@ function Slipped({ count, saved, title, children }: { count: number; saved: bool
       <div aria-hidden="true" className="relative overflow-hidden" style={{ height: tall }}>
         <Clouds />
         <svg viewBox="0 0 400 70" className="absolute inset-x-0 top-0 h-auto w-full" preserveAspectRatio="none"><path d="M0 0h400v34l-26 12-22-8-30 20-28-14-20 10-24-22-18 4-22-2-28 18-30-10-22 14-34-20-26 12-30-8-24 14-16-10z" fill="#4a4a43" stroke="#141414" strokeWidth="4" strokeLinejoin="round" /><path d="M0 0h400v14H0z" fill="#6fdb9a" stroke="#141414" strokeWidth="4" /></svg>
-        <div className={saved ? "absolute inset-0 animate-haul" : "absolute inset-0"}>
+        <div className={saved ? "absolute inset-0 animate-haul" : "absolute inset-0 animate-drop"}>
           <span className="absolute left-1/2 top-[1.6rem]" style={{ width: size, marginLeft: -size / 2 }}><Holding n={shown} size={size} up={saved} added={added} /></span>
         </div>
         {count > shown && <span className="absolute bottom-4 right-4 rounded-full bg-[#141414] px-4 py-2 font-bold text-white">+{count - shown} more</span>}
@@ -347,7 +347,7 @@ function Mountain({ at, falls }: { at: number; falls: number }) {
           {at > 0 && <path d={`${stairs(at)}V190z`} fill="#eaf27a" stroke="#141414" strokeWidth="3" strokeLinejoin="round" />}
           <path d={`M${X + STEP * TOP - 3} ${BASE - RISE * TOP}v-30l17 7-17 8`} fill="#ff6b57" stroke="#141414" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
         </svg>
-        <span aria-hidden="true" className="absolute w-[15%] -translate-x-1/2 translate-y-[8%] transition-[left,bottom] duration-500 ease-out motion-reduce:transition-none" style={{ left: `${(px / 330) * 100}%`, bottom: `${((190 - py) / 190) * 100}%` }}><Pencil pose={at === TOP ? "up" : "stand"} className="w-full" /></span>
+        <span aria-hidden="true" className="absolute w-[15%] -translate-x-1/2 translate-y-[8%] transition-[left,bottom] duration-500 ease-out motion-reduce:transition-none" style={{ left: `${(px / 330) * 100}%`, bottom: `${((190 - py) / 190) * 100}%` }}><Pencil key={at} pose={at === TOP ? "up" : "stand"} className="w-full animate-hop" /></span>
       </div>
     </section>
   );

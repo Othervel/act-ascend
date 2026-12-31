@@ -114,7 +114,7 @@ function Quiz({ onDone }: { onDone: (a: Answer[]) => void }) {
   }
   return (
     <section aria-label={`Question ${k + 1} of ${QUICK.length}`}>
-      <div className="flex gap-1.5" aria-hidden="true">{QUICK.map((_, i) => <span key={i} className={i < k ? "h-2 flex-1 rounded-full bg-lime" : i === k ? "h-2 flex-1 rounded-full bg-foreground" : "h-2 flex-1 rounded-full bg-border"} />)}</div>
+      <div className="flex gap-1.5" aria-hidden="true">{QUICK.map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full transition-colors duration-300 ${i < k ? "bg-lime" : i === k ? "bg-foreground" : "bg-border"}`} />)}</div>
       <div key={k} className="animate-rise mt-5 rounded-3xl bg-card p-5 sm:p-8">
         <h1 ref={focusOnMount} tabIndex={-1} className="text-xl font-semibold leading-snug outline-none sm:text-2xl">{q.question}</h1>
         <Choices choices={q.choices} pick={null} onPick={choose} />

@@ -25,6 +25,7 @@ import { withLetters } from "@/lib/explain";
 import { readWelcomePreference, writeWelcomePreference } from "@/lib/welcome-preferences";
 import { play } from "@/lib/sfx";
 import { confetti } from "@/lib/confetti";
+import { sparkOnMount } from "@/lib/spark";
 import { cn } from "@/lib/utils";
 
 const SUBJECT_KEY = "act-ascend:daily-subject:v1";
@@ -196,9 +197,9 @@ function Today({ userId, subject, today, learn, done, left, onPick }: { userId: 
           const isWrong = answered && k === sel && !isRight;
           return (
             <li key={k}>
-              <button type="button" disabled={answered} aria-pressed={sel === k} onClick={() => { play("tick"); setSel(k); }} className={cn("flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-[background-color,transform] active:scale-[.99]", isRight ? "animate-pop bg-lime text-accent-foreground" : isWrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
+              <button type="button" disabled={answered} aria-pressed={sel === k} onClick={() => { play("tick"); setSel(k); }} className={cn("relative flex min-h-12 w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-left transition-[background-color,transform] active:scale-[.99]", isRight ? "animate-pop bg-lime text-accent-foreground" : isWrong ? "animate-shake bg-destructive/15" : sel === k ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-border")}>
                 <span className="font-bold">{letters[k]}</span><MathText text={c} />
-                {isRight && <Check aria-label="Correct answer" className="ml-auto h-4 w-4 shrink-0" />}
+                {isRight && <Check ref={right ? sparkOnMount : undefined} aria-label="Correct answer" className="ml-auto h-4 w-4 shrink-0" />}
               </button>
             </li>
           );
